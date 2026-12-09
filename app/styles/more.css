@@ -118,3 +118,8 @@ kbd { min-width: 32px; padding: 2px var(--space-sm); border: 1px solid var(--col
 /* Hebrew: signed numbers (+12) keep their sign in front; long tab names stay on one line (the row scrolls). */
 [dir="rtl"] .standings .num { direction: ltr; unicode-bidi: isolate; text-align: left; }
 .tabs a { white-space: nowrap; }
+
+/* P2: scorers and assists: the team is a narrow crest-and-code column, the player name takes the rest */
+.standings .code-col { width: 1%; white-space: nowrap; }
+.standings .code-col .team { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.standings .code-col .crest { --crest: 16px; }

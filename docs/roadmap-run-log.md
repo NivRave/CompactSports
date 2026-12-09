@@ -359,6 +359,7 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
 | Item | Branch | Status |
 |---|---|---|
 | P6 My team broken | `phone/p6-my-team` | done |
+| P2 Scorers and Assists tables | `phone/p2-leaders` | done |
 
 ## Calls made
 - **P6 cause:** two problems together.
@@ -369,5 +370,7 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
   - One followed team with no primary becomes my team, so the owner's phone opens straight to Arsenal's hub. With several followed teams the picker lists them first.
 - **P6 search frame:** the clipped frame came from a class collision. The picker's search wrapper used `search`, the class of the Settings search input, so it inherited a full-width border. It is now `search-box`.
 - **P6 render test:** Node has no DOM, so the "render every view" check runs in the browser harness instead of `npm test`. It loads 28 screens in three preference states (empty; one followed team, no primary; full), in English and Hebrew, light and dark, at 360 px, and fails on "[object", "false", "undefined", "null", "NaN" or sideways scroll. 168 loads came back clean. `npm test` enforces the cause instead: no native `append` in views.
+- **Design first:** before any screen changed, `design-system/compactsports/MASTER.md` gained the event icons, the eight zone kinds with light and dark tokens, the followed-team treatment and hover-only-where-hover. `app/styles/tokens.css` gained the zone, star and icon-size tokens; every zone colour is at least 3:1 on every surface in both themes. ui-ux-pro-max has no football icon set (0 results), so the icons are CompactSports' own SVG under its general icon rules. Relegation play-off is pink, not the amber the review suggested, because amber is too close to the gold leader and the orange Europa League.
+- **P2:** the Team column is now narrow (`code-col`: width 1%, no wrapping) and shows the crest plus the code. The Player column takes the rest. Leaders now carry the team id and crests from ESPN, which P4 uses to highlight followed teams. At 360 px the first rows read in full, in English and Hebrew ("Erling Haaland", "Dominic Calvert-Lewin").
 
 ## Not verified

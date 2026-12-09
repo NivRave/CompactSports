@@ -297,6 +297,8 @@ export function parseSummary(json, slug) {
 export function parseStatistics(json) {
   const list = name => (json?.stats?.find(s => s.name === name)?.leaders ?? []).map((l, i) => ({
     rank: i + 1, id: String(l.athlete?.id ?? ''), name: l.athlete?.displayName ?? '', team: l.athlete?.team?.abbreviation ?? '',
+    teamId: String(l.athlete?.team?.id ?? ''), logo: l.athlete?.team?.logos?.find(x => x.rel?.includes('default'))?.href ?? null,
+    logoDark: l.athlete?.team?.logos?.find(x => x.rel?.includes('dark'))?.href ?? null,
     matches: Number(/Matches: (\d+)/.exec(l.displayValue ?? '')?.[1] ?? 0), value: Number(l.value ?? 0),
   }));
   return { scorers: list('goalsLeaders'), assists: list('assistsLeaders') };

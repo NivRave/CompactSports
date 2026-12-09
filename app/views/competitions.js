@@ -66,11 +66,11 @@ export function tableView(rows, zones, slug) {
 function leadersView(list, what, slug) {
   if (!list.length) return emptyNote(what === 'Goals' ? t('No goals yet.') : t('No assists yet.'));
   return h('table', { className: 'standings' },
-    h('thead', {}, h('tr', {}, th('#', 'num'), th(t('Player'), 'team-col'), th(t('Team')), th(t('MP'), 'num', t('Matches played')), th(t(what), 'num'))),
+    h('thead', {}, h('tr', {}, th('#', 'num'), th(t('Player'), 'team-col'), th(t('Team'), 'code-col'), th(t('MP'), 'num', t('Matches played')), th(t(what), 'num'))),
     h('tbody', {}, list.map(l => h('tr', {},
       h('td', { className: 'num muted' }, l.rank),
       h('td', { className: 'team-col' }, l.id && slug ? h('a', { className: 'name', href: href.player(slug, l.id) }, l.name) : h('span', { className: 'name' }, l.name)),
-      h('td', { className: 'muted' }, l.team),
+      h('td', { className: 'code-col muted' }, h('span', { className: 'team' }, crest({ short: l.team, logo: l.logo, logoDark: l.logoDark }), l.team)),
       h('td', { className: 'num' }, l.matches),
       h('td', { className: 'num pts' }, l.value)))));
 }

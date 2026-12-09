@@ -17,6 +17,16 @@
   --color-win: #166534;
   --color-zone-r16: #1E40AF;
   --color-zone-playoff: #64748B;
+  --zone-champion: #A16207;
+  --zone-ucl: #1D4ED8;
+  --zone-uel: #C2410C;
+  --zone-uecl: #15803D;
+  --zone-promo: #0F766E;
+  --zone-relpo: #BE185D;
+  --zone-down: #B91C1C;
+  --zone-other: #64748B;
+  --color-star: #A16207;
+  --icon-event: 18px;
 
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -61,6 +71,15 @@
     --color-win: #4ADE80;
     --color-zone-r16: #93C5FD;
     --color-zone-playoff: #7C8BA1;
+    --zone-champion: #FACC15;
+    --zone-ucl: #60A5FA;
+    --zone-uel: #FB923C;
+    --zone-uecl: #4ADE80;
+    --zone-promo: #2DD4BF;
+    --zone-relpo: #F472B6;
+    --zone-down: #F87171;
+    --zone-other: #7C8BA1;
+    --color-star: #FACC15;
   }
 }
 :root[data-theme="dark"] {
@@ -79,6 +98,15 @@
   --color-win: #4ADE80;
   --color-zone-r16: #93C5FD;
   --color-zone-playoff: #7C8BA1;
+  --zone-champion: #FACC15;
+  --zone-ucl: #60A5FA;
+  --zone-uel: #FB923C;
+  --zone-uecl: #4ADE80;
+  --zone-promo: #2DD4BF;
+  --zone-relpo: #F472B6;
+  --zone-down: #F87171;
+  --zone-other: #7C8BA1;
+  --color-star: #FACC15;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }

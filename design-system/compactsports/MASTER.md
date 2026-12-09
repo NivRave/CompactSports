@@ -30,6 +30,44 @@ Generated with `search.py "calm minimal data dashboard" --design-system --densit
 - **Pattern:** app shell = sticky top bar (title, back, refresh) + content + bottom nav with two items (Matches, Competitions). No sidebar.
 - **Contrast:** text 4.5:1 or better against both `--color-bg` and `--color-surface` in both themes (checked in Task 4).
 
+### Phone review additions (9 Dec 2026; take precedence too)
+
+From the owner's phone review (`review/2026-12-09-phone-review-findings.md`). ui-ux-pro-max had no football icon set (search: "sports score icons svg", 0 results), so the icons are CompactSports' own inline SVG. They follow the skill's rules:
+- Icon sizes are tokens.
+- One stroke width per layer.
+- Colour is never the only cue.
+- An icon beside visible text is `aria-hidden`; an icon standing alone carries its own text alternative.
+
+- **Match event icons** (`--icon-event`, 18 px; built with `svg()`, never emoji or remote images):
+  - **Goal:** a football (circle with a pentagon), in the text colour.
+  - **Penalty goal:** the ball with a small "P" badge.
+  - **Own goal:** the ball in `--color-red-card` with an "OG" badge.
+  - **Missed penalty or disallowed goal:** the ball, struck through.
+  - **Yellow and red card:** 12 × 16 px rounded cards in the card colours. A second yellow shows a yellow card overlapping a red one.
+  - **Substitution:** an up arrow in `--color-live` for the player coming on, then a down arrow in `--color-red-card` for the player going off. The "on" name comes first; the "off" name sits under it in muted text.
+  - Goal rows show the score after the goal (e.g. "1–3") beside the minute.
+- **Table zones:** one token per zone kind. Each has a light and a dark value and is at least 3:1 against the background and surfaces in its theme (non-text UI).
+
+  | Kind | Light | Dark | Used for |
+  |---|---|---|---|
+  | `--zone-champion` | `#A16207` | `#FACC15` | 1st: "Leader", or "Champion" when the season is complete |
+  | `--zone-ucl` | `#1D4ED8` | `#60A5FA` | Champions League places, UEFA round of 16 |
+  | `--zone-uel` | `#C2410C` | `#FB923C` | Europa League places, UEFA knockout play-off |
+  | `--zone-uecl` | `#15803D` | `#4ADE80` | Conference League places |
+  | `--zone-promo` | `#0F766E` | `#2DD4BF` | Promotion and promotion play-off |
+  | `--zone-relpo` | `#BE185D` | `#F472B6` | Relegation play-off (pink, not amber: amber is too close to gold and orange) |
+  | `--zone-down` | `#B91C1C` | `#F87171` | Relegation |
+  | `--zone-other` | `#64748B` | `#7C8BA1` | Any other ESPN note |
+
+  - A zone reads as a block: a 4 px stripe on the row's leading edge and a faint tint of its colour on the row (`color-mix`, 8%). A divider line goes where one zone ends and the next begins.
+  - The legend is a row of chips above the table. Each row's title and screen-reader text name the zone.
+- **Followed teams, one treatment everywhere** (`teamMark()` in `views/dom.js` returns the class; no screen invents its own):
+  - `.is-followed`: the team name in bold, then a 12 px star in `--color-star`.
+  - `.is-primary` (my team): the same, plus a faint row tint of the accent (`--tint-mine`, the primary colour at 10%), which follows the team colour when team colours are on.
+  - Followed players get the same star.
+  - The treatment never changes row height. The tint sits over a zone tint, and the zone stripe stays.
+- **Hover** styles apply only under `@media (hover: hover)`, so a tap never leaves a row looking highlighted.
+
 ---
 
 ## Global Rules
