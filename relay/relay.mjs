@@ -6,7 +6,7 @@ import http from 'node:http';
 import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { detectChanges } from '../app/lib/alerts.js';
-import { shouldNotify, pushPayload, liveFollowed, PUSH_EVENTS, preMatchChanges } from '../app/lib/push.js';
+import { shouldNotify, pushPayload, liveFollowed, PUSH_EVENTS, preMatchChanges, digestFor } from '../app/lib/push.js';
 import { dayKey } from '../app/lib/day.js';
 import { fetchScoreboard as espnScoreboard, fetchSummary as espnSummary } from '../app/providers/espn.js';
 import { sendPush } from './webpush.mjs';
@@ -39,7 +39,7 @@ export function createRelay({ store, vapid, subject, origin, fetchScoreboard = e
   send = (sub, payload) => sendPush(sub, payload, { vapid, subject }), now = () => new Date(),
   maxSubscribers = 1000, maxCompetitions = 60, sendTimeoutMs = 10_000 }) {
   let seen = new Map(), last = [], dates = {};
-  const hourSent = new Set(), lineupsSent = new Set();
+  const hourSent = new Set(), lineupsSent = new Set(), digestSent = new Map();
 
   const reply = (res, status, body, headers = {}) => {
     res.writeHead(status, { 'Content-Type': 'application/json', ...headers });
@@ -126,6 +126,11 @@ export function createRelay({ store, vapid, subject, origin, fetchScoreboard = e
         if (r.status === 'fulfilled' && (r.value === 404 || r.value === 410)) gone.add(endpoint);
         else if (r.status === 'rejected' || r.value >= 400) console.warn(`push to ${new URL(endpoint).hostname} failed: ${r.status === 'rejected' ? r.reason.message : 'HTTP ' + r.value}`);
       });
+    }
+    // G11: each subscriber's morning digest, once a day.
+    for (const s of store.subs) {
+      const payload = digestFor(s.subscription.endpoint, s.filter, matches, now(), digestSent);
+      if (payload) await withTimeout(send(s.subscription, payload)).catch(e => console.warn(`digest push failed: ${e.message}`));
     }
     if (gone.size) { store.subs = store.subs.filter(s => !gone.has(s.subscription.endpoint)); store.save(); }
   }

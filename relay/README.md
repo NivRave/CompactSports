@@ -38,6 +38,7 @@ Check it with `https://<your relay>/health`, which returns the number of subscri
   - **Lineups announced**, once. It fetches the match summary for followed teams' matches within 75 minutes of kick-off, at most 10 per poll, until both lineups are there.
   - **One hour to kick-off**, once, 55 to 65 minutes before.
   - **Kick-off time changed**, when a match's time differs from the last poll (today's matches only). The time is shown in the subscriber's time zone.
+- **Morning digest:** once per local day, between 9:00 and noon in the subscriber's time zone and outside quiet hours, one push lists today's fixtures of their teams. It only covers competitions the subscriber shows.
 - Uses the app's own parser and change detection (`app/providers/espn.js`, `app/lib/alerts.js`, `app/lib/push.js`), so the relay and the app agree.
 - Drops subscriptions the push service reports as gone (HTTP 404 or 410).
 - Accepts browser requests only from `APP_ORIGIN` (default `https://compactsports.pages.dev`). That stops other websites, not other programs: anyone who knows the address can call it. So the relay only sends to the real push services (Google, Mozilla, Apple, Microsoft), validates every competition id, keeps at most 1,000 subscribers and 60 competitions, and gives each push 10 seconds.

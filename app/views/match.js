@@ -8,7 +8,8 @@ import { href, parseRoute } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
 import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs, findCompetition, isFollowedPlayer } from '../lib/prefs.js';
 import { recapLines } from '../lib/share.js';
-import { momentum } from '../lib/pitch.js';
+import { momentum, chanceTotals, upTo } from '../lib/pitch.js';
+import { minuteOf } from '../lib/ticker.js';
 import { svg } from './dom.js';
 import { statusLines, statusLong } from './matches.js';
 import { shotMap, lineupPitch, openPlayerSheet } from './pitchview.js';
@@ -74,9 +75,9 @@ function header(m, slug, hide = false) {
 }
 
 // Momentum: CompactSports' own rough measure of attacking pressure per 5 minutes, from play positions.
-function momentumChart(match, plays) {
+function momentumChart(match, plays, full = null) {
   if (plays.length < 20) return null;
-  const last = Math.max(90, ...plays.map(p => p.minute));
+  const last = full ?? Math.max(90, ...plays.map(p => p.minute));
   const values = momentum(plays, Math.min(last, 120));
   const w = 100 / values.length;
   const homeShare = values.filter(v => v > 0).length;
@@ -194,13 +195,42 @@ function lineupsView({ lineups }, slug, ui, redraw) {
     lists);
 }
 
-function statsView({ stats, shots, match, plays = [] }, slug, ui, redraw) {
+// G6: a minute slider replays the match: events, shot map, chance quality and momentum up to that minute.
+// The slider only redraws what is below it, so dragging keeps its focus.
+function statsView(d, slug, ui, redraw) {
+  const { stats, shots, match, plays = [], events = [] } = d;
   if (!stats.length && !shots.length) return emptyNote(t('No stats yet.'));
+  if (match.state === 'pre' || (!shots.length && plays.length < 20)) return statsBody(d, ui, redraw);
+  const end = Math.max(90, ...plays.map(p => p.minute), ...events.map(e => minuteOf(e.minute)));
+  const body = h('div', {});
+  const label = h('span', {});
+  const draw = () => {
+    const cut = ui.upTo == null ? null : upTo(d, ui.upTo);
+    label.textContent = cut ? t('Replay: up to {min}\' · {home}–{away}', { min: ui.upTo, home: cut.score.home, away: cut.score.away }) : t('Replay: whole match');
+    body.replaceChildren(statsBody(cut ? { ...d, shots: cut.shots, plays: cut.plays, events: cut.events } : d, ui, redraw, cut ? end : null, cut));
+  };
+  const slider = h('input', { type: 'range', min: 0, max: end, step: 1, value: ui.upTo ?? end, className: 'replay-range', 'aria-label': t('Replay the match up to a minute'),
+    oninput: e => { ui.upTo = +e.target.value >= end ? null : +e.target.value; draw(); } });
+  draw();
+  return h('div', {}, h('div', { className: 'replay' }, label, slider), body);
+}
+
+const EV_KINDS = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', red: 'Red card' };
+function statsBody({ stats, shots, match, plays = [] }, ui, redraw, full = null, cut = null) {
+  const chances = shots.length > 0 && chanceTotals(shots);
+  const sofar = cut && cut.events.filter(e => EV_KINDS[e.kind]);
   const map = shots.length > 0 && h('section', {},
     h('h2', { className: 'group-title' }, t('Shot map')),
     h('div', { className: 'view-switch' }, switcher(t('Shots by team'), [['all', t('Both')], ['home', match.home.short || t('Home')], ['away', match.away.short || t('Away')]], ui.shots, v => { ui.shots = v; redraw(); })),
-    h('div', { className: 'pitch-wrap' }, shotMap(match, shots, ui.shots)));
-  const flow = momentumChart(match, plays);
+    h('div', { className: 'pitch-wrap' }, shotMap(match, shots, ui.shots)),
+    // G5: labelled as CompactSports' own experimental estimate wherever it appears; never called xG.
+    h('p', { className: 'chance' }, h('strong', {}, t('Chance quality')), ' ', h('span', { className: 'tag' }, t('experimental')),
+      h('span', { className: 'chance-v' }, `${match.home.short || match.home.name} ${chances.home.toFixed(1)} – ${chances.away.toFixed(1)} ${match.away.short || match.away.name}`),
+      h('small', { className: 'muted block' }, t('CompactSports\' own estimate of how good the chances were, from where each shot was taken. Not an official statistic.'))));
+  const flow = momentumChart(match, plays, full);
+  // While replaying, the full-match stats would give the ending away, so they wait for the end of the slider.
+  if (cut) return h('div', {}, sofar.length > 0 && h('ul', { className: 'plain-list' }, sofar.map(e => h('li', { className: 'tick-mini' },
+    `${e.minute} ${t(EV_KINDS[e.kind])} · ${e.players[0] ?? ''} (${e.teamId === match.home.id ? match.home.short || match.home.name : match.away.short || match.away.name})`))), map, flow);
   return h('div', {}, map, flow, stats.length > 0 && h('h2', { className: 'group-title' }, t('Match stats')), stats.length > 0 && h('ul', { className: 'stats' }, stats.map(s => {
     const a = parseFloat(s.home) || 0, b = parseFloat(s.away) || 0;
     const share = a + b > 0 ? (a / (a + b)) * 100 : 50;

@@ -82,3 +82,9 @@
 .recap-col:last-child { text-align: end; }
 .recap-stats td, .recap-stats th { text-align: center; font-weight: 400; }
 .recap-map { max-width: 360px; margin: 0 auto; }
+
+/* G5, G6 */
+.replay { display: grid; gap: var(--space-sm); padding: var(--space-md) var(--space-xl); background: var(--color-surface); border-bottom: 1px solid var(--color-border); font-size: var(--fs-sm); font-weight: 600; }
+.replay-range { width: 100%; min-height: 44px; accent-color: var(--color-primary); }
+.chance { margin: 0; padding: var(--space-md) var(--space-xl); border-bottom: 1px solid var(--color-border); font-size: var(--fs-sm); }
+.chance-v { display: block; margin-top: var(--space-xs); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }

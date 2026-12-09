@@ -1,4 +1,5 @@
 // Pure helpers for pitch views and live tables.
+import { minuteOf } from './ticker.js';
 
 // How far up the pitch a position code sits (ESPN codes: G, LB, CD-L, RB, LWB, DM, CM, LM, AM-R, LF, F, ...).
 function depth(pos) {
@@ -107,3 +108,27 @@ export function momentum(plays, minutes = 90) {
 // Live matches from a cached scoreboard entry, only if it was saved in the last two minutes.
 export const freshLive = (entry, now = Date.now(), maxAge = 120_000) =>
   entry && now - entry.savedAt <= maxAge ? (entry.data ?? []).filter(m => m.state === 'in') : [];
+
+// G5 "chance quality": CompactSports' own experimental estimate of how likely a shot was to score, from where it
+// was taken. Not an official statistic and not xG: a simple logistic curve on distance (metres) and the angle the
+// goal mouth makes from the shot (radians), tuned so a shot from the six-yard box is about 0.35, from the penalty
+// spot about 0.15 and from 30 m under 0.03 (an average shot comes out near 0.1, like public models). Penalties count as 0.76, the long-run conversion rate.
+export function chance(s) {
+  if (s.penalty) return 0.76;
+  const dx = Math.max(0.5, (100 - s.x) * 1.05), dy = (s.y - 50) * 0.68;
+  const d = Math.hypot(dx, dy);
+  const angle = Math.atan2(7.32 * dx, dx * dx + dy * dy - (7.32 / 2) ** 2);
+  return 1 / (1 + Math.exp(0.1 * d - 1.2 * Math.max(0, angle) + 1.5));
+}
+export function chanceTotals(shots) {
+  const sum = side => Math.round(shots.filter(s => s.team === side).reduce((a, s) => a + chance(s), 0) * 10) / 10;
+  return { home: sum('home'), away: sum('away') };
+}
+
+// G6: the match as it stood at a minute: shots, plays and events up to then, and the score at that point.
+export function upTo({ match: m, events, shots, plays }, minute) {
+  const before = x => minuteOf(x) <= minute;
+  const ev = events.filter(e => before(e.minute));
+  const goals = side => ev.filter(e => ['goal', 'penalty', 'own-goal'].includes(e.kind) && e.teamId === m[side].id).length;
+  return { events: ev, shots: shots.filter(s => before(s.minute)), plays: plays.filter(p => p.minute <= minute), score: { home: goals('home'), away: goals('away') } };
+}

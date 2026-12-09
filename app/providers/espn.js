@@ -275,7 +275,8 @@ export function parseSummary(json, slug) {
     const team = sideOf[p?.team?.displayName];
     if (!outcome || !team || p.fieldPositionX == null || p.fieldPositionY == null) return [];
     return [{ team, x: Number(p.fieldPositionX), y: Number(p.fieldPositionY), outcome,
-      minute: p.clock?.displayValue ?? '', player: p.participants?.[0]?.athlete?.displayName ?? '' }];
+      minute: p.clock?.displayValue ?? '', player: p.participants?.[0]?.athlete?.displayName ?? '',
+      ...(/^penalty/i.test(p.type?.text ?? '') ? { penalty: true } : {}) }];
   });
   const PLAY = { 'corner awarded': 'corner', foul: 'foul', offside: 'offside' };
   const plays = (json?.commentary ?? []).flatMap(({ play: p }) => {

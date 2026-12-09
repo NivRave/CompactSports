@@ -407,4 +407,10 @@ export default {
   "Lineups announced": "ההרכבים פורסמו",
   "One hour to kick-off": "שעה לפתיחה",
   "Kick-off time changed": "שעת הפתיחה השתנתה",
+  "CompactSports' own estimate of how good the chances were, from where each shot was taken. Not an official statistic.": "הערכה של CompactSports לאיכות ההזדמנויות, לפי המקום שממנו נבעטה כל בעיטה. אינה נתון רשמי.",
+  "Replay: up to {min}' · {home}–{away}": "שחזור: עד דקה {min} · {home}–{away}",
+  "Chance quality": "איכות ההזדמנויות",
+  "Replay the match up to a minute": "שחזור המשחק עד דקה מסוימת",
+  "Replay: whole match": "שחזור: כל המשחק",
+  "Morning digest (9:00) on matchdays": "סיכום בוקר (9:00) בימי משחק",
 };

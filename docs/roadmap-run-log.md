@@ -171,6 +171,7 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 | 5 | G2, G3, G4 | `roadmap2/5-spoilers-ticker` | done |
 | 6 | T9, T8, T10, T12 | `roadmap2/6-rivals-archive` | done |
 | 7 | T13, T14, T15 | `roadmap2/7-players-alerts` | done (T14 push side dormant: relay not deployed) |
+| 8a | G5, G6, G11 | `roadmap2/8a-chance-replay-digest` | done (G11 dormant: relay not deployed) |
 
 ## Calls made
 
@@ -224,11 +225,15 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
   - "Kick-off moved" there covers only today's scoreboard.
   - Defaults: lineups on, one hour off (the morning digest, G11, is the pre-match alert most people want), moved on.
 - **T15:** the recap shows only for finished matches of followed teams, at the top of the Events tab. Shared, it is the existing share card made taller with scorers and four stats.
+- **Step 8 in three merges:** G5 to G11 were merged as 8a, 8b and 8c, to keep each deploy small.
+- **G5 model:** a logistic curve on distance and the angle of the goal mouth, with fixed coefficients and no fitting to data the app doesn't have. A penalty counts as 0.76. A first version averaged 0.19 per shot, too generous next to public models (about 0.1), so the constant was lowered: Everton v Fulham now sums to 2.7 v 1.6 from 20 and 15 shots. Every place it appears says "experimental" and "CompactSports' own estimate"; it is never called xG.
+- **G6:** the slider lives on the Stats tab, next to the shot map and momentum. While replaying, the full-match team stats are held back (they would give the ending away), and goals and red cards up to that minute are listed instead.
+- **G11:** the digest goes out from 9:00 to noon in the subscriber's time zone, skipped during quiet hours, once a day. It lists only fixtures in competitions the subscriber shows, because those are the scoreboards the relay polls.
 - **Styles:** Roadmap 2 styles live in `app/styles/more.css`, because `app.css` was at 31 of its 40 KB per-file limit.
 
 ## Blocked
 
-- **Push alerts, including T14's lineups, one hour to go and kick-off moved:** built and tested, but they need the relay running on a machine you own (`relay/README.md`). Nothing was deployed, by instruction.
+- **Push alerts, including T14's lineups, one hour to go and kick-off moved, and G11's morning digest:** built and tested, but they need the relay running on a machine you own (`relay/README.md`). Nothing was deployed, by instruction.
 
 ## Data coverage
 

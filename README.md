@@ -14,7 +14,7 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
 - **Matches:** matches by day with live scores, a day picker with match-day dots, a "My matches" group for followed teams, a "Rival" mark on teams within three points of yours, and a short "While you were away" list of their results since your last visit.
 - **Goal ticker and big screen:** every goal and red card of the day in one feed (with the live matches side by side on wide screens), and a full-screen scoreboard that cycles through live matches for a TV or second monitor.
 - **Spoiler-free mode:** hide scores for your teams or for every match until you choose to see them (Settings → Display). It covers match rows, match pages, alerts, the ticker and the big screen, not tables or form.
-- **Match pages:** events, a preview before kick-off, lineups on a pitch with player stats, a shot map, a momentum chart (CompactSports' own experimental measure), team stats and commentary.
+- **Match pages:** events, a preview before kick-off, lineups on a pitch with player stats, a shot map with "chance quality" (CompactSports' own experimental estimate of how good the chances were; not xG), a replay slider that shows the match up to any minute, a momentum chart (also CompactSports' own experimental measure), team stats and commentary.
 - **Competition pages:** every fixture and result by month, opening at the next match day (UEFA rounds named), tables with ESPN's qualification and relegation zones, past seasons, a live table while matches are in play, top scorers and assists, and brackets for UEFA knockout rounds.
 - **Team and player pages:** a season summary, season stats in the league (ESPN gives no league ranks, so none are shown), squad leaders with a sortable squad, earlier seasons' results, form, fixtures and results across competitions, squad, a calendar download, and player season stats.
 - **Alerts while the app is open:** goals, red cards, kick-off, half time and full time, goals by players you follow, and a notice when a followed team's kick-off time changes, with optional sound and vibration.
@@ -29,7 +29,7 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
   - push alerts, followed teams (and which one is "my team") and competitions (show, hide, reorder, add)
   - export and import of settings to move them to another device
 
-**Not working until you deploy something:** push alerts (alerts with the app closed), including lineups announced, one hour to kick-off and kick-off time changes, need the relay in `relay/` running on a machine you own with a public HTTPS address. No relay is deployed, so push alerts do nothing on the live site. See [relay/README.md](relay/README.md).
+**Not working until you deploy something:** push alerts (alerts with the app closed), including lineups announced, one hour to kick-off, kick-off time changes and a morning digest of your teams' fixtures, need the relay in `relay/` running on a machine you own with a public HTTPS address. No relay is deployed, so push alerts do nothing on the live site. See [relay/README.md](relay/README.md).
 
 **Never checked on a real device:**
 - push notifications appearing on a phone, and the app badge

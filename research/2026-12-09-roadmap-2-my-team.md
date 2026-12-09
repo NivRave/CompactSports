@@ -33,7 +33,10 @@ Updated by the unattended run; details are in `docs/roadmap-run-log.md` under "R
 | G2 spoiler-free mode | done |
 | G3 goal ticker | done |
 | G4 big-screen mode | done |
-| G5–G11 | todo |
+| G5 chance quality | done |
+| G6 replay scrubber | done |
+| G11 morning digest | done (relay side built and tested, not deployed) |
+| G7–G10 | todo |
 
 ## What I looked at
 

@@ -1,7 +1,7 @@
 // Push alert rules, shared by the app (to build the filter) and the relay (to apply it).
 import { scorer } from './alerts.js';
 
-export const PUSH_EVENTS = ['kickoff', 'goal', 'red', 'half-time', 'full-time', 'lineups', 'hour', 'moved'];
+export const PUSH_EVENTS = ['kickoff', 'goal', 'red', 'half-time', 'full-time', 'lineups', 'hour', 'moved', 'digest'];
 const LABEL = { kickoff: 'Kick-off', goal: 'Goal', red: 'Red card', 'half-time': 'Half time', 'full-time': 'Full time',
   lineups: 'Lineups are out', hour: 'Kick-off in 1 hour', moved: 'Kick-off moved' };
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -79,4 +79,22 @@ export function preMatchChanges(dates, matches, now, sent) {
     if (mins > 55 && mins <= 65 && !sent.has(m.id)) { sent.add(m.id); changes.push({ kind: 'hour', side: null, match: m }); }
   }
   return { changes, dates: next };
+}
+
+// G11: one push on a matchday morning listing my teams' fixtures, between 9:00 and noon in my time zone, once a day.
+// key identifies the subscriber; sent remembers the local date each was last sent a digest.
+export function digestFor(key, f, matches, now, sent) {
+  if (!f.events?.digest) return null;
+  const local = localTime(now, f.tz);
+  if (local < '09:00' || local >= '12:00' || (f.quiet && inQuiet(f.quiet, local))) return null;
+  const dateIn = d => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: f.tz }).format(d); } catch { return d.toISOString().slice(0, 10); } };
+  const today = dateIn(now);
+  if (sent.get(key) === today) return null;
+  const mine = matches.filter(m => m.state !== 'post' && (f.teams?.includes(m.home.id) || f.teams?.includes(m.away.id)) && dateIn(new Date(m.date)) === today)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (!mine.length) return null;
+  sent.set(key, today);
+  const line = m => `${m.home.name} v ${m.away.name} ${localTime(new Date(m.date), f.tz)}`;
+  return { title: mine.length === 1 ? `Today · ${mine[0].home.name} v ${mine[0].away.name}` : `Today · ${mine.length} matches for your teams`,
+    body: mine.map(line).join(' · '), url: '#/my', tag: 'digest' };
 }

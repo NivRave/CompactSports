@@ -26,7 +26,7 @@ export const DEFAULTS = Object.freeze({
   relay: '',         // push relay address (the owner's own relay)
   alertMatches: [],  // match ids with the bell on
   muted: [],         // competitions with push alerts muted
-  pushEvents: { kickoff: true, goal: true, red: true, 'half-time': false, 'full-time': true, lineups: true, hour: false, moved: true },
+  pushEvents: { kickoff: true, goal: true, red: true, 'half-time': false, 'full-time': true, lineups: true, hour: false, moved: true, digest: true },
   quietFrom: '',     // quiet hours, 'HH:MM' in the device time zone
   quietTo: '',
   lang: 'auto',      // 'auto' (from the browser) | 'en' | 'he'
