@@ -12,6 +12,10 @@ import * as myteam from './views/myteam.js';
 import * as search from './views/search.js';
 import * as ticker from './views/ticker.js';
 import * as big from './views/big.js';
+import * as compare from './views/compare.js';
+import { shortcutFor, splitPane, SPLIT_MIN } from './lib/keys.js';
+import { href } from './lib/router.js';
+import { addDays, dayKey } from './lib/day.js';
 import { getPrefs, updatePrefs, firstRun, primaryTeam } from './lib/prefs.js';
 import { teamAccent } from './lib/colour.js';
 import { imagesOn } from './views/dom.js';
@@ -39,7 +43,7 @@ const notFound = el => {
 const VIEWS = {
   matches: matches.render, match: match.render,
   competitions: competitions.renderList, competition: competitions.renderCompetition,
-  settings: settings.render, my: myteam.render, search: search.render, ticker: ticker.render, big: big.render, team: team.render, player: player.render, about: about.render,
+  settings: settings.render, my: myteam.render, search: search.render, ticker: ticker.render, big: big.render, vs: compare.renderVs, pvs: compare.renderPvs, team: team.render, player: player.render, about: about.render,
   notfound: notFound,
 };
 
@@ -56,17 +60,45 @@ const shell = {
   from: () => from,
 };
 
+// G10: on wide screens a match page keeps the day's match list in a pane beside it; moving between matches
+// replaces only the match. The list pane uses a quiet shell: no title or buttons of its own.
+let split = null; // { day, main, stop }
+const listShell = { header() {}, action() {}, rerender() {}, from: () => null };
+function placeView(route) {
+  const pane = splitPane(route, innerWidth, from);
+  // Moving from match to match keeps the list's day.
+  if (pane && split && from && parseRoute(from).name === 'match') pane.day = split.day;
+  if (!pane || (split && split.day !== pane.day)) { split?.stop(); split = null; }
+  if (!pane) { view.replaceChildren(); return view; }
+  if (!split) {
+    const aside = h('aside', { className: 'pane-list', 'aria-label': t('Matches') }), main = h('div', { className: 'pane-main' });
+    view.replaceChildren(h('div', { className: 'split' }, aside, main));
+    split = { day: pane.day, main, aside, stop: matches.render(aside, { name: 'matches', day: pane.day }, listShell) ?? (() => {}) };
+    new MutationObserver(markOpen).observe(aside, { childList: true, subtree: true });
+  }
+  split.main.replaceChildren();
+  return split.main;
+}
+// The open match is marked in the list pane.
+function markOpen() {
+  for (const a of split?.aside.querySelectorAll('a.match') ?? []) {
+    const open = location.hash.startsWith(a.getAttribute('href'));
+    if (open !== (a.getAttribute('aria-current') === 'true')) { if (open) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
+  }
+}
+
 function render(navigated = false) {
   cleanup();
-  view.replaceChildren();
   actions.replaceChildren();
   const route = parseRoute(location.hash);
+  const target = placeView(route);
   const section = route.name.startsWith('competition') ? 'competitions' : route.name === 'settings' || route.name === 'about' ? 'settings' : route.name === 'my' ? 'my' : 'matches';
   for (const a of document.querySelectorAll('[data-nav]')) {
     if (a.dataset.nav === section) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  cleanup = (VIEWS[route.name] ?? notFound)(view, route, shell) ?? (() => {});
+  cleanup = (VIEWS[route.name] ?? notFound)(target, route, shell) ?? (() => {});
+  markOpen();
   if (navigated) view.focus({ preventScroll: true }); // the tapped link is gone; give keyboard/screen-reader focus a home
 }
 
@@ -113,6 +145,40 @@ function teamLook(p = getPrefs()) {
 const SHIELD = document.querySelector('[data-nav="my"] svg').cloneNode(true);
 darkQuery.addEventListener('change', () => teamLook());
 addEventListener('prefs', applyPrefs);
+// Crossing the split width re-renders, so the list pane appears or goes away.
+let wide = innerWidth >= SPLIT_MIN;
+addEventListener('resize', () => { if ((innerWidth >= SPLIT_MIN) !== wide) { wide = !wide; render(); } });
+
+// Keyboard shortcuts; "?" lists them.
+const HELP = [['/', 'Search'], ['m', 'Matches'], ['c', 'Competitions'], ['t', 'My team'], ['s', 'Settings'],
+  ['[ ]', 'Previous or next day'], ['j k', 'Next or previous match in the list beside a match'], ['?', 'Keyboard shortcuts']];
+addEventListener('keydown', e => {
+  const el = e.target, typing = el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName);
+  const action = shortcutFor(e, { typing });
+  if (!action || document.querySelector('dialog[open]')) return;
+  const route = parseRoute(location.hash);
+  const go = hash => { e.preventDefault(); location.hash = hash; };
+  if (action === 'search') go(href.search());
+  else if (action === 'matches') go('#/');
+  else if (action === 'competitions') go(href.competitions());
+  else if (action === 'my') go(href.my());
+  else if (action === 'settings') go(href.settings());
+  else if ((action === 'prev-day' || action === 'next-day') && route.name === 'matches') go(href.matches(addDays(route.day ?? dayKey(), action === 'next-day' ? 1 : -1)));
+  else if ((action === 'next-match' || action === 'prev-match') && split) {
+    const rows = [...split.aside.querySelectorAll('a.match')], i = rows.findIndex(a => a.getAttribute('aria-current') === 'true');
+    const next = rows[action === 'next-match' ? i + 1 : Math.max(0, i - 1)] ?? rows[0];
+    if (next) go(next.getAttribute('href'));
+  } else if (action === 'help') {
+    e.preventDefault();
+    const d = h('dialog', { className: 'picker sheet', 'aria-label': t('Keyboard shortcuts') },
+      h('h2', { className: 'group-title' }, t('Keyboard shortcuts')),
+      h('ul', { className: 'plain-list' }, HELP.map(([k, what]) => h('li', { className: 'list-row' }, h('kbd', {}, k), h('span', { className: 'grow' }, t(what))))),
+      h('div', { className: 'cal-foot' }, h('span'), h('button', { type: 'button', className: 'btn', onclick: () => d.close() }, t('Close'))));
+    d.addEventListener('close', () => d.remove());
+    document.body.append(d);
+    d.showModal();
+  }
+});
 addEventListener('prefs', syncFilter); // keep the relay's copy of the filter current
 applyPrefs();
 rendered = true;

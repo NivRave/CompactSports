@@ -25,6 +25,7 @@ export function parseRoute(hash = '') {
   if (page === 'settings' && !a) return { name: 'settings' };
   if (page === 'my' && !a) return { name: 'my' };
   if (page === 'search' && !a) return { name: 'search' };
+  if ((page === 'vs' || page === 'pvs') && SLUG.test(a ?? '') && ID.test(b ?? '') && ID.test(c ?? '')) return { name: page, slug: a, a: b, b: c };
   if (page === 'ticker' && !a) return { name: 'ticker' };
   if (page === 'big' && !a) return { name: 'big' };
   if (page === 'my' && a === 'pick' && !b) return { name: 'my', pick: true };
@@ -44,6 +45,8 @@ export const href = {
   competitions: () => '#/competitions',
   settings: () => '#/settings',
   search: () => '#/search',
+  vs: (slug, a, b) => `#/vs/${slug}/${a}/${b}`,
+  pvs: (slug, a, b) => `#/pvs/${slug}/${a}/${b}`,
   ticker: () => '#/ticker',
   big: () => '#/big',
   my: pick => (pick ? '#/my/pick' : '#/my'),

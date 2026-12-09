@@ -1,7 +1,7 @@
 // Caches the app's own files so it opens instantly and installs. ESPN data and logos are never intercepted.
 // Stale-while-revalidate per file: the first load after a deploy runs the previous version, so when a refreshed
 // file differs from the cached one the worker waits for every pending write and tells open pages (X2).
-const CACHE = 'cs-shell-v18'; // bump when SHELL changes so old caches are dropped
+const CACHE = 'cs-shell-v19'; // bump when SHELL changes so old caches are dropped
 const SHELL = [
   './',
   './app.js',
@@ -50,6 +50,8 @@ const SHELL = [
   './views/big.js',
   './lib/league.js',
   './views/insights.js',
+  './lib/keys.js',
+  './views/compare.js',
   './views/search.js',
   './manifest.webmanifest',
   './icons/icon.svg',

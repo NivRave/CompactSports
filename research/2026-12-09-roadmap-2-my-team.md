@@ -38,7 +38,8 @@ Updated by the unattended run; details are in `docs/roadmap-run-log.md` under "R
 | G11 morning digest | done (relay side built and tested, not deployed) |
 | G7 league insights | done |
 | G8 what-if table | done |
-| G9, G10 | todo |
+| G9 compare | done |
+| G10 desktop layout | done |
 
 ## What I looked at
 

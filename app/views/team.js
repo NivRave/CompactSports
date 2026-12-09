@@ -180,7 +180,12 @@ export function render(el, route, shell) {
       cached(`tstat:${league}:${season}:${team.id}`, TTL.stats, () => fetchTeamStats(league, season, team.id)).then(r => {
         if (!live) return;
         body.removeAttribute('aria-busy');
-        body.replaceChildren(...[r.stale && staleNote(r.savedAt), statsView(r.data, findCompetition(league)?.name ?? league)].filter(Boolean));
+        const pick = h('label', { className: 'season compare-pick' }, h('span', {}, t('Compare with')), h('select', {
+          onchange: e => { if (e.target.value) location.hash = href.vs(league, team.id, e.target.value); } }, h('option', { value: '' }, '–')));
+        cached('tbl:' + league, TTL.table, () => fetchStandings(league)).then(tb => {
+          pick.querySelector('select').append(...tb.data.filter(x => x.teamId !== team.id).map(x => h('option', { value: x.teamId }, x.team)));
+        }, () => pick.remove());
+        body.replaceChildren(...[r.stale && staleNote(r.savedAt), h('div', { className: 'table-tools' }, pick), statsView(r.data, findCompetition(league)?.name ?? league)].filter(Boolean));
       }, none);
     }
   });

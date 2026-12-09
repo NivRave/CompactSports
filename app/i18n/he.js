@@ -425,4 +425,13 @@ export default {
   "What if": "מה אם",
   "Y": "צ",
   "{team} goals": "שערי {team}",
+  "Can't load this comparison right now.": "לא ניתן לטעון את ההשוואה כרגע.",
+  "Compare with another player": "השוואה לשחקן אחר",
+  "Compare with": "השוואה עם",
+  "Compare": "השוואה",
+  "Keyboard shortcuts": "קיצורי מקלדת",
+  "Search for a player": "חיפוש שחקן",
+  "{a} v {b}": "{a} נגד {b}",
+  "Previous or next day": "היום הקודם או הבא",
+  "Next or previous match in the list beside a match": "המשחק הבא או הקודם ברשימה שליד המשחק",
 };

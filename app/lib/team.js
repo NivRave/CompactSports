@@ -161,3 +161,30 @@ export function rivalIds(rows, teamId, gap = 3) {
 
 // T12: earlier seasons, by the year they start in, newest first.
 export const pastSeasons = (current, n = 8) => Array.from({ length: n }, (_, i) => current - 1 - i);
+
+// G9: two teams' season stats side by side. lead: which side is better ('a', 'b' or null when level);
+// fewer is better for goals conceded, fouls, cards and offsides.
+const FEWER = new Set(['goalsConceded', 'foulsCommitted', 'yellowCards', 'redCards', 'offsides']);
+export function compareStats(sa, sb) {
+  if (!sa || !sb) return [];
+  const gb = teamStatGroups(sb);
+  return teamStatGroups(sa).map(g => ({
+    title: g.title,
+    rows: g.rows.map(r => {
+      const o = gb.find(x => x.title === g.title)?.rows.find(x => x.key === r.key);
+      if (!o) return null;
+      const va = sa.values[r.key] / (r.perMatch ? sa.appearances || 1 : 1), vb = sb.values[r.key] / (r.perMatch ? sb.appearances || 1 : 1);
+      const lead = va === vb ? null : (va > vb) !== FEWER.has(r.key) ? 'a' : 'b';
+      return { key: r.key, label: r.label, a: r.value, b: o.value, lead };
+    }).filter(Boolean),
+  })).filter(g => g.rows.length);
+}
+
+// G9: two players' numbers in their first listed season split (usually the current league).
+const PLAYER_STATS = ['Appearances', 'Starts', 'Total Goals', 'Assists', 'Shots', 'Shots On Goal', 'Yellow Cards', 'Red Cards'];
+export function comparePlayers(oa, ob) {
+  const a = oa?.seasons?.[0], b = ob?.seasons?.[0];
+  if (!a || !b) return [];
+  const val = (s, label) => s.stats.find(x => x.label === label)?.value;
+  return PLAYER_STATS.filter(l => val(a, l) != null || val(b, l) != null).map(label => ({ label, a: val(a, label) ?? '–', b: val(b, label) ?? '–', season: [a.name, b.name] }));
+}

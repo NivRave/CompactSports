@@ -173,6 +173,7 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 | 7 | T13, T14, T15 | `roadmap2/7-players-alerts` | done (T14 push side dormant: relay not deployed) |
 | 8a | G5, G6, G11 | `roadmap2/8a-chance-replay-digest` | done (G11 dormant: relay not deployed) |
 | 8b | G7, G8 | `roadmap2/8b-insights-whatif` | done |
+| 8c | G9, G10 | `roadmap2/8c-compare-desktop` | done |
 
 ## Calls made
 
@@ -238,6 +239,13 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
   - Competition pages now have up to seven tabs; the tab row scrolls sideways when it doesn't fit.
 - **G8:** the what-if table offers the next 20 unplayed fixtures from this month and next. It re-ranks with the live table's rule (points, goal difference, goals), not each competition's own tie-breakers. Entries are kept in memory only.
 - **Process note (8b):** the tests for G7 and G8 were written in the same pass as `lib/league.js` and first run after it, so they were not watched failing first. They pin real fixture totals (cards, clean sheets, home and away games) and passed on the first run.
+- **G9:**
+  - Team comparison is limited to two teams in one competition (the picker lists the table), so both sides' season stats come from the same competition.
+  - Player comparison searches players in the same competition only; the route carries one competition slug, and a player's ESPN overview is fetched per competition.
+  - The better value of each row is in bold, with fewer counting as better for goals conceded, fouls, cards and offsides.
+- **G10:**
+  - The split appears at 1100 px and wider, only beside match pages. The list pane keeps the day the match was opened from, even while moving from match to match (a first version rebuilt it for today; fixed before merging), and marks the open match.
+  - Shortcuts are single keys, ignored while typing or with Ctrl, Alt or Cmd: `/`, `m`, `c`, `t`, `s`, `[` `]`, `j` `k`, `?`.
 - **Styles:** Roadmap 2 styles live in `app/styles/more.css`, because `app.css` was at 31 of its 40 KB per-file limit.
 
 ## Blocked
