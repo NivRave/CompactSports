@@ -37,6 +37,9 @@ export function render(el, route, shell) {
         choice(t('Time format'), 'time', [['24', t('24-hour')], ['12', t('12-hour')]], p.time, v => set(q => ({ ...q, time: v }))),
         choice(t('Theme'), 'theme', [['auto', t('Auto')], ['light', t('Light')], ['dark', t('Dark')]], p.theme, v => set(q => ({ ...q, theme: v }))),
         choice(t('Language'), 'lang', [['auto', t('Auto')], ['en', 'English'], ['he', 'עברית']], p.lang, v => set(q => ({ ...q, lang: v }))),
+        h('label', { className: 'setting toggle' },
+          h('span', {}, h('strong', {}, t('Team colours')), h('small', {}, t('Use my team\'s colour for links and buttons where it is easy to read'))),
+          h('input', { type: 'checkbox', checked: p.teamColours, onchange: e => set(q => ({ ...q, teamColours: e.target.checked })) })),
         choice(t('Start screen'), 'start', [['matches', t('Matches')], ['competitions', t('Competitions')]], p.start, v => set(q => ({ ...q, start: v })))),
 
       h('h2', { className: 'group-title' }, t('Data')),

@@ -51,7 +51,7 @@ test('B6: team schedule across competitions, scores given as objects', () => {
   const fixtures = parseTeamSchedule(fx('team-all-359-fixtures.json')).matches;
   assert.equal(fixtures.length, 28);
   assert.equal(fixtures[0].home.short, 'ARS'); assert.equal(fixtures[0].home.score, null); assert.equal(fixtures[0].phase, 'scheduled');
-  assert.deepEqual(parseTeamSchedule({}), { team: null, matches: [] });
+  assert.deepEqual(parseTeamSchedule({}), { team: null, matches: [], season: null });
 });
 
 test('B6 + X1: squad by position, and no coach (the ESPN coach field is stale)', () => {

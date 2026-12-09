@@ -89,3 +89,48 @@ export function topBy(players, stat) {
   const best = players.filter(p => p.stats?.[stat] > 0).sort((a, b) => b.stats[stat] - a.stats[stat])[0];
   return best ?? null;
 }
+
+// T5: the season stats worth showing, grouped. ESPN's draws, save % and ratings in this feed are wrong or empty, so
+// they are not listed. kind: n = count (also per match), pct = 0-1 fraction, pct100 = already a percentage.
+const STAT_GROUPS = [
+  ['Attack', [['totalGoals', 'Goals', 'n'], ['totalShots', 'Shots', 'n'], ['shotsOnTarget', 'Shots on target', 'n'], ['shotPct', 'Shots on target %', 'pct'],
+    ['bigChanceCreated', 'Big chances created', 'n'], ['goalAssists', 'Assists', 'n'], ['possessionPct', 'Possession', 'pct100'], ['wonCorners', 'Corners', 'n']]],
+  ['Passing', [['totalPasses', 'Passes', 'n'], ['passPct', 'Pass accuracy', 'pct'], ['totalCrosses', 'Crosses', 'n'], ['crossPct', 'Cross accuracy', 'pct'],
+    ['totalLongBalls', 'Long balls', 'n'], ['longballPct', 'Long ball accuracy', 'pct']]],
+  ['Defence', [['goalsConceded', 'Goals conceded', 'n'], ['cleanSheet', 'Clean sheets', 'n'], ['saves', 'Saves', 'n'], ['totalTackles', 'Tackles', 'n'],
+    ['tacklePct', 'Tackles won %', 'pct'], ['interceptions', 'Interceptions', 'n'], ['totalClearance', 'Clearances', 'n'], ['blockedShots', 'Shots blocked', 'n']]],
+  ['Discipline', [['foulsCommitted', 'Fouls committed', 'n'], ['yellowCards', 'Yellow cards', 'n'], ['redCards', 'Red cards', 'n'], ['offsides', 'Offsides', 'n']]],
+];
+export function teamStatGroups(s) {
+  if (!s) return [];
+  const fmt = (v, kind) => (kind === 'pct' ? Math.round(v * 100) + '%' : kind === 'pct100' ? Math.round(v) + '%' : String(Math.round(v)));
+  return STAT_GROUPS.map(([title, rows]) => ({
+    title,
+    rows: rows.filter(([k]) => typeof s.values[k] === 'number').map(([key, label, kind]) => ({
+      key, label, value: fmt(s.values[key], kind),
+      perMatch: kind === 'n' && s.appearances > 0 ? (s.values[key] / s.appearances).toFixed(1) : null,
+    })),
+  })).filter(g => g.rows.length);
+}
+
+// T6: the squad's leaders in goals, assists, appearances and yellow cards.
+const LEADS = [['totalGoals', 'Goals'], ['goalAssists', 'Assists'], ['appearances', 'Appearances'], ['yellowCards', 'Yellow cards']];
+export const squadLeaders = players => LEADS.map(([key, label]) => {
+  const p = topBy(players, key);
+  return p && { key, label, player: p, value: p.stats[key] };
+}).filter(Boolean);
+
+// Highest first; players without the stat last, by shirt number.
+export const sortSquad = (players, stat) => [...players].sort((a, b) =>
+  (b.stats?.[stat] ?? -1) - (a.stats?.[stat] ?? -1) || (+a.jersey || 99) - (+b.jersey || 99));
+
+// T11: followed teams' results since the last visit (a match in progress then counts), newest first, at most three.
+export function awayResults(lists, since, now = Date.now()) {
+  if (!since) return [];
+  const seen = new Map();
+  for (const m of lists.flat()) {
+    const at = Date.parse(m.date);
+    if (done(m) && at > since - 3 * 3_600_000 && at < now && !friendly(m)) seen.set(m.id, m);
+  }
+  return [...seen.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+}

@@ -19,7 +19,11 @@ Updated by the unattended run; details are in `docs/roadmap-run-log.md` under "R
 | T4 season at a glance | done |
 | G1 search | done |
 | T16 first-run picker | done |
-| T3, T5, T6, T8–T15 | todo |
+| T3 team colours | done |
+| T5 team season stats | partly done (no league ranks: ESPN gives none) |
+| T6 squad leaders | done |
+| T11 while you were away | done |
+| T8–T10, T12–T15 | todo |
 | G2–G11 | todo |
 
 ## What I looked at

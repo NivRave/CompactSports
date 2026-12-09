@@ -9,17 +9,17 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
 ## What it does
 
 - **Competitions:** Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League and Conference League. You can add more from ESPN's catalogue of about 220 (Settings → Competitions → Add competitions), and switch on basketball (NBA) under Settings → Other sports.
-- **My team:** a tab for your primary team (the first team you follow, or any team you pick) with its next match and countdown, last result, the table around it in every competition it plays in, a season summary, and its top scorer.
+- **My team:** a tab for your primary team (the first team you follow, or any team you pick) with its next match and countdown, last result, the table around it in every competition it plays in, a season summary, and its top scorer. The app takes on your team's colour where that colour is easy to read (Settings → Display → Team colours), and its crest marks the tab.
 - **Search:** teams, players and competitions from the search button in the top bar. On the very first open, the app offers a team picker with search.
-- **Matches:** matches by day with live scores, a day picker with match-day dots, and a "My matches" group for followed teams.
+- **Matches:** matches by day with live scores, a day picker with match-day dots, a "My matches" group for followed teams, and a short "While you were away" list of their results since your last visit.
 - **Match pages:** events, a preview before kick-off, lineups on a pitch with player stats, a shot map, a momentum chart (CompactSports' own experimental measure), team stats and commentary.
 - **Competition pages:** every fixture and result by month, opening at the next match day (UEFA rounds named), tables with ESPN's qualification and relegation zones, past seasons, a live table while matches are in play, top scorers and assists, and brackets for UEFA knockout rounds.
-- **Team and player pages:** a season summary, form, fixtures and results across competitions, squad, a calendar download, and player season stats.
+- **Team and player pages:** a season summary, season stats in the league (ESPN gives no league ranks, so none are shown), squad leaders with a sortable squad, form, fixtures and results across competitions, squad, a calendar download, and player season stats.
 - **Alerts while the app is open:** goals, red cards, kick-off, half time and full time, with optional sound and vibration.
 - **Sharing:** a share card for a match, calendar (`.ics`) files, and a floating scoreboard window on desktop Chrome and Edge.
 - **Languages:** English and Hebrew, with right-to-left layout.
 - **Settings:**
-  - time format, theme, language and start screen
+  - time format, theme, language, team colours and start screen
   - live refresh interval and data saver
   - in-app alert scope, sound and vibration
   - push alerts, followed teams (and which one is "my team") and competitions (show, hide, reorder, add)
@@ -43,7 +43,7 @@ Enforced by the Content-Security-Policy in `app/_headers`:
 
 - `site.api.espn.com`: scores, tables, teams, match details and the competition catalogue.
 - `site.web.api.espn.com`: player season stats and search.
-- `sports.core.api.espn.com`: player profiles.
+- `sports.core.api.espn.com`: player profiles and team season stats.
 - `a.espncdn.com`: team crests.
 - Your own relay, only if you add it to `connect-src` and turn on push alerts.
 

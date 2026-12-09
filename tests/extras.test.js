@@ -51,7 +51,7 @@ test('C2: floating scoreboard shows followed live matches first, then other live
 });
 
 test('C7: export and import settings', () => {
-  const p = { ...DEFAULTS, theme: 'dark', teams: [{ id: '359', name: 'Arsenal', short: 'ARS', logo: null }] };
+  const p = { ...DEFAULTS, theme: 'dark', teams: [{ id: '359', name: 'Arsenal', short: 'ARS', logo: null, color: '#e20520', altColor: null }], primary: '359' };
   const text = exportPrefs(p);
   assert.equal(JSON.parse(text).app, 'CompactSports');
   assert.deepEqual(importPrefs(text), p);

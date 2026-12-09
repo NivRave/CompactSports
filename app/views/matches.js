@@ -11,6 +11,9 @@ import { updateBadge } from './push.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay, onLocalDay, monthTtl } from '../lib/day.js';
 import { href } from '../lib/router.js';
+import { fetchTeamSchedule } from '../providers/espn.js';
+import { awayResults } from '../lib/team.js';
+import { lastVisit } from '../lib/visit.js';
 import { h, crest, staleNote, errorRow, emptyNote } from './dom.js';
 
 const SHORT = { halftime: 'HT', ft: 'FT', aet: 'AET', pens: 'Pens', postponed: 'Postp.', cancelled: 'Canc.', delayed: 'Delayed' };
@@ -102,6 +105,23 @@ export async function matchDays(comps, month = null) {
   return days;
 }
 
+// T11: once per app open, followed teams' results since the last visit, one short line each.
+let awayShown = false;
+async function awayStrip(el, teams) {
+  if (awayShown || !lastVisit() || !teams.length) return;
+  awayShown = true;
+  const lists = await Promise.allSettled(teams.slice(0, 5).map(x => cached('tsch:' + x.id, TTL.stats, () => fetchTeamSchedule(x.id, false))));
+  const results = awayResults(lists.filter(r => r.status === 'fulfilled').map(r => r.value.data.matches), lastVisit());
+  if (!results.length || !el.isConnected) return;
+  const strip = h('section', { className: 'away', 'aria-label': t('While you were away') },
+    h('h2', { className: 'group-title split' }, t('While you were away'),
+      h('button', { type: 'button', className: 'mini-btn', 'aria-label': t('Dismiss'), onclick: () => strip.remove() }, '×')),
+    results.map(m => h('a', { className: 'away-row', href: href.match(m.slug, m.id) },
+      `${m.home.short || m.home.name} ${m.home.score}–${m.away.score} ${m.away.short || m.away.name}`,
+      h('small', { className: 'muted' }, ` · ${dayLabel(dayKey(new Date(m.date)), dayKey())}`))));
+  el.querySelector('.daybar')?.after(strip);
+}
+
 export function render(el, route, shell) {
   const today = dayKey();
   const day = route.day ?? today;
@@ -122,6 +142,7 @@ export function render(el, route, shell) {
         onclick: () => openPicker({ day, today, matchDays: days }) }, dayLabel(day, today)),
       dayLink(addDays(day, 1), t('Next day'), 'chev-right')),
     body);
+  awayStrip(el, prefs.teams);
 
   // An empty day offers the nearest match days instead of a dead end.
   async function offerMatchDays() {

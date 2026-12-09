@@ -6,7 +6,7 @@ const KEY = 'csp:prefs';
 const SLUG = /^[a-z0-9_.]+$/;
 
 export const DEFAULTS = Object.freeze({
-  teams: [],         // followed teams: {id, name, short, logo}
+  teams: [],         // followed teams: {id, name, short, logo, color, altColor}
   primary: '',       // id of "my team" (one of the followed teams): the hub, colours, default alerts
   comps: [],         // followed competition slugs (sorted first)
   order: [],         // user's competition order (slugs); others follow in config order
@@ -29,6 +29,7 @@ export const DEFAULTS = Object.freeze({
   quietFrom: '',     // quiet hours, 'HH:MM' in the device time zone
   quietTo: '',
   lang: 'auto',      // 'auto' (from the browser) | 'en' | 'he'
+  teamColours: true, // tint the accent with my team's colour where it is readable
   sports: { nba: false }, // other sports shown alongside football
 });
 
@@ -57,14 +58,17 @@ const VALID = {
   quietFrom: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
   quietTo: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
   lang: v => ['auto', 'en', 'he'].includes(v),
+  teamColours: v => typeof v === 'boolean',
   sports: v => v && typeof v === 'object' && !Array.isArray(v),
 };
 
 // Fields cleaned entry by entry, so one bad entry doesn't wipe the rest.
 const strings = v => v.filter(s => typeof s === 'string');
+const HEX = /^#[0-9a-f]{6}$/;
 const CLEAN = {
   teams: v => v.filter(x => x && typeof x === 'object' && typeof x.id === 'string')
-    .map(x => ({ id: x.id, name: String(x.name ?? ''), short: String(x.short ?? ''), logo: typeof x.logo === 'string' ? x.logo : null })),
+    .map(x => ({ id: x.id, name: String(x.name ?? ''), short: String(x.short ?? ''), logo: typeof x.logo === 'string' ? x.logo : null,
+      color: HEX.test(x.color) ? x.color : null, altColor: HEX.test(x.altColor) ? x.altColor : null })),
   comps: strings, order: strings, hidden: strings, alertMatches: strings, muted: strings,
   extra: v => v.filter(e => e && typeof e === 'object' && SLUG.test(e.slug ?? '') && typeof e.name === 'string').map(e => ({ slug: e.slug, name: e.name })),
   sports: v => ({ nba: v.nba === true }),
@@ -117,7 +121,8 @@ export const isFollowed = (p, teamId) => p.teams.some(t => t.id === teamId);
 // The first team followed becomes "my team"; unfollowing my team leaves none until another is chosen.
 export function toggleTeam(p, team) {
   if (isFollowed(p, team.id)) return { ...p, teams: p.teams.filter(t => t.id !== team.id), primary: p.primary === team.id ? '' : p.primary };
-  return { ...p, teams: [...p.teams, { id: team.id, name: team.name, short: team.short, logo: team.logo ?? null }], primary: p.primary || team.id };
+  return { ...p, teams: [...p.teams, { id: team.id, name: team.name, short: team.short, logo: team.logo ?? null, color: team.color ?? null, altColor: team.altColor ?? null }],
+    primary: p.primary || team.id };
 }
 export const setPrimary = (p, team) => ({ ...(isFollowed(p, team.id) ? p : toggleTeam(p, team)), primary: team.id });
 export const primaryTeam = p => p.teams.find(t => t.id === p.primary) ?? null;
@@ -159,3 +164,7 @@ export function importPrefs(text) {
 
 // T16: the very first open (no team followed, not opened from a link) goes to the team picker, once.
 export const firstRun = (p, hash) => !p.welcomed && !p.teams.length && !hash;
+
+// Keep a followed team's stored details (crest, colours) current with what ESPN last said.
+export const refreshTeam = (p, team) => ({ ...p, teams: p.teams.map(x => (x.id === team.id
+  ? { ...x, logo: team.logo ?? x.logo, color: team.color ?? x.color, altColor: team.altColor ?? x.altColor } : x)) });

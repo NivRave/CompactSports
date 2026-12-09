@@ -2,7 +2,7 @@
 import { t } from '../lib/i18n.js';
 import { fetchTeamSchedule, fetchStandings, fetchRoster, fetchLeagues } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
-import { getPrefs, updatePrefs, primaryTeam, setPrimary, findCompetition, allCompetitions, orderedCompetitions } from '../lib/prefs.js';
+import { getPrefs, updatePrefs, primaryTeam, setPrimary, refreshTeam, findCompetition, allCompetitions, orderedCompetitions } from '../lib/prefs.js';
 import { seasonSummary, nextAndLast, mainLeague, tableSlugs, countdown, topBy } from '../lib/team.js';
 import { dayKey, dayLabel, formatDate } from '../lib/day.js';
 import { href } from '../lib/router.js';
@@ -34,6 +34,7 @@ export function render(el, route, shell) {
     const info = results?.team ?? fixtures?.team;
     body.removeAttribute('aria-busy');
     if (!info) { body.replaceChildren(emptyNote(t("Can't load this team right now.")), changeLink()); return; }
+    if (info.color !== team.color || info.logo !== team.logo) updatePrefs(p => refreshTeam(p, { ...info, altColor: team.altColor }));
     const all = [...new Map([...(results?.matches ?? []), ...(fixtures?.matches ?? [])].map(m => [m.id, m])).values()];
     const { next, last } = nextAndLast(all);
     const today = dayKey();

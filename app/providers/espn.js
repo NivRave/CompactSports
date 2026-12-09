@@ -314,7 +314,7 @@ export function parseTeamSchedule(json) {
     m.comp = e.league?.name ?? '';
     return m;
   });
-  return { team, matches };
+  return { team, matches, season: Number.isInteger(json?.season?.year) ? json.season.year : null };
 }
 
 // ESPN's roster also carries a coach, but it is stale (Arsenal's showed Arsene Wenger), so it is not read.
@@ -427,3 +427,13 @@ export function parseSearch(json) {
     : { type: 'player', id: i.id, name: i.displayName ?? '', slug: i.league }));
 }
 export const fetchSearch = async (query, type) => parseSearch(await getJson(`${SEARCH}?query=${encodeURIComponent(query)}&limit=8&type=${type}`));
+
+// A team's season totals in one competition (core API). ESPN gives no league ranks here.
+export function parseTeamStats(json) {
+  const cats = json?.splits?.categories;
+  if (!Array.isArray(cats)) return null;
+  const values = Object.fromEntries(cats.flatMap(c => c.stats ?? []).filter(s => typeof s.value === 'number').map(s => [s.name, s.value]));
+  return { appearances: values.appearances ?? 0, values };
+}
+export const fetchTeamStats = async (slug, season, id) =>
+  parseTeamStats(await getJson(`${CORE}${slug}/seasons/${encodeURIComponent(season)}/types/1/teams/${encodeURIComponent(id)}/statistics`));

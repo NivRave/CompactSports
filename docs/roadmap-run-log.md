@@ -167,6 +167,7 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 | 1 | X1, X2, G12 | `roadmap2/1-fixes-schedule` | done |
 | 2 | T2, T1, T7, T4 | `roadmap2/2-my-team` | done |
 | 3 | G1, T16 | `roadmap2/3-search` | done |
+| 4 | T3, T5, T6, T11 | `roadmap2/4-colours-stats` | done (T5 partly) |
 
 ## Calls made
 
@@ -192,6 +193,11 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
   - The search button sits in the top bar on every screen.
 - **T16:** the picker is offered once, on an open with no followed team and no link in the address, and has "Skip for now". The flag (`welcomed`) is set as soon as it is offered, so a user who leaves never sees it again; My team still shows the picker whenever no team is chosen.
 - **Deploy check:** the step 2 check failed once, about 20 s after the new `app.js` appeared, while other files were still propagating. Two rechecks a minute later rendered normally. The check now waits 20 s and retries once.
+- **T3 contrast, per theme:** no colour can be 4.5:1 against both the light surfaces and the dark ones (light needs a dark accent, dark a light one), so "fails in either theme" was read per theme. In each theme the team colour, then the alternate, is used only where it is readable on every surface and under on-primary text; otherwise that theme keeps the default accent. Many real club colours fail; Arsenal's red is 4.2:1 on the light muted surface. The alternate colour only arrives from search (team schedules have none).
+- **T3 crest:** "crest in the header" became the crest on the My team tab, which is that team's way in. The title bar keeps the screen's own title.
+- **T5 partly done:** ESPN's team statistics carry no ranks; a league rank would need one request per team in the league (20 to 36), which is not polite, so it was left out. ESPN's draws (0 for a 9-4-1 team), save % and the rating fields were wrong or empty and are not shown. ESPN's own expected-goals figures are also not shown, to keep G5 the only estimate in the app.
+- **T6:** the sort choice is kept while moving between team pages, not stored.
+- **T11:** the last visit is when the app was last hidden or closed. The strip covers the first five followed teams, shows at most three results, appears once per app open on the Matches screen and can be dismissed. A match already in progress at the last visit counts.
 - **Styles:** Roadmap 2 styles live in `app/styles/more.css`, because `app.css` was at 31 of its 40 KB per-file limit.
 
 ## Blocked
@@ -209,5 +215,6 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
   - `alternateColor` was missing for all eight.
   - Every roster had season stats for most players: 24/34 to 30/36.
   - `coach` was present for three of eight and is not used (X1).
+- **T5:** core API team statistics for one team per competition (types/1, season 2026) returned 112 stats for all eight competitions.
 - **G1:** searches for "arsenal" (teams), "saka" (players) and "premier" (leagues) returned the expected shape. An untyped search for "saka" returned only teams.
 

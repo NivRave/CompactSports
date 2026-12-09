@@ -10,12 +10,15 @@ import * as player from './views/player.js';
 import * as about from './views/about.js';
 import * as myteam from './views/myteam.js';
 import * as search from './views/search.js';
-import { getPrefs, updatePrefs, firstRun } from './lib/prefs.js';
+import { getPrefs, updatePrefs, firstRun, primaryTeam } from './lib/prefs.js';
+import { teamAccent } from './lib/colour.js';
+import { imagesOn } from './views/dom.js';
 import { setTimeFormat, setLocale } from './lib/day.js';
 import { setImages } from './views/dom.js';
 import { showInstallHint } from './views/alerts.js';
 import { syncFilter } from './views/push.js';
 import { updateAction } from './lib/update.js';
+import { lastVisit, markSeen } from './lib/visit.js';
 
 const view = document.getElementById('view');
 const title = document.getElementById('title');
@@ -88,11 +91,32 @@ function applyPrefs() {
   root.classList.toggle('time-12', p.time === '12');
   setTimeFormat(p.time);
   setImages(!p.dataSaver);
+  teamLook(p);
 }
+
+// T3: my team's colour as the accent where it is readable in the current theme, and its crest on the My team tab.
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+function teamLook(p = getPrefs()) {
+  const root = document.documentElement, team = primaryTeam(p);
+  const dark = root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && darkQuery.matches);
+  const accent = p.teamColours && team ? teamAccent([team.color, team.altColor], dark ? 'dark' : 'light') : null;
+  if (accent) root.style.setProperty('--color-primary', accent); else root.style.removeProperty('--color-primary');
+  const tab = document.querySelector('[data-nav="my"]');
+  const icon = tab?.querySelector('svg, img');
+  if (!icon) return;
+  if (team?.logo && imagesOn()) {
+    if (icon.tagName !== 'IMG' || icon.src !== team.logo) icon.replaceWith(h('img', { src: team.logo, alt: '', width: 24, height: 24, className: 'nav-crest' }));
+  } else if (icon.tagName === 'IMG') icon.replaceWith(SHIELD.cloneNode(true));
+}
+const SHIELD = document.querySelector('[data-nav="my"] svg').cloneNode(true);
+darkQuery.addEventListener('change', () => teamLook());
 addEventListener('prefs', applyPrefs);
 addEventListener('prefs', syncFilter); // keep the relay's copy of the filter current
 applyPrefs();
 rendered = true;
+lastVisit(); // read before this visit overwrites it
+addEventListener('visibilitychange', () => { if (document.hidden) markSeen(); });
+addEventListener('pagehide', () => markSeen());
 if (firstRun(getPrefs(), location.hash)) {
   updatePrefs(p => ({ ...p, welcomed: true })); // offered once; "Skip for now" or any tab moves on
   history.replaceState(null, '', '#/my');

@@ -1,11 +1,11 @@
 import { formatDate } from '../lib/day.js';
 import { locale, t } from '../lib/i18n.js';
-import { fetchTeamSchedule, fetchRoster, fetchStandings } from '../providers/espn.js';
+import { fetchTeamSchedule, fetchRoster, fetchStandings, fetchTeamStats } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { kickoffTime } from '../lib/day.js';
 import { href } from '../lib/router.js';
 import { getPrefs, updatePrefs, isFollowed, toggleTeam, findCompetition, setPrimary } from '../lib/prefs.js';
-import { seasonSummary } from '../lib/team.js';
+import { seasonSummary, mainLeague, teamStatGroups, squadLeaders, sortSquad } from '../lib/team.js';
 import { seasonView } from './teamparts.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
 import { statusLines, finished } from './matches.js';
@@ -48,18 +48,54 @@ function matchesView(results, fixtures, team) {
     played.map(row));
 }
 
+const SORTS = [['', 'Position'], ['totalGoals', 'Goals'], ['goalAssists', 'Assists'], ['appearances', 'Apps'], ['yellowCards', 'Cards']];
+let squadSort = ''; // kept while moving between team pages
+
 function squadView({ players }, slug) {
   if (!players.length) return emptyNote(t('Squad not available.'));
+  const box = h('div', {});
+  const draw = () => box.replaceChildren(squadList(players, slug));
+  const leaders = squadLeaders(players);
+  const sorter = players.some(p => p.stats) && h('div', { className: 'segmented switch squad-sort', role: 'group', 'aria-label': t('Sort squad by') },
+    SORTS.map(([key, label]) => h('button', { type: 'button', 'aria-pressed': String(squadSort === key),
+      onclick: e => { squadSort = key; for (const b of e.target.parentNode.children) b.setAttribute('aria-pressed', String(b === e.target)); draw(); } }, t(label))));
+  draw();
+  return h('div', {},
+    leaders.length > 0 && h('p', { className: 'season-line' }, leaders.map((l, i) => [i > 0 && ' · ', t(l.label) + ': ',
+      l.player.id ? h('a', { href: href.player(slug, l.player.id) }, l.player.name) : l.player.name, ` ${l.value}`])),
+    sorter, box);
+}
+
+function squadList(players, slug) {
+  if (squadSort) {
+    return h('ul', { className: 'players' }, sortSquad(players, squadSort).map(p => playerRow(p, slug, p.stats?.[squadSort] ?? '–')));
+  }
   const sections = POSITIONS.map(([pos, title]) => [title, players.filter(p => p.position === pos)]).filter(([, list]) => list.length);
   return h('div', {},
     sections.map(([title, list]) => [
       h('h2', { className: 'group-title' }, t(title)),
-      h('ul', { className: 'players' }, list.sort((a, b) => (+a.jersey || 99) - (+b.jersey || 99)).map(p => h('li', { className: 'player' },
-        h('span', { className: 'jersey' }, p.jersey),
-        p.id ? h('a', { className: 'pname', href: href.player(slug, p.id) }, p.name) : h('span', { className: 'pname' }, p.name),
-        p.injury && h('span', { className: 'tag tag-alert' }, p.injury),
-        h('span', { className: 'pos' }, [p.age, p.nationality].filter(Boolean).join(' · '))))),
+      h('ul', { className: 'players' }, list.sort((a, b) => (+a.jersey || 99) - (+b.jersey || 99)).map(p => playerRow(p, slug))),
     ]));
+}
+
+const playerRow = (p, slug, value = null) => h('li', { className: 'player' },
+  h('span', { className: 'jersey' }, p.jersey),
+  p.id ? h('a', { className: 'pname', href: href.player(slug, p.id) }, p.name) : h('span', { className: 'pname' }, p.name),
+  p.injury && h('span', { className: 'tag tag-alert' }, p.injury),
+  value != null ? h('strong', { className: 'pos num' }, value) : h('span', { className: 'pos' }, [p.age, p.nationality].filter(Boolean).join(' · ')));
+
+// T5: season totals in one competition. ESPN gives no league ranks, so none are shown.
+function statsView(stats, compName) {
+  const groups = teamStatGroups(stats);
+  if (!groups.length) return emptyNote(t('Season stats not available.'));
+  return h('div', {},
+    h('p', { className: 'season-line' }, t('{comp} · {n} matches', { comp: compName, n: stats.appearances })),
+    groups.map(g => [h('h2', { className: 'group-title' }, t(g.title)),
+      h('table', { className: 'standings team-stats' },
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col', className: 'team-col' }, t('Stat')), h('th', { scope: 'col', className: 'num' }, t('Total')),
+          h('th', { scope: 'col', className: 'num' }, t('Per match')))),
+        h('tbody', {}, g.rows.map(r => h('tr', {}, h('th', { scope: 'row', className: 'team-col' }, t(r.label)),
+          h('td', { className: 'num pts' }, r.value), h('td', { className: 'num muted' }, r.perMatch ?? '')))))]));
 }
 
 // T2: one followed team is "my team"; this page can make it so.
@@ -79,7 +115,7 @@ export function render(el, route, shell) {
   shell.header({ title: t('Team'), back: shell.from?.() || '#/' });
   const head = h('div', { className: 'team-head' });
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
-  el.append(head, tabs([['matches', t('Matches')], ['squad', t('Squad')]].map(([k, label]) => [k, label, href.team(route.slug, route.id, k)]), route.tab), body);
+  el.append(head, tabs([['matches', t('Matches')], ['squad', t('Squad')], ['stats', t('Stats')]].map(([k, label]) => [k, label, href.team(route.slug, route.id, k)]), route.tab), body);
   let live = true;
 
   const schedule = Promise.allSettled([
@@ -115,6 +151,18 @@ export function render(el, route, shell) {
       }, () => {});
     }
     if (route.tab === 'matches') { body.removeAttribute('aria-busy'); body.replaceChildren(matchesView(results.matches, fixtures.matches, team)); }
+    if (route.tab === 'stats') {
+      // The competition the page was opened from, else the team's league; the season from ESPN's schedule.
+      const league = findCompetition(route.slug) && !route.slug.startsWith('nba') ? route.slug : mainLeague(results.matches);
+      const season = results.season ?? fixtures.season;
+      const none = () => { if (live) { body.removeAttribute('aria-busy'); body.replaceChildren(emptyNote(t('Season stats not available.'))); } };
+      if (!league || !season) return none();
+      cached(`tstat:${league}:${season}:${team.id}`, TTL.stats, () => fetchTeamStats(league, season, team.id)).then(r => {
+        if (!live) return;
+        body.removeAttribute('aria-busy');
+        body.replaceChildren(...[r.stale && staleNote(r.savedAt), statsView(r.data, findCompetition(league)?.name ?? league)].filter(Boolean));
+      }, none);
+    }
   });
 
   if (route.tab === 'squad') {
