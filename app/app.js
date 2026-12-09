@@ -4,6 +4,7 @@ import * as matches from './views/matches.js';
 import * as match from './views/match.js';
 import * as competitions from './views/competitions.js';
 import * as settings from './views/settings.js';
+import * as team from './views/team.js';
 import { getPrefs } from './lib/prefs.js';
 import { setTimeFormat } from './lib/day.js';
 import { setImages } from './views/dom.js';
@@ -24,7 +25,7 @@ const notFound = el => {
 const VIEWS = {
   matches: matches.render, match: match.render,
   competitions: competitions.renderList, competition: competitions.renderCompetition,
-  settings: settings.render,
+  settings: settings.render, team: team.render,
   notfound: notFound,
 };
 

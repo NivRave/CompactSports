@@ -8,7 +8,7 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 | Step | Items | Branch | Status |
 |---|---|---|---|
 | 1 | A1 Favourites, A2 Settings, A3 day navigation | `roadmap/1-personal` | done |
-| 2 | B1 match preview, B5 commentary, B6 team pages | `roadmap/2-depth` | todo |
+| 2 | B1 match preview, B5 commentary, B6 team pages | `roadmap/2-depth` | done |
 | 3 | B3 shot map, B2 pitch lineups and player sheet, B8 better tables | `roadmap/3-pitch` | todo |
 | 4 | C1 live alerts while open, C5 install guidance and shortcuts | `roadmap/4-app-feel` | todo |
 | 5 | A4 choose competitions, B7 player pages, B9 brackets, B4 momentum | `roadmap/5-breadth` | todo |
@@ -28,6 +28,12 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 - **A2 settings** live behind a third bottom-nav item; all preferences are stored under `csp:prefs`, a key the offline-cache pruning never touches.
 - **Icons:** stars and arrows are SVG, because text glyphs (☆ ↑ ↓) rendered as coloured emoji on Windows, which the design system forbids.
 
+- **B1 preview** replaces "No events yet." on the Events tab of a match that hasn't started: form chips (letter plus colour, oldest first, as ESPN sends them), table positions from the cached standings, venue and city. Knockout matches show round, leg and the aggregate note in the header.
+- **B5 commentary** is a fourth match tab, newest first (ESPN sends it oldest first).
+- **B6 routes accept any well-formed slug** for match and team pages, because team schedules link to cups and friendlies (`eng.league_cup`, `club.friendly`). Those match headers show ESPN's league name without a link. Competition pages still accept only shown competitions until A4.
+- **B6 schedule fallback:** some teams get an empty all-competition schedule (Bundesliga team 132 in testing), so the team page falls back to that competition's own schedule.
+- **B6 team pages** show the league position only when opened from a competition that has a table; form is computed from the team's own results.
+
 ## Blocked
 
 (none yet)
@@ -37,6 +43,11 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 | Field | eng.1 | esp.1 | ger.1 | ita.1 | fra.1 | UCL | UEL | UECL |
 |---|---|---|---|---|---|---|---|---|
 | `leagues[0].calendar` as match days | 83 | 95 | 70 | 82 | 76 | rounds only | rounds only | rounds only |
+| Summary `lastFiveGames` (finished / upcoming) | 5+5 / 5+5 | 5+5 / 5+5 | 5+5 / 5+5 | 5+5 / 5+5 | 5+5 / 5+5 | 5+5 / not checked | not checked / 5+5 | not checked / 5+5 |
+| Summary venue | yes | yes | yes | yes | yes | yes | yes | yes |
+| Summary commentary (finished) | 124 | 120 | 110 | 95 | 147 | 135 | no finished match in window | no finished match in window |
+| Team squad / all-competition schedule | 33 / 26 | 35 / 25 | 31 / 18 (team 127); 132 gave 0 | 33 / 26 | 28 / 23 | 33 / 26 | 41 / 27 | 27 / 12 |
+| Squad `injuries` | empty for every team checked (8 teams) | | | | | | | |
 
 ## Live test
 

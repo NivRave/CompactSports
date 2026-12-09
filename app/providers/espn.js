@@ -62,7 +62,18 @@ export function phaseOf(type = {}) {
 const SCORED = new Set(['live', 'halftime', 'ft', 'aet', 'pens', 'suspended', 'abandoned']);
 
 // Shared by scoreboard events and summary headers: both carry status + competitors.
-function toMatch(id, slug, date, status, competitors) {
+// Knockout context (round, leg, aggregate) when ESPN marks the match as part of a two-legged tie.
+function knockout(comp, competitors) {
+  if (!comp?.leg && !comp?.series) return null;
+  const agg = ['home', 'away'].map(s => competitors?.find(x => x.homeAway === s)?.aggregateScore);
+  return {
+    round: comp.series?.title ?? '', leg: comp.leg?.displayValue ?? '',
+    aggregate: agg.every(v => typeof v === 'number') ? agg : null,
+    note: comp.notes?.[0]?.headline ?? null,
+  };
+}
+
+function toMatch(id, slug, date, status, competitors, comp) {
   const type = status?.type ?? {};
   const state = STATES.includes(type.state) ? type.state : 'pre';
   const phase = phaseOf(type);
@@ -71,18 +82,19 @@ function toMatch(id, slug, date, status, competitors) {
   const side = homeAway => {
     const c = competitors?.find(x => x.homeAway === homeAway) ?? {};
     const t = c.team ?? {};
+    const raw = typeof c.score === 'object' ? c.score?.displayValue : c.score; // team schedules send {value, displayValue}
     return {
       id: String(t.id ?? ''),
       name: t.displayName ?? '',
       short: t.abbreviation ?? '',
       logo: t.logo ?? t.logos?.[0]?.href ?? null,
-      score: played && c.score != null && c.score !== '' ? Number(c.score) : null,
+      score: played && raw != null && raw !== '' ? Number(raw) : null,
     };
   };
   return {
     id: String(id ?? ''), slug, date: date ?? '', state, phase,
     status: type.shortDetail ?? '', clock: status?.displayClock ?? '',
-    home: side('home'), away: side('away'), events: [],
+    home: side('home'), away: side('away'), events: [], ko: knockout(comp, competitors),
   };
 }
 
@@ -90,7 +102,7 @@ function toMatch(id, slug, date, status, competitors) {
 export function parseScoreboard(json, slug) {
   return (json?.events ?? []).map(e => {
     const c = e.competitions?.[0] ?? {};
-    const m = toMatch(e.id, slug, e.date, e.status ?? c.status, c.competitors);
+    const m = toMatch(e.id, slug, e.date, e.status ?? c.status, c.competitors, c);
     m.events = (c.details ?? []).flatMap(d => {
       const kind = eventKind(d.type?.text);
       return kind ? [{
@@ -142,7 +154,7 @@ export const STAT_ROWS = [
 /** @returns {MatchDetail} */
 export function parseSummary(json, slug) {
   const c = json?.header?.competitions?.[0] ?? {};
-  const match = toMatch(json?.header?.id ?? c.id, slug, c.date, c.status, c.competitors);
+  const match = toMatch(json?.header?.id ?? c.id, slug, c.date, c.status, c.competitors, c);
 
   const events = (json?.keyEvents ?? []).flatMap(k => {
     const kind = eventKind(k.type?.text);
@@ -173,7 +185,21 @@ export function parseSummary(json, slug) {
   const stats = STAT_ROWS.filter(r => r.key in home || r.key in away)
     .map(r => ({ ...r, home: home[r.key] ?? '', away: away[r.key] ?? '' }));
 
-  return { match, events, lineups, stats };
+  // Preview: each team's last five results (oldest first), the venue, and text commentary (newest first).
+  const form = (json?.lastFiveGames ?? []).map(t => ({
+    teamId: String(t.team?.id ?? ''),
+    results: (t.events ?? []).map(e => ({
+      result: e.gameResult ?? '', score: e.score ?? '', opponent: e.opponent?.displayName ?? '',
+      home: e.atVs === 'vs', date: e.gameDate ?? '', comp: e.leagueName ?? '',
+    })),
+  }));
+  const v = json?.gameInfo?.venue;
+  const venue = v?.fullName ? { name: v.fullName, city: v.address?.city ?? '' } : null;
+  const commentary = (json?.commentary ?? []).filter(x => x.text)
+    .map(x => ({ minute: x.time?.displayValue ?? '', text: x.text })).reverse();
+
+  match.compName = json?.header?.league?.name ?? '';
+  return { match, events, lineups, stats, form, venue, commentary };
 }
 
 /** @returns {{scorers: Leader[], assists: Leader[]}} */
@@ -184,6 +210,41 @@ export function parseStatistics(json) {
   }));
   return { scorers: list('goalsLeaders'), assists: list('assistsLeaders') };
 }
+
+// A team's matches across all competitions (results, or upcoming fixtures).
+export function parseTeamSchedule(json) {
+  const t = json?.team;
+  const team = t ? { id: String(t.id ?? ''), name: t.displayName ?? '', short: t.abbreviation ?? '', logo: t.logo ?? t.logos?.[0]?.href ?? null } : null;
+  const matches = (json?.events ?? []).map(e => {
+    const c = e.competitions?.[0] ?? {};
+    const m = toMatch(e.id, e.league?.slug ?? '', e.date, c.status ?? e.status, c.competitors, c);
+    m.comp = e.league?.name ?? '';
+    return m;
+  });
+  return { team, matches };
+}
+
+export function parseRoster(json) {
+  const c = json?.coach?.[0];
+  return {
+    coach: c ? (`${c.firstName ?? ''} ${c.lastName ?? ''}`.trim() || null) : null,
+    players: (json?.athletes ?? []).map(a => ({
+      id: String(a.id ?? ''), name: a.displayName ?? '', jersey: String(a.jersey ?? ''),
+      position: a.position?.abbreviation ?? '', age: typeof a.age === 'number' ? a.age : null,
+      nationality: a.citizenship ?? '', injury: a.injuries?.[0]?.status ?? null,
+    })),
+  };
+}
+
+const teamUrl = (slug, id, path) => `${SITE}${slug}/teams/${encodeURIComponent(id)}/${path}`;
+// All competitions first; some teams get an empty list there, so fall back to the given competition.
+export async function fetchTeamSchedule(id, fixtures = false, slug = null) {
+  const path = 'schedule' + (fixtures ? '?fixture=true' : '');
+  const all = parseTeamSchedule(await getJson(teamUrl('all', id, path)));
+  if (all.matches.length || !slug) return all;
+  return parseTeamSchedule(await getJson(teamUrl(slug, id, path)));
+}
+export const fetchRoster = async (slug, id) => parseRoster(await getJson(teamUrl(slug, id, 'roster')));
 
 export const fetchSummary = async (slug, id) => parseSummary(await getJson(summaryUrl(slug, id)), slug);
 export const fetchStatistics = async slug => parseStatistics(await getJson(statisticsUrl(slug)));

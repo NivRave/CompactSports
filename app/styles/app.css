@@ -328,3 +328,31 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .cal-day.is-selected::after { background: var(--color-on-primary); }
 .cal-foot { display: flex; justify-content: space-between; margin-top: var(--space-md); }
 .cal-foot .btn { display: inline-flex; align-items: center; }
+
+/* Tier B step 2: preview, commentary, team pages */
+.mh-team a:hover { color: var(--color-primary); }
+.mh-ko { margin: var(--space-xs) 0 0; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.mh-ko span { display: block; color: var(--color-text); font-weight: 600; }
+.preview-line { margin: 0; padding: var(--space-md) var(--space-xl); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+.muted { color: var(--color-text-muted); }
+.form { display: inline-flex; gap: 3px; }
+.chip {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 3px;
+  font-size: var(--fs-xs); font-weight: 700; background: var(--color-surface-alt); color: var(--color-text-muted);
+}
+.chip.res-W { background: var(--color-win); color: var(--color-surface); }
+.chip.res-L { background: var(--color-red-card); color: var(--color-surface); }
+
+.commentary { list-style: none; margin: 0; padding: 0; background: var(--color-surface); }
+.commentary li { display: grid; grid-template-columns: 44px 1fr; gap: var(--space-md); padding: var(--space-md) var(--space-xl); border-bottom: 1px solid var(--color-border); line-height: var(--lh-prose); }
+.cm-min { font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+.team-head { padding: var(--space-md) var(--space-xl); background: var(--color-surface); }
+.team-id { display: flex; align-items: center; gap: var(--space-md); font-size: var(--fs-lg); }
+.team-id .crest { --crest: 32px; }
+.team-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); margin: var(--space-sm) 0 0; font-size: var(--fs-sm); }
+.comp-caption { font-size: var(--fs-xs); color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-match .status span { display: block; }
+.standings a.team { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
+.standings a.team:hover .name { color: var(--color-primary); }
+.tag-alert { color: var(--color-accent); border-color: currentColor; }

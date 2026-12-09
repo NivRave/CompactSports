@@ -1,14 +1,19 @@
 import { competitionBySlug } from '../config.js';
-import { fetchSummary } from '../providers/espn.js';
+import { fetchSummary, fetchStandings } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
 import { href, parseRoute } from '../lib/router.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
 import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs } from '../lib/prefs.js';
 import { statusLines, statusLong } from './matches.js';
 
 const KIND_LABEL = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', yellow: 'Yellow card', red: 'Red card', sub: 'Substitution' };
+
+export function ordinal(n) {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  return n + (teen ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+}
 
 function header(m, slug) {
   const score = s => (s.score ?? '');
@@ -18,13 +23,49 @@ function header(m, slug) {
       : h('span', { className: 'mh-score' }, `${score(m.home)} – ${score(m.away)}`);
   const date = new Date(m.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const follow = side => side.id && starButton(side.name, () => isFollowed(getPrefs(), side.id), () => updatePrefs(p => toggleTeam(p, side)));
+  // Competitions outside the configured list (cups, friendlies) show ESPN's name, without a link.
+  const known = competitionBySlug(slug);
+  const comp = known ? h('a', { className: 'mh-comp', href: href.competition(slug) }, known.name)
+    : h('span', { className: 'mh-comp' }, m.compName || '');
+  const team = side => h('span', { className: 'mh-team' }, crest(side),
+    side.id ? h('a', { href: href.team(slug, side.id) }, side.name) : h('span', {}, side.name), follow(side));
   return h('div', { className: 'match-head' + (m.state === 'in' ? ' is-live' : '') },
-    h('a', { className: 'mh-comp', href: href.competition(slug) }, competitionBySlug(slug).name),
-    h('div', { className: 'mh-row' },
-      h('span', { className: 'mh-team' }, crest(m.home), h('span', {}, m.home.name), follow(m.home)),
-      centre,
-      h('span', { className: 'mh-team' }, crest(m.away), h('span', {}, m.away.name), follow(m.away))),
-    h('p', { className: 'mh-status' }, m.phase === 'scheduled' ? date : `${statusLong(m)} · ${date}`));
+    comp,
+    h('div', { className: 'mh-row' }, team(m.home), centre, team(m.away)),
+    h('p', { className: 'mh-status' }, m.phase === 'scheduled' ? date : `${statusLong(m)} · ${date}`),
+    m.ko && h('p', { className: 'mh-ko' }, [m.ko.round, m.ko.leg].filter(Boolean).join(' · '),
+      m.ko.aggregate && m.ko.note && h('span', {}, m.ko.note.replace(/^\d\w+ Leg - /, ''))));
+}
+
+// Before kickoff the Events tab is a preview: form, table positions, venue.
+function previewView({ match: m, form, venue }, slug) {
+  const name = id => (id === m.home.id ? m.home.name : id === m.away.id ? m.away.name : '');
+  const table = h('div', {});
+  const parts = [
+    form.length > 0 && h('section', { className: 'preview' },
+      h('h2', { className: 'group-title' }, 'Form'),
+      h('ul', { className: 'plain-list' }, form.map(f => h('li', { className: 'list-row' },
+        h('span', { className: 'grow' }, name(f.teamId)), formChips(f.results))))),
+    table,
+    venue && h('section', { className: 'preview' },
+      h('h2', { className: 'group-title' }, 'Venue'),
+      h('p', { className: 'preview-line' }, venue.name, venue.city && h('span', { className: 'muted' }, ` · ${venue.city}`))),
+  ].filter(Boolean);
+  // Table positions come from the cached standings; leave them out if there is no table.
+  cached('tbl:' + slug, TTL.table, () => fetchStandings(slug)).then(r => {
+    const rows = [m.home, m.away].map(s => r.data.find(x => x.teamId === s.id)).filter(Boolean);
+    if (rows.length && table.isConnected) table.replaceChildren(h('section', { className: 'preview' },
+      h('h2', { className: 'group-title' }, 'Table'),
+      h('ul', { className: 'plain-list' }, rows.map(x => h('li', { className: 'list-row' },
+        h('span', { className: 'grow' }, x.team), h('span', { className: 'muted' }, `${ordinal(x.rank)} · ${x.points} pts`))))));
+  }, () => {});
+  return parts.length > 1 || form.length || venue ? h('div', {}, parts) : emptyNote('No events yet.');
+}
+
+function commentaryView({ commentary }) {
+  if (!commentary.length) return emptyNote('Commentary starts at kickoff.');
+  return h('ol', { className: 'commentary' }, commentary.map(c => h('li', {},
+    h('span', { className: 'cm-min' }, c.minute), h('span', { className: 'cm-text' }, c.text))));
 }
 
 function eventsView({ match, events }) {
@@ -47,7 +88,7 @@ function eventsView({ match, events }) {
   }));
 }
 
-function lineupsView({ lineups }) {
+function lineupsView({ lineups }, slug) {
   if (!lineups.length) return emptyNote('Lineups not announced yet.');
   const player = p => h('li', { className: 'player' },
     h('span', { className: 'jersey' }, p.jersey),
@@ -56,7 +97,7 @@ function lineupsView({ lineups }) {
     p.subbedIn && h('span', { className: 'tag' }, 'on'),
     h('span', { className: 'pos' }, p.position));
   return h('div', { className: 'lineups' }, lineups.map(l => h('section', { className: 'lineup' },
-    h('h2', { className: 'group-title' }, l.team, l.formation && h('span', { className: 'formation' }, l.formation)),
+    h('h2', { className: 'group-title' }, l.teamId ? h('a', { href: href.team(slug, l.teamId) }, l.team) : l.team, l.formation && h('span', { className: 'formation' }, l.formation)),
     h('ul', { className: 'players' }, l.starters.map(player)),
     l.subs.length > 0 && h('h3', { className: 'group-title' }, 'Substitutes'),
     l.subs.length > 0 && h('ul', { className: 'players' }, l.subs.map(player)))));
@@ -78,7 +119,7 @@ function statsView({ stats }) {
   }));
 }
 
-const VIEWS = { events: eventsView, lineups: lineupsView, stats: statsView };
+const VIEWS = { events: eventsView, lineups: lineupsView, stats: statsView, commentary: commentaryView };
 
 export function render(el, route, shell) {
   const from = shell.from?.();
@@ -87,7 +128,7 @@ export function render(el, route, shell) {
   const head = h('div', {});
   const body = h('div', { 'aria-busy': 'true' }, emptyNote('Loading…'));
   el.append(head,
-    tabs([['events', 'Events'], ['lineups', 'Lineups'], ['stats', 'Stats']]
+    tabs([['events', 'Events'], ['lineups', 'Lineups'], ['stats', 'Stats'], ['commentary', 'Commentary']]
       .map(([k, label]) => [k, label, href.match(route.slug, route.id, k)]), route.tab),
     body);
 
@@ -110,7 +151,8 @@ export function render(el, route, shell) {
     const day = dayKey(new Date(m.date));
     shell.header({ title: `${m.home.short || m.home.name} v ${m.away.short || m.away.name}`, back: fromList ?? href.matches(day && day !== dayKey() ? day : null) });
     head.replaceChildren(header(m, route.slug), ...(r.stale ? [staleNote(r.savedAt)] : []));
-    body.replaceChildren(VIEWS[route.tab](d));
+    const preview = route.tab === 'events' && m.phase === 'scheduled' && !d.events.length;
+    body.replaceChildren(preview ? previewView(d, route.slug) : VIEWS[route.tab](d, route.slug));
     return m.state === 'in';
   }
 

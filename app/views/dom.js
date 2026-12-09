@@ -73,3 +73,9 @@ export function starButton(label, on, toggle) {
   sync();
   return btn;
 }
+
+// Last results as W/D/L chips (letter plus colour), oldest first.
+const RESULT = { W: 'Win', D: 'Draw', L: 'Loss' };
+export const formChips = results => h('span', { className: 'form' }, results.map(r =>
+  h('span', { className: 'chip res-' + (r.result || 'x'), title: [RESULT[r.result], r.score, r.opponent && (r.home ? 'v ' : 'at ') + r.opponent, r.comp].filter(Boolean).join(' · ') },
+    r.result || '–')));

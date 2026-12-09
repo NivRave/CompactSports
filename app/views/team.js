@@ -1,0 +1,108 @@
+import { competitionBySlug } from '../config.js';
+import { fetchTeamSchedule, fetchRoster, fetchStandings } from '../providers/espn.js';
+import { cached, TTL } from '../lib/cache.js';
+import { kickoffTime } from '../lib/day.js';
+import { href } from '../lib/router.js';
+import { getPrefs, updatePrefs, isFollowed, toggleTeam } from '../lib/prefs.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
+import { statusLines, finished } from './matches.js';
+import { ordinal } from './match.js';
+
+const POSITIONS = [['G', 'Goalkeepers'], ['D', 'Defenders'], ['M', 'Midfielders'], ['F', 'Forwards'], ['', 'Squad']];
+const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+
+// Results from this team's point of view, newest last, for the form chips.
+export function teamForm(matches, teamId, n = 5) {
+  return matches.filter(finished).sort((a, b) => a.date.localeCompare(b.date)).slice(-n).map(m => {
+    const home = m.home.id === teamId, us = home ? m.home : m.away, them = home ? m.away : m.home;
+    return {
+      result: us.score > them.score ? 'W' : us.score < them.score ? 'L' : 'D',
+      score: `${us.score}-${them.score}`, opponent: them.name, home, date: m.date, comp: m.comp ?? '',
+    };
+  });
+}
+
+const row = m => h('a', { className: 'match team-match', href: href.match(m.slug, m.id) },
+  h('span', { className: 'status' },
+    h('span', {}, shortDate.format(new Date(m.date))),
+    h('span', {}, m.phase === 'scheduled' ? kickoffTime(m.date) : statusLines(m)[0])),
+  h('span', { className: 'teams' },
+    m.comp && h('span', { className: 'comp-caption' }, m.comp),
+    ...[m.home, m.away].map(s => h('span', { className: 'team' }, crest(s), h('span', { className: 'name' }, s.name), h('span', { className: 'score' }, s.score ?? '')))));
+
+function matchesView(results, fixtures) {
+  const upcoming = fixtures.filter(m => !finished(m)).sort((a, b) => a.date.localeCompare(b.date));
+  const played = results.filter(finished).sort((a, b) => b.date.localeCompare(a.date));
+  if (!upcoming.length && !played.length) return emptyNote('No matches available.');
+  return h('div', {},
+    upcoming.length > 0 && h('h2', { className: 'group-title' }, 'Fixtures'),
+    upcoming.map(row),
+    played.length > 0 && h('h2', { className: 'group-title' }, 'Results'),
+    played.map(row));
+}
+
+function squadView({ coach, players }) {
+  if (!players.length) return emptyNote('Squad not available.');
+  const sections = POSITIONS.map(([pos, title]) => [title, players.filter(p => p.position === pos)]).filter(([, list]) => list.length);
+  return h('div', {},
+    coach && h('p', { className: 'preview-line' }, h('span', { className: 'muted' }, 'Coach '), coach),
+    sections.map(([title, list]) => [
+      h('h2', { className: 'group-title' }, title),
+      h('ul', { className: 'players' }, list.sort((a, b) => (+a.jersey || 99) - (+b.jersey || 99)).map(p => h('li', { className: 'player' },
+        h('span', { className: 'jersey' }, p.jersey),
+        h('span', { className: 'pname' }, p.name),
+        p.injury && h('span', { className: 'tag tag-alert' }, p.injury),
+        h('span', { className: 'pos' }, [p.age, p.nationality].filter(Boolean).join(' · '))))),
+    ]));
+}
+
+export function render(el, route, shell) {
+  shell.header({ title: 'Team', back: shell.from?.() || '#/' });
+  const head = h('div', { className: 'team-head' });
+  const body = h('div', { 'aria-busy': 'true' }, emptyNote('Loading…'));
+  el.append(head, tabs([['matches', 'Matches'], ['squad', 'Squad']].map(([k, label]) => [k, label, href.team(route.slug, route.id, k)]), route.tab), body);
+  let live = true;
+
+  const schedule = Promise.allSettled([
+    cached('tsch:' + route.id, TTL.stats, () => fetchTeamSchedule(route.id, false, route.slug)),
+    cached('tfix:' + route.id, TTL.stats, () => fetchTeamSchedule(route.id, true, route.slug)),
+  ]);
+
+  schedule.then(([res, fix]) => {
+    if (!live) return;
+    const results = res.status === 'fulfilled' ? res.value.data : { team: null, matches: [] };
+    const fixtures = fix.status === 'fulfilled' ? fix.value.data : { team: null, matches: [] };
+    const team = results.team ?? fixtures.team;
+    if (!team) {
+      head.replaceChildren(emptyNote("Can't load this team right now."));
+      if (route.tab === 'matches') body.replaceChildren();
+      return;
+    }
+    shell.header({ title: team.name, back: shell.from?.() || '#/' });
+    shell.action(starButton(team.name, () => isFollowed(getPrefs(), team.id), () => updatePrefs(p => toggleTeam(p, team))));
+    const position = h('span', { className: 'muted' });
+    const form = teamForm(results.matches, team.id);
+    const stale = [res, fix].find(r => r.status === 'fulfilled' && r.value.stale);
+    head.replaceChildren(
+      h('div', { className: 'team-id' }, crest({ ...team, logo: team.logo }), h('strong', {}, team.name)),
+      h('p', { className: 'team-meta' }, position, form.length > 0 && formChips(form)),
+      ...(stale ? [staleNote(stale.value.savedAt)] : []));
+    // League position from the competition the team was opened from, when it has a table.
+    if (competitionBySlug(route.slug)) {
+      cached('tbl:' + route.slug, TTL.table, () => fetchStandings(route.slug)).then(r => {
+        const x = r.data.find(t => t.teamId === team.id);
+        if (x) position.textContent = `${ordinal(x.rank)} in ${competitionBySlug(route.slug).name} · ${x.points} pts`;
+      }, () => {});
+    }
+    if (route.tab === 'matches') { body.removeAttribute('aria-busy'); body.replaceChildren(matchesView(results.matches, fixtures.matches)); }
+  });
+
+  if (route.tab === 'squad') {
+    cached(`ros:${route.slug}:${route.id}`, TTL.day, () => fetchRoster(route.slug, route.id)).then(r => {
+      if (!live) return;
+      body.removeAttribute('aria-busy');
+      body.replaceChildren(...(r.stale ? [staleNote(r.savedAt)] : []), squadView(r.data));
+    }, () => { if (live) { body.removeAttribute('aria-busy'); body.replaceChildren(emptyNote('Squad not available.')); } });
+  }
+  return () => { live = false; };
+}

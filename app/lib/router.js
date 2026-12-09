@@ -1,6 +1,9 @@
 import { competitionBySlug } from '../config.js';
 
-const MATCH_TABS = ['events', 'lineups', 'stats'];
+const MATCH_TABS = ['events', 'lineups', 'stats', 'commentary'];
+const TEAM_TABS = ['matches', 'squad'];
+// Match and team pages accept any well-formed ESPN slug: team schedules link to cups and friendlies too.
+const SLUG = /^[a-z0-9_.]+$/, ID = /^[0-9]+$/;
 const COMP_TABS = ['table', 'scorers', 'assists'];
 const NOT_FOUND = { name: 'notfound' };
 
@@ -11,8 +14,11 @@ export function parseRoute(hash = '') {
     if (a === undefined || a === '') return { name: 'matches', day: null };
     return /^\d{8}$/.test(a) ? { name: 'matches', day: a } : NOT_FOUND;
   }
-  if (page === 'match' && competitionBySlug(a) && b && MATCH_TABS.includes(c ?? 'events')) {
+  if (page === 'match' && SLUG.test(a ?? '') && ID.test(b ?? '') && MATCH_TABS.includes(c ?? 'events')) {
     return { name: 'match', slug: a, id: b, tab: c ?? 'events' };
+  }
+  if (page === 'team' && SLUG.test(a ?? '') && ID.test(b ?? '') && TEAM_TABS.includes(c ?? 'matches')) {
+    return { name: 'team', slug: a, id: b, tab: c ?? 'matches' };
   }
   if (page === 'competitions' && !a) return { name: 'competitions' };
   if (page === 'settings' && !a) return { name: 'settings' };
@@ -26,6 +32,7 @@ export const href = {
   matches: day => (day ? `#/matches/${day}` : '#/'),
   match: (slug, id, tab) => `#/match/${slug}/${id}${tab && tab !== 'events' ? '/' + tab : ''}`,
   competition: (slug, tab) => `#/competition/${slug}${tab && tab !== 'table' ? '/' + tab : ''}`,
+  team: (slug, id, tab) => `#/team/${slug}/${id}${tab && tab !== 'matches' ? '/' + tab : ''}`,
   competitions: () => '#/competitions',
   settings: () => '#/settings',
 };
