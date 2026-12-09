@@ -209,3 +209,30 @@ main {
   grid-column: 1 / -1; height: 4px; border-radius: 2px;
   background: linear-gradient(to right, var(--color-primary) var(--share), var(--color-surface-alt) var(--share));
 }
+
+/* Competitions */
+.comp-list { list-style: none; margin: 0; padding: 0; background: var(--color-surface); }
+.comp-row {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 48px; padding: 0 var(--space-xl);
+  border-bottom: 1px solid var(--color-border);
+}
+.comp-row:hover { background: var(--color-surface-alt); }
+.comp-row.chev-right::before { order: 2; color: var(--color-text-muted); }
+
+.standings { width: 100%; border-collapse: collapse; background: var(--color-surface); font-variant-numeric: tabular-nums; }
+.standings th {
+  padding: var(--space-md) var(--space-sm); text-align: left;
+  font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+.standings td { height: 40px; padding: 0 var(--space-sm); border-bottom: 1px solid var(--color-border); }
+.standings :is(th, td):first-child { padding-left: var(--space-xl); }
+.standings :is(th, td):last-child { padding-right: var(--space-xl); }
+.standings .num { width: 1%; text-align: right; white-space: nowrap; }
+.standings .team-col { width: auto; max-width: 0; }
+.standings .name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.standings .pts { font-weight: 700; }
+.standings .muted { color: var(--color-text-muted); }
+.standings .wide { display: none; }
+@media (min-width: 600px) { .standings .wide { display: table-cell; } }
