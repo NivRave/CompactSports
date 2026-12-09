@@ -440,4 +440,5 @@ export default {
   "Leader": "מוליכה",
   "Champion": "אלופה",
   "followed": "במעקב",
+  "The sun button keeps the screen on during the match.": "כפתור השמש משאיר את המסך דלוק במהלך המשחק.",
 };

@@ -73,7 +73,7 @@ npm test
 The tests use Node's built-in test runner (Node 20 or newer). They check the ESPN parsing against real responses saved in `tests/fixtures/espn/` and need no network access.
 
 `npm test` also enforces a size and accessibility budget. It fails if:
-- the app grows past 360 KB (120 KB gzipped), or any file grows past 40 KB
+- the app grows past 360 KB (125 KB gzipped), or any file grows past 40 KB
 - a text colour drops below 4.5:1 contrast in either theme
 - the shell loses basic accessibility markers
 

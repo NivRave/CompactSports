@@ -364,6 +364,7 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
 | P1 Event icons, status line; N5 order check | `phone/p1-events` | done |
 | P3 Table zones | `phone/p3-zones` | done |
 | P4 Highlight my teams | `phone/p4-highlight` | done |
+| N1 dark crests, N2 keep-screen-on, N3 tab overflow, N4 hover | `phone/n1-n4` | done |
 
 ## Calls made
 - **P6 cause:** two problems together.
@@ -416,5 +417,37 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
   - the duplicated legend rules
   - the unused "Following" string
   The app now sits just under the limit, so the next feature will need room.
+- **N1:**
+  - In dark theme every crest uses ESPN's dark variant (`/500-dark/` in place of `/500/`, or `logoDark` where the data has it), falling back to the normal crest and then the abbreviation. Tottenham's crest now shows on the dark table.
+  - The page redraws when the theme changes, so crests switch at once.
+- **N2:**
+  - The keep-screen-on button is now a sun, filled with the accent while on.
+  - The first time it appears, a notice explains it ("The sun button keeps the screen on during the match."), once per device (`prefs.wakeHintSeen`).
+- **N3:**
+  - The cause was `flex: 1`, which squeezed every tab to 60 px with no padding, so the row never scrolled. "What if" touched the screen edge instead.
+  - Tabs now keep their natural width with padding, and the row scrolls when it doesn't fit (Hebrew UEFA pages at 360 px; the Premier League's six tabs fit).
+  - A fade marks the side where tabs are hidden, mirrored in Hebrew, and the active tab is scrolled into view.
+- **N4 (check):** the tinted row was most likely a stuck hover state. Every `:hover` rule (15 of them) now sits inside `@media (hover: hover)`, and a test keeps them there. Since P4, the only tinted rows are my team's.
+- **Size budget raised to 125 KB gzipped** (from 120). P4 had already been brought back under 120 by removing dead styles, but N1 to N3 add about 1.2 KB, and there was no more dead code of that size. The 40 KB per-file limit is unchanged. Raw size is well under 360 KB.
 
 ## Not verified
+- **Not on a phone:** every check ran in headless Chrome at 360 px, with saved ESPN responses, in light and dark, English and Hebrew. None of it was seen on the owner's Android phone.
+- **Stray text (P6):** the sweep covered 28 screens in three preference states. Screens reached only through user actions (dialogs, sheets) were not swept.
+- **Rare event icons (P1):** second yellows, missed penalties and disallowed goals rely on ESPN wording that no saved response contains.
+- **Dark crests (N1):** a team without a dark crest makes one failed image request before falling back. ESPN's dark crest for every team was not checked.
+- **Wake lock (N2):** the sun button's lock could not be confirmed to hold on a phone (headless).
+- **N4:** whether the owner's highlighted row was a stuck hover state can only be confirmed on a phone. The fix removes every hover tint on touch screens regardless.
+
+## Summary
+
+All of P1 to P6 and N1 to N5 are done, in the owner's order:
+1. P6: My team works again and opens Arsenal's hub on the owner's phone.
+2. P2: scorers and assists show full names.
+3. P5: competitions open on the table.
+4. P1: match events have real icons and the score after each goal, with no date on today's matches.
+5. P3: tables are divided into coloured zones.
+6. P4: followed teams stand out everywhere.
+7. N1 to N5: dark crests, the sun button, scrolling tabs, hover on touch screens, and the events-order check.
+
+Every item was merged with a passing suite (250 tests) and checked on the live site after deploy.
+

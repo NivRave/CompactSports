@@ -2,7 +2,7 @@ import { t } from '../lib/i18n.js';
 import { detectChanges, installHint, scorer } from '../lib/alerts.js';
 import { getPrefs, updatePrefs, isFollowed } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
-import { h, put } from './dom.js';
+import { h, put, svg } from './dom.js';
 import { spoilerHidden } from '../lib/spoilers.js';
 
 let seen = new Map(); // shared by every screen, so moving between screens never re-announces anything
@@ -72,8 +72,13 @@ export const liveTitle = m => `${m.home.short || m.home.name} ${m.home.score ?? 
 export function wakeLockButton(shell) {
   if (!('wakeLock' in navigator)) return () => {};
   let lock = null, wanted = false;
-  const btn = h('button', { type: 'button', className: 'icon-btn', 'aria-pressed': 'false', 'aria-label': t('Keep screen on'), title: t('Keep screen on') });
-  put(btn, h('span', { className: 'wake-icon', 'aria-hidden': 'true' }));
+  const btn = h('button', { type: 'button', className: 'icon-btn wake-btn', 'aria-pressed': 'false', 'aria-label': t('Keep screen on'), title: t('Keep screen on') },
+    svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('circle', { cx: 12, cy: 12, r: 4 }),
+      svg('path', { d: 'M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' })));
+  if (!getPrefs().wakeHintSeen) {
+    notice(t('The sun button keeps the screen on during the match.'), location.hash);
+    updatePrefs(p => ({ ...p, wakeHintSeen: true }));
+  }
   const acquire = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch { wanted = false; sync(); } };
   const sync = () => btn.setAttribute('aria-pressed', String(wanted));
   btn.addEventListener('click', async () => {

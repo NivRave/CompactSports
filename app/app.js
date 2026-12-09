@@ -112,6 +112,7 @@ addEventListener('hashchange', e => {
   render(true);
 });
 // Settings that change how everything looks apply at once, everywhere.
+let themeBefore = null;
 function applyPrefs() {
   const p = getPrefs(), root = document.documentElement, before = getLang();
   setLang(p.lang === 'auto' ? (navigator.language || 'en').slice(0, 2) : p.lang);
@@ -122,6 +123,8 @@ function applyPrefs() {
   for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
   if (before !== getLang() && rendered) render();
   if (p.theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = p.theme;
+  if (themeBefore !== null && themeBefore !== p.theme && rendered) render(); // crests have dark variants (N1)
+  themeBefore = p.theme;
   root.classList.toggle('time-12', p.time === '12');
   setTimeFormat(p.time);
   setImages(!p.dataSaver);
@@ -143,7 +146,7 @@ function teamLook(p = getPrefs()) {
   } else if (icon.tagName === 'IMG' && SHIELD) icon.replaceWith(SHIELD.cloneNode(true));
 }
 const SHIELD = document.querySelector('[data-nav="my"] svg')?.cloneNode(true);
-darkQuery.addEventListener('change', () => teamLook());
+darkQuery.addEventListener('change', () => { teamLook(); if (getPrefs().theme === 'auto') render(); });
 addEventListener('prefs', applyPrefs);
 // Crossing the split width re-renders, so the list pane appears or goes away.
 let wide = innerWidth >= SPLIT_MIN;

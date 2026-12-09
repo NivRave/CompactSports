@@ -18,7 +18,6 @@
 .standings tr.is-me td { background: var(--color-surface-alt); font-weight: 600; }
 .chip-list { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0; padding: var(--space-md) var(--space-xl); list-style: none; }
 .pick-row { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--color-border); color: inherit; font: inherit; text-align: start; cursor: pointer; display: flex; align-items: center; gap: var(--space-md); }
-.pick-row:hover { background: var(--color-surface-alt); }
 .team-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); }
 
 /* G1: search */
@@ -167,3 +166,20 @@ kbd { min-width: 32px; padding: 2px var(--space-sm); border: 1px solid var(--col
 .is-mine-row, tr.is-mine-row td, .standings.zoned tr.is-mine-row td { background-image: linear-gradient(var(--tint-mine), var(--tint-mine)); }
 :root { --tint-mine: color-mix(in srgb, var(--color-primary) 12%, transparent); }
 .pip-team.is-followed { font-weight: 700; }
+
+/* N2: keep the screen on: a sun, filled with the accent while on */
+.wake-btn[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+.wake-btn[aria-pressed="true"] svg { fill: currentColor; }
+
+/* N3: a fade on the side where more tabs are hidden */
+.tabs.fade-end { mask-image: linear-gradient(to right, #000 82%, transparent); }
+.tabs.fade-start { mask-image: linear-gradient(to left, #000 82%, transparent); }
+.tabs.fade-start.fade-end { mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent); }
+[dir="rtl"] .tabs.fade-end { mask-image: linear-gradient(to left, #000 82%, transparent); }
+[dir="rtl"] .tabs.fade-start { mask-image: linear-gradient(to right, #000 82%, transparent); }
+
+/* N4: hover tints only where there is a mouse, so a tapped row never stays tinted on a phone */
+@media (hover: hover) {
+  .pick-row:hover { background: var(--color-surface-alt); }
+}
+.tabs a { flex: 1 0 auto; padding-inline: var(--space-md); }

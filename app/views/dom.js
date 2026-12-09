@@ -1,6 +1,6 @@
 import { t } from '../lib/i18n.js';
 import { getPrefs, isFollowedPlayer } from '../lib/prefs.js';
-import { markClass } from '../lib/mark.js';
+import { markClass, crestSrc, tabFade } from '../lib/mark.js';
 // All rendering goes through h(): strings become text nodes, so ESPN data can never inject markup.
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -24,11 +24,14 @@ export const put = (el, ...children) => { el.append(...kids(children)); return e
 export const fill = (el, ...children) => { el.replaceChildren(...kids(children)); return el; };
 
 // Team crest from ESPN's image host, falling back to the abbreviation.
-export function crest({ short, logo }) {
+export const isDark = () => { const th = document.documentElement.dataset.theme; return th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
+export function crest({ short = '', logo, logoDark }) {
   const fallback = () => h('span', { className: 'crest crest-fallback', 'aria-hidden': 'true' }, short.slice(0, 1));
   if (!logo || !images) return fallback();
-  const img = h('img', { className: 'crest', src: logo, alt: '', loading: 'lazy', decoding: 'async', width: 20, height: 20 });
-  img.addEventListener('error', () => img.replaceWith(fallback()), { once: true });
+  const src = crestSrc({ logo, logoDark }, isDark());
+  const img = h('img', { className: 'crest', src, alt: '', loading: 'lazy', decoding: 'async', width: 20, height: 20 });
+  // A team without a dark crest: use the normal one, then the abbreviation.
+  img.addEventListener('error', () => { if (img.src !== logo) img.src = logo; else img.replaceWith(fallback()); });
   return img;
 }
 
@@ -48,12 +51,27 @@ export const errorRow = text => h('p', { className: 'error-row' }, text);
 export const emptyNote = text => h('p', { className: 'empty' }, text);
 
 // Tabs are plain links; the current one is marked for screen readers.
-export const tabs = (items, current) => h('nav', { className: 'tabs', 'aria-label': t('Sections') },
-  items.map(([key, label, link]) => h('a', {
-    href: link, 'aria-current': key === current ? 'page' : null,
-    // Switching tabs replaces the history entry, so Back leaves the page instead of walking its tabs.
-    onclick: e => { e.preventDefault(); location.replace(link); },
-  }, label)));
+export function tabs(items, current) {
+  const nav = h('nav', { className: 'tabs', 'aria-label': t('Sections') },
+    items.map(([key, label, link]) => h('a', {
+      href: link, 'aria-current': key === current ? 'page' : null,
+      // Switching tabs replaces the history entry, so Back leaves the page instead of walking its tabs.
+      onclick: e => { e.preventDefault(); location.replace(link); },
+    }, label)));
+  // N3: a fade marks the side where more tabs are hidden, and the active tab is scrolled into view.
+  const sync = () => {
+    const f = tabFade(nav.scrollLeft, nav.clientWidth, nav.scrollWidth, document.dir === 'rtl');
+    nav.classList.toggle('fade-start', f.start);
+    nav.classList.toggle('fade-end', f.end);
+  };
+  nav.addEventListener?.('scroll', sync, { passive: true });
+  globalThis.requestAnimationFrame?.(() => {
+    const a = nav.querySelector('[aria-current]');
+    if (a) nav.scrollLeft += a.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - a.offsetWidth) / 2;
+    sync();
+  });
+  return nav;
+}
 
 // Data saver turns crest images off (the abbreviation fallback is shown instead).
 let images = true;
