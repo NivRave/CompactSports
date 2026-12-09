@@ -10,6 +10,7 @@ import { svg } from './dom.js';
 import { statusLines, statusLong } from './matches.js';
 import { shotMap, lineupPitch, openPlayerSheet } from './pitchview.js';
 import { watch, liveTitle, wakeLockButton } from './alerts.js';
+import { iconButton, shareCard, addToCalendar } from './extras.js';
 
 const KIND_LABEL = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', yellow: 'Yellow card', red: 'Red card', sub: 'Substitution' };
 
@@ -175,6 +176,7 @@ export function render(el, route, shell) {
 
   let lastOk = null; // savedAt of the data on screen, if any
   let releaseWake = null; // match mode, offered while the match is live
+  let actionsAdded = false;
   const ui = { lineup: 'pitch', shots: 'all' }; // view options survive the 30 s refresh
   let lastData = null;
   const draw = () => {
@@ -204,6 +206,11 @@ export function render(el, route, shell) {
     lastData = d;
     draw();
     watch([m], m.id);
+    if (!actionsAdded) {
+      actionsAdded = true;
+      shell.action(iconButton('share', 'Share match card', () => shareCard(lastData.match)));
+      if (m.phase === 'scheduled') shell.action(iconButton('calendar', 'Add to calendar', () => addToCalendar([{ ...m, comp: m.compName }], `${m.home.short || 'match'}-${m.away.short || ''}.ics`)));
+    }
     if (m.state === 'in') document.title = liveTitle(m);
     if (m.state === 'in' && !releaseWake) releaseWake = wakeLockButton(shell);
     return m.state === 'in';

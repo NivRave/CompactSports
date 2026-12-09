@@ -1,7 +1,7 @@
 // Caches the app's own files so it opens instantly and installs. ESPN data and logos are never intercepted.
 // shortcut: stale-while-revalidate per file, so the first load after a deploy runs the previous version
 // (rarely, a mix of old and new files). Upgrade to versioned precaching if a release ever changes module interfaces.
-const CACHE = 'cs-shell-v7'; // bump when SHELL changes so old caches are dropped
+const CACHE = 'cs-shell-v8'; // bump when SHELL changes so old caches are dropped
 const SHELL = [
   './',
   './app.js',
@@ -21,6 +21,8 @@ const SHELL = [
   './views/team.js',
   './views/pitchview.js',
   './views/player.js',
+  './views/extras.js',
+  './lib/share.js',
   './views/dom.js',
   './views/matches.js',
   './views/match.js',

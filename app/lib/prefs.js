@@ -113,3 +113,15 @@ export function orderedCompetitions(all, p) {
   return all.filter(c => !p.hidden.includes(c.slug))
     .sort((a, b) => p.comps.includes(b.slug) - p.comps.includes(a.slug) || rank(a) - rank(b));
 }
+
+// Moving settings between devices without an account: a small JSON file the user keeps.
+export const exportPrefs = p => JSON.stringify({ app: 'CompactSports', version: 1, exported: new Date().toISOString(), prefs: p }, null, 2);
+
+export function importPrefs(text) {
+  let d;
+  try { d = JSON.parse(text); } catch { d = null; }
+  if (!d || d.app !== 'CompactSports' || typeof d.prefs !== 'object' || d.prefs === null) {
+    throw new Error('This is not a CompactSports settings file.');
+  }
+  return sanitize(d.prefs);
+}

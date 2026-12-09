@@ -3,6 +3,7 @@ import { cached, TTL, keysWithData } from '../lib/cache.js';
 import { getPrefs, orderedCompetitions, refreshMs, allCompetitions } from '../lib/prefs.js';
 import { openPicker } from './picker.js';
 import { watch, liveTitle } from './alerts.js';
+import { pipSupported, openPip, updatePip, iconButton } from './extras.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay } from '../lib/day.js';
 import { href } from '../lib/router.js';
@@ -103,6 +104,8 @@ export function render(el, route, shell) {
   const comps = orderedCompetitions(allCompetitions(prefs), prefs);
   const favourites = { teams: prefs.teams.map(t => t.id), comps: prefs.comps };
   shell.header({ title: 'CompactSports' });
+  let lastAll = [];
+  if (pipSupported()) shell.action(iconButton('pip', 'Floating scoreboard', () => openPip(lastAll)));
 
   const dayLink = (d, label, cls) => h('a', { className: 'icon-btn ' + cls, href: href.matches(d === today ? null : d), 'aria-label': label });
   const days = month => matchDays(comps, month);
@@ -139,7 +142,9 @@ export function render(el, route, shell) {
       throw new Error('all competitions failed'); // poller retries with backoff
     }
     const all = groups.flatMap(g => g.matches ?? []);
+    lastAll = all;
     watch(all);
+    updatePip(all);
     // A followed team playing live puts its score in the tab title.
     const mine = all.find(m => m.state === 'in' && (favourites.teams.includes(m.home.id) || favourites.teams.includes(m.away.id)));
     document.title = mine ? liveTitle(mine) : 'CompactSports';

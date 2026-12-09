@@ -6,6 +6,7 @@ import { getPrefs, updatePrefs, isFollowed, toggleTeam, findCompetition } from '
 import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
 import { statusLines, finished } from './matches.js';
 import { ordinal } from './match.js';
+import { addToCalendar } from './extras.js';
 
 const POSITIONS = [['G', 'Goalkeepers'], ['D', 'Defenders'], ['M', 'Midfielders'], ['F', 'Forwards'], ['', 'Squad']];
 const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
@@ -29,12 +30,13 @@ const row = m => h('a', { className: 'match team-match', href: href.match(m.slug
     m.comp && h('span', { className: 'comp-caption' }, m.comp),
     ...[m.home, m.away].map(s => h('span', { className: 'team' }, crest(s), h('span', { className: 'name' }, s.name), h('span', { className: 'score' }, s.score ?? '')))));
 
-function matchesView(results, fixtures) {
+function matchesView(results, fixtures, team) {
   const upcoming = fixtures.filter(m => !finished(m)).sort((a, b) => a.date.localeCompare(b.date));
   const played = results.filter(finished).sort((a, b) => b.date.localeCompare(a.date));
   if (!upcoming.length && !played.length) return emptyNote('No matches available.');
   return h('div', {},
-    upcoming.length > 0 && h('h2', { className: 'group-title' }, 'Fixtures'),
+    upcoming.length > 0 && h('h2', { className: 'group-title split' }, 'Fixtures',
+      h('button', { type: 'button', className: 'mini-btn', onclick: () => addToCalendar(upcoming, `${team.short || 'team'}-fixtures.ics`) }, 'Add to calendar')),
     upcoming.map(row),
     played.length > 0 && h('h2', { className: 'group-title' }, 'Results'),
     played.map(row));
@@ -93,7 +95,7 @@ export function render(el, route, shell) {
         if (x) position.textContent = `${ordinal(x.rank)} in ${findCompetition(route.slug).name} · ${x.points} pts`;
       }, () => {});
     }
-    if (route.tab === 'matches') { body.removeAttribute('aria-busy'); body.replaceChildren(matchesView(results.matches, fixtures.matches)); }
+    if (route.tab === 'matches') { body.removeAttribute('aria-busy'); body.replaceChildren(matchesView(results.matches, fixtures.matches, team)); }
   });
 
   if (route.tab === 'squad') {

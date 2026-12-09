@@ -12,7 +12,7 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 | 3 | B3 shot map, B2 pitch lineups and player sheet, B8 better tables | `roadmap/3-pitch` | done (B8 partly) |
 | 4 | C1 live alerts while open, C5 install guidance and shortcuts | `roadmap/4-app-feel` | done |
 | 5 | A4 choose competitions, B7 player pages, B9 brackets, B4 momentum | `roadmap/5-breadth` | done |
-| 6 | C2 floating scoreboard, C3 share card, C4 calendar, C7 export/import | `roadmap/6-extras` | todo |
+| 6 | C2 floating scoreboard, C3 share card, C4 calendar, C7 export/import | `roadmap/6-extras` | done |
 | 7 | E2 change detector, E4 budget, E1 second provider | `roadmap/7-staying-power` | todo |
 | 8 | D0 spike, D1 alert controls, D2 badge | `roadmap/8-push` | todo |
 | 9 | C6 languages, E3 open-source launch, E5 other sports | `roadmap/9-reach` | todo |
@@ -49,6 +49,12 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 - **B7 player pages** combine two hosts the roadmap names (`sports.core.api.espn.com` profile, `site.web.api.espn.com` overview), added to the CSP `connect-src` and nothing else. Either can be missing; the page shows what it has. Linked from the player sheet, squad lists and scorer/assist tables. Game-log matches are not links because ESPN's game log carries no competition slug.
 - **B9 brackets** use each match's `season.slug` round (`knockout-round-playoffs` … `final`), so the final, which has no `series`, is still placed. The Bracket tab shows this season's knockout rounds once they exist and the previous season's until then (five month requests, cached a day). Rounds are stacked vertically so it reads on a phone.
 - **B4 momentum** is CompactSports' own measure, labelled "experimental" with a caption: plays in the attacking half weighted by type (goal 4, shot 2.5, corner 1.2, others less) and by closeness to goal, summed per five minutes and scaled to the largest spell.
+
+- **C2 floating scoreboard:** a top-bar button on the Matches screen, only where Document Picture-in-Picture exists (desktop Chrome, Edge, Firefox). It shows followed live matches first, then other live ones, at most six, and updates on every Matches refresh. It reuses the app's own stylesheets.
+- **C3 share card:** a 1200×630 PNG drawn on a canvas with both crests (ESPN's image host sends `Access-Control-Allow-Origin: *`, so the canvas stays exportable), score, status and a small CompactSports footer; shared through the system share sheet where files can be shared, otherwise downloaded.
+- **C4 calendar:** `.ics` files built on the device (RFC 5545 escaping and 75-octet line folding, two-hour events, stable UIDs so re-importing updates rather than duplicates): one match from the match page, a team's upcoming fixtures from the team page.
+- **C7 export/import:** a JSON settings file (favourites, order, hidden and added competitions, display and alert settings). Import validates every field and falls back per field. **No QR code:** generating one needs either a dependency or a few hundred lines of encoder; the file covers the need, so no dependency was added.
+- **Top bar** now holds several optional buttons (share, calendar, keep-screen-on on match pages).
 
 ## Blocked
 

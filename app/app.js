@@ -40,7 +40,7 @@ const shell = {
     back.hidden = !parentHref;
   },
   rerender: () => render(),
-  action: el => actions.replaceChildren(el), // one optional button in the top bar, reset on every route
+  action: el => actions.append(el), // optional buttons in the top bar, cleared on every route
   from: () => from,
 };
 

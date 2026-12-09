@@ -1,4 +1,5 @@
-import { getPrefs, updatePrefs, toggleTeam, toggleComp, toggleHidden, moveComp, orderedCompetitions, allCompetitions } from '../lib/prefs.js';
+import { getPrefs, updatePrefs, toggleTeam, toggleComp, toggleHidden, moveComp, orderedCompetitions, allCompetitions, exportPrefs, importPrefs } from '../lib/prefs.js';
+import { download } from './extras.js';
 import { fetchLeagues } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { h, emptyNote, svg, starButton } from './dom.js';
@@ -19,6 +20,7 @@ const UP = 'M6 15l6-6 6 6', DOWN = 'M6 9l6 6 6-6';
 
 export function render(el, route, shell) {
   shell.header({ title: 'Settings' });
+  const status = h('p', { className: 'empty', role: 'status' });
   const draw = () => {
     const p = getPrefs();
     const set = fn => { updatePrefs(fn); draw(); };
@@ -79,6 +81,23 @@ export function render(el, route, shell) {
           c.added && iconBtn(`Remove ${c.name}`, 'Remove', () => set(q => ({ ...q, extra: q.extra.filter(e => e.slug !== c.slug), comps: q.comps.filter(s => s !== c.slug) }))));
       })),
       h('p', { className: 'empty' }, h('button', { type: 'button', className: 'btn', onclick: () => addCompetitions(draw) }, 'Add competitions')),
+
+      h('h2', { className: 'group-title' }, 'Move to another device'),
+      h('p', { className: 'empty button-row' },
+        h('button', { type: 'button', className: 'btn', onclick: () => download('compactsports-settings.json', exportPrefs(getPrefs()), 'application/json') }, 'Export settings'),
+        h('label', { className: 'btn file-btn' }, 'Import settings',
+          h('input', { type: 'file', accept: 'application/json,.json', className: 'sr-only', onchange: async e => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+              const imported = importPrefs(await file.text());
+              updatePrefs(() => imported);
+              draw();
+              status.textContent = `Imported: ${imported.teams.length} followed team${imported.teams.length === 1 ? '' : 's'}, ${imported.comps.length} followed competition${imported.comps.length === 1 ? '' : 's'}.`;
+            } catch (err) { status.textContent = err.message; }
+          } }))),
+      status,
+      h('p', { className: 'empty' }, 'Settings, favourites and added competitions are saved as a small file you keep. There is no account and nothing is uploaded.'),
       h('p', { className: 'empty' }, 'Followed competitions are listed first on the Matches screen. Hidden ones are not loaded at all. Each shown competition adds one request per refresh. Everything here is stored on this device only.'));
   };
   draw();

@@ -466,3 +466,16 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .mo-key { width: 10px; height: 10px; border-radius: 2px; }
 .mo-key.home { background: var(--color-primary); }
 .mo-key.away { background: var(--color-accent); margin-left: var(--space-md); }
+
+/* Step 6: share, calendar, export/import, floating scoreboard */
+.group-title.split { display: flex; align-items: center; justify-content: space-between; padding-right: var(--space-md); }
+.group-title.split .mini-btn { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.button-row { display: flex; flex-wrap: wrap; gap: var(--space-md); }
+.file-btn { display: inline-flex; align-items: center; cursor: pointer; }
+.file-btn:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.pip { font-size: var(--fs-sm); background: var(--color-bg); min-height: 100vh; }
+.pip-row { display: grid; grid-template-columns: 44px 1fr auto 1fr; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
+.pip-clock { color: var(--color-live); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pip-team:last-child { text-align: right; }
+.pip-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+.pip-empty { margin: 0; padding: var(--space-lg); color: var(--color-text-muted); }
