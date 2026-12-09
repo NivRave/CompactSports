@@ -4,7 +4,9 @@ import { fetchTeamSchedule, fetchRoster, fetchStandings } from '../providers/esp
 import { cached, TTL } from '../lib/cache.js';
 import { kickoffTime } from '../lib/day.js';
 import { href } from '../lib/router.js';
-import { getPrefs, updatePrefs, isFollowed, toggleTeam, findCompetition } from '../lib/prefs.js';
+import { getPrefs, updatePrefs, isFollowed, toggleTeam, findCompetition, setPrimary } from '../lib/prefs.js';
+import { seasonSummary } from '../lib/team.js';
+import { seasonView } from './teamparts.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
 import { statusLines, finished } from './matches.js';
 import { ordinal } from './match.js';
@@ -33,10 +35,12 @@ const row = m => h('a', { className: 'match team-match', href: href.match(m.slug
     ...[m.home, m.away].map(s => h('span', { className: 'team' }, crest(s), h('span', { className: 'name' }, s.name), h('span', { className: 'score' }, s.score ?? '')))));
 
 function matchesView(results, fixtures, team) {
+  const season = seasonView(seasonSummary(results, team.id), team.id);
   const upcoming = fixtures.filter(m => !finished(m)).sort((a, b) => a.date.localeCompare(b.date));
   const played = results.filter(finished).sort((a, b) => b.date.localeCompare(a.date));
   if (!upcoming.length && !played.length) return emptyNote(t('No matches available.'));
   return h('div', {},
+    season,
     upcoming.length > 0 && h('h2', { className: 'group-title split' }, t('Fixtures'),
       h('button', { type: 'button', className: 'mini-btn', onclick: () => addToCalendar(upcoming, `${team.short || 'team'}-fixtures.ics`) }, t('Add to calendar'))),
     upcoming.map(row),
@@ -56,6 +60,19 @@ function squadView({ players }, slug) {
         p.injury && h('span', { className: 'tag tag-alert' }, p.injury),
         h('span', { className: 'pos' }, [p.age, p.nationality].filter(Boolean).join(' · '))))),
     ]));
+}
+
+// T2: one followed team is "my team"; this page can make it so.
+function mineButton(team) {
+  const btn = h('button', { type: 'button', className: 'mini-btn' });
+  const sync = () => {
+    const mine = getPrefs().primary === team.id;
+    btn.textContent = mine ? t('My team') : t('Make my team');
+    btn.disabled = mine;
+  };
+  btn.addEventListener('click', () => { updatePrefs(p => setPrimary(p, team)); sync(); });
+  sync();
+  return h('div', { className: 'team-actions' }, btn);
 }
 
 export function render(el, route, shell) {
@@ -88,6 +105,7 @@ export function render(el, route, shell) {
     head.replaceChildren(
       h('div', { className: 'team-id' }, crest({ ...team, logo: team.logo }), h('strong', {}, team.name)),
       h('p', { className: 'team-meta' }, position, form.length > 0 && formChips(form)),
+      mineButton(team),
       ...(stale ? [staleNote(stale.value.savedAt)] : []));
     // League position from the competition the team was opened from, when it has a table.
     if (findCompetition(route.slug)) {

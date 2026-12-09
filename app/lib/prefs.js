@@ -7,6 +7,7 @@ const SLUG = /^[a-z0-9_.]+$/;
 
 export const DEFAULTS = Object.freeze({
   teams: [],         // followed teams: {id, name, short, logo}
+  primary: '',       // id of "my team" (one of the followed teams): the hub, colours, default alerts
   comps: [],         // followed competition slugs (sorted first)
   order: [],         // user's competition order (slugs); others follow in config order
   hidden: [],        // competitions not shown or fetched
@@ -33,6 +34,7 @@ export const DEFAULTS = Object.freeze({
 // Each field keeps its stored value only if valid, so a bad value never breaks the app.
 const VALID = {
   teams: v => Array.isArray(v),
+  primary: v => typeof v === 'string',
   comps: v => Array.isArray(v),
   order: v => Array.isArray(v),
   hidden: v => Array.isArray(v),
@@ -70,6 +72,7 @@ const CLEAN = {
 export function sanitize(raw) {
   const p = {};
   for (const k of Object.keys(DEFAULTS)) p[k] = raw && VALID[k](raw[k]) ? (CLEAN[k]?.(raw[k]) ?? raw[k]) : DEFAULTS[k];
+  if (!p.teams.some(x => x.id === p.primary)) p.primary = '';
   return p;
 }
 
@@ -109,11 +112,13 @@ const without = (list, v) => list.filter(x => x !== v);
 
 export const isFollowed = (p, teamId) => p.teams.some(t => t.id === teamId);
 
-export const toggleTeam = (p, team) => ({
-  ...p,
-  teams: isFollowed(p, team.id) ? p.teams.filter(t => t.id !== team.id)
-    : [...p.teams, { id: team.id, name: team.name, short: team.short, logo: team.logo ?? null }],
-});
+// The first team followed becomes "my team"; unfollowing my team leaves none until another is chosen.
+export function toggleTeam(p, team) {
+  if (isFollowed(p, team.id)) return { ...p, teams: p.teams.filter(t => t.id !== team.id), primary: p.primary === team.id ? '' : p.primary };
+  return { ...p, teams: [...p.teams, { id: team.id, name: team.name, short: team.short, logo: team.logo ?? null }], primary: p.primary || team.id };
+}
+export const setPrimary = (p, team) => ({ ...(isFollowed(p, team.id) ? p : toggleTeam(p, team)), primary: team.id });
+export const primaryTeam = p => p.teams.find(t => t.id === p.primary) ?? null;
 
 export const toggleComp = (p, slug) => ({ ...p, comps: p.comps.includes(slug) ? without(p.comps, slug) : [...p.comps, slug] });
 

@@ -254,7 +254,7 @@ main {
 .swatch { width: 3px; height: 14px; border-radius: 1px; background: var(--zone); }
 
 /* Tier A: favourites, settings, day picker */
-.bottomnav { grid-template-columns: repeat(3, 1fr); }
+.bottomnav { grid-template-columns: repeat(4, 1fr); }
 #actions:empty { display: none; }
 .time-12 .match { grid-template-columns: 66px 1fr; }
 .group.is-mine .group-title { color: var(--color-primary); }

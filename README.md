@@ -9,10 +9,11 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
 ## What it does
 
 - **Competitions:** Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League and Conference League. You can add more from ESPN's catalogue of about 220 (Settings → Competitions → Add competitions), and switch on basketball (NBA) under Settings → Other sports.
+- **My team:** a tab for your primary team (the first team you follow, or any team you pick) with its next match and countdown, last result, the table around it in every competition it plays in, a season summary, and its top scorer.
 - **Matches:** matches by day with live scores, a day picker with match-day dots, and a "My matches" group for followed teams.
 - **Match pages:** events, a preview before kick-off, lineups on a pitch with player stats, a shot map, a momentum chart (CompactSports' own experimental measure), team stats and commentary.
 - **Competition pages:** every fixture and result by month, opening at the next match day (UEFA rounds named), tables with ESPN's qualification and relegation zones, past seasons, a live table while matches are in play, top scorers and assists, and brackets for UEFA knockout rounds.
-- **Team and player pages:** form, fixtures and results across competitions, squad, a calendar download, and player season stats.
+- **Team and player pages:** a season summary, form, fixtures and results across competitions, squad, a calendar download, and player season stats.
 - **Alerts while the app is open:** goals, red cards, kick-off, half time and full time, with optional sound and vibration.
 - **Sharing:** a share card for a match, calendar (`.ics`) files, and a floating scoreboard window on desktop Chrome and Edge.
 - **Languages:** English and Hebrew, with right-to-left layout.
@@ -20,7 +21,7 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
   - time format, theme, language and start screen
   - live refresh interval and data saver
   - in-app alert scope, sound and vibration
-  - push alerts, followed teams and competitions (show, hide, reorder, add)
+  - push alerts, followed teams (and which one is "my team") and competitions (show, hide, reorder, add)
   - export and import of settings to move them to another device
 
 **Not working until you deploy something:** push alerts (alerts with the app closed) need the relay in `relay/` running on a machine you own with a public HTTPS address. No relay is deployed, so push alerts do nothing on the live site. See [relay/README.md](relay/README.md).
@@ -64,7 +65,7 @@ npm test
 The tests use Node's built-in test runner (Node 20 or newer). They check the ESPN parsing against real responses saved in `tests/fixtures/espn/` and need no network access.
 
 `npm test` also enforces a size and accessibility budget. It fails if:
-- the app grows past the size limits in `tests/budget.test.js`, or any file grows past 40 KB
+- the app grows past 360 KB (120 KB gzipped), or any file grows past 40 KB
 - a text colour drops below 4.5:1 contrast in either theme
 - the shell loses basic accessibility markers
 

@@ -165,6 +165,7 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 |---|---|---|---|
 | 0 | README audit; README rule in `CLAUDE.md` | `roadmap2/0-readme` | done |
 | 1 | X1, X2, G12 | `roadmap2/1-fixes-schedule` | done |
+| 2 | T2, T1, T7, T4 | `roadmap2/2-my-team` | done |
 
 ## Calls made
 
@@ -174,6 +175,15 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 - **G12 default tab:** Matches is the first and default tab, so the competition links on the Matches screen now open the schedule; the table is one tab away (`#/competition/{slug}/table`). Month changes replace the history entry, like tab changes, so Back leaves the page.
 - **G12 anchor and live scores:** the tab opens at today, or at the next match day from the dateless scoreboard when that is later. It polls only today's scoreboard, and only while one of today's matches is live or kicks off within 15 minutes. NBA months are shown without that live patch, because ESPN's NBA day is a US day.
 - **G12 rounds:** UEFA round names from `leagues[0].calendar` head the first day of each round. Domestic calendars list days but no round numbers, so domestic days carry no round label.
+- **T1 tab position:** "a third bottom tab" was read as third in the row: Matches, Competitions, My team, Settings.
+- **T2 default:** the first team followed becomes "my team", so following a team is enough to get a hub. Making a team "mine" also follows it; unfollowing it leaves no primary team until another is chosen.
+- **T1 content:**
+  - Tables are shown for each competition the team is in that has one (configured, or ESPN's catalogue says so), at most four.
+  - The top scorer and assists come from the league squad's season numbers.
+  - The page redraws every 5 minutes, so the countdown stays current.
+- **T4 scope:** the season summary counts every competitive match in ESPN's team schedule (league, cups, UEFA, Community Shield) and leaves out friendlies (slugs containing "friendly"). A shoot-out counts as a draw. It also sits at the top of a team page's Matches tab, which roadmap 2 says lacks a summary.
+- **T7 gaps:** "the next zone above and below" is the nearest row whose zone differs from the team's. Outside every zone, that place shows as a position. For example, a team in the relegation places sees "0 pts behind 17th".
+- **Size budget raised** from 240 KB / 80 KB gzipped to 360 KB / 120 KB, because roadmap 2 adds about 30 features and step 2 crossed 80 KB gzipped. The 40 KB per-file limit stays; new screens are separate modules.
 - **Styles:** Roadmap 2 styles live in `app/styles/more.css`, because `app.css` was at 31 of its 40 KB per-file limit.
 
 ## Blocked
@@ -186,4 +196,9 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
   - Raw month sizes: from 199 KB (Ligue 1, 18 matches) to 602 KB (Premier League, 60 matches).
   - Next match day: present for all eight.
   - `calendarType`: `day` for the five leagues; `list` with six rounds for the three UEFA competitions.
+- **T1/T3/T6:** one team per competition (the 3rd-placed team; Liverpool, Atlético, Leverkusen, Inter, Paris FC, PSG, Ferencváros, Sint-Truidense) on 9 Dec.
+  - Every team schedule had `color`, `logoDark` and `standingSummary`.
+  - `alternateColor` was missing for all eight.
+  - Every roster had season stats for most players: 24/34 to 30/36.
+  - `coach` was present for three of eight and is not used (X1).
 

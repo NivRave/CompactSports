@@ -40,7 +40,9 @@ test('B1: knockout legs and aggregate from the scoreboard', () => {
 
 test('B6: team schedule across competitions, scores given as objects', () => {
   const { team, matches } = parseTeamSchedule(fx('team-all-359-schedule.json'));
-  assert.deepEqual(team, { id: '359', name: 'Arsenal', short: 'ARS', logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/359.png' });
+  assert.deepEqual(team, { id: '359', name: 'Arsenal', short: 'ARS', logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/359.png',
+    logoDark: 'https://a.espncdn.com/i/teamlogos/soccer/500-dark/359.png', color: '#e20520', altColor: null,
+    standing: '1st in English Premier League', record: '9-4-1' });
   assert.equal(matches.length, 26);
   const m = matches.find(x => x.id === '401879209');
   assert.equal(m.slug, 'eng.1'); assert.equal(m.comp, 'English Premier League'); assert.equal(m.phase, 'ft');

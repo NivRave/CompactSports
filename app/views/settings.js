@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n.js';
-import { getPrefs, updatePrefs, toggleTeam, toggleComp, toggleHidden, moveComp, orderedCompetitions, allCompetitions, exportPrefs, importPrefs } from '../lib/prefs.js';
+import { getPrefs, updatePrefs, toggleTeam, setPrimary, toggleComp, toggleHidden, moveComp, orderedCompetitions, allCompetitions, exportPrefs, importPrefs } from '../lib/prefs.js';
 import { download } from './extras.js';
 import { pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 import { PUSH_EVENTS } from '../lib/push.js';
@@ -77,6 +77,8 @@ export function render(el, route, shell) {
       p.teams.length
         ? h('ul', { className: 'plain-list' }, p.teams.map(team => h('li', { className: 'list-row' },
           h('span', { className: 'grow' }, team.name),
+          team.id === p.primary ? h('span', { className: 'tag' }, t('My team'))
+            : iconBtn(t('Make {name} my team', { name: team.name }), t('Make my team'), () => set(q => setPrimary(q, team))),
           iconBtn(t('Unfollow {name}', { name: team.name }), t('Unfollow'), () => set(q => toggleTeam(q, team))))))
         : emptyNote(t('Follow a team with the star on a match page. Its matches then appear first, under "My matches".')),
 

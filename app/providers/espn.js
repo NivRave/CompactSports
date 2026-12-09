@@ -303,7 +303,10 @@ export function parseStatistics(json) {
 // A team's matches across all competitions (results, or upcoming fixtures).
 export function parseTeamSchedule(json) {
   const t = json?.team;
-  const team = t ? { id: String(t.id ?? ''), name: t.displayName ?? '', short: t.abbreviation ?? '', logo: t.logo ?? t.logos?.[0]?.href ?? null } : null;
+  const hex = c => (/^[0-9a-f]{6}$/i.test(c ?? '') ? '#' + c.toLowerCase() : null);
+  const team = t ? { id: String(t.id ?? ''), name: t.displayName ?? '', short: t.abbreviation ?? '', logo: t.logo ?? t.logos?.[0]?.href ?? null,
+    logoDark: t.logoDark ?? null, color: hex(t.color), altColor: hex(t.alternateColor),
+    standing: t.standingSummary ?? '', record: t.recordSummary ?? '' } : null;
   const matches = (json?.events ?? []).map(e => {
     const c = e.competitions?.[0] ?? {};
     const m = toMatch(e.id, e.league?.slug ?? '', e.date, c.status ?? e.status, c.competitors, c);
@@ -320,6 +323,9 @@ export function parseRoster(json) {
       id: String(a.id ?? ''), name: a.displayName ?? '', jersey: String(a.jersey ?? ''),
       position: a.position?.abbreviation ?? '', age: typeof a.age === 'number' ? a.age : null,
       nationality: a.citizenship ?? '', injury: a.injuries?.[0]?.status ?? null,
+      // Season numbers in this competition (goals, assists, appearances, cards, saves...), when ESPN has them.
+      stats: a.statistics?.splits?.categories ? Object.fromEntries(a.statistics.splits.categories
+        .flatMap(c => c.stats ?? []).filter(s => typeof s.value === 'number').map(s => [s.name, s.value])) : null,
     })),
   };
 }

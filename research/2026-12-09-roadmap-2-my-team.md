@@ -13,7 +13,11 @@ Updated by the unattended run; details are in `docs/roadmap-run-log.md` under "R
 | X1 coach line | done |
 | X2 update bar | done |
 | G12 competition schedule | done |
-| T1–T16 | todo |
+| T2 primary team | done |
+| T1 My team hub | done |
+| T7 table around us | done |
+| T4 season at a glance | done |
+| T3, T5, T6, T8–T16 | todo |
 | G1–G11 | todo |
 
 ## What I looked at

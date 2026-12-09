@@ -21,7 +21,7 @@ const th = (text, cls = '', title) => h('th', { scope: 'col', className: cls, ti
 
 // Zones come from ESPN's notes; the hand-written UEFA zones in config.js are the fallback.
 const CONFIG_KIND = { r16: 'top', playoff: 'europe' };
-const zoneOf = (r, zones) => {
+export const zoneOf = (r, zones) => {
   if (r.note) return r.note;
   const z = zoneFor(r.rank, zones);
   return z ? { kind: CONFIG_KIND[z.kind] ?? 'europe', label: z.label } : null;
