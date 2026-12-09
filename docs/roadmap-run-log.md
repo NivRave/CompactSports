@@ -14,7 +14,7 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 | 5 | A4 choose competitions, B7 player pages, B9 brackets, B4 momentum | `roadmap/5-breadth` | done |
 | 6 | C2 floating scoreboard, C3 share card, C4 calendar, C7 export/import | `roadmap/6-extras` | done |
 | 7 | E2 change detector, E4 budget, E1 second provider | `roadmap/7-staying-power` | done (E1 blocked) |
-| 8 | D0 spike, D1 alert controls, D2 badge | `roadmap/8-push` | todo |
+| 8 | D0 spike, D1 alert controls, D2 badge | `roadmap/8-push` | done (D0 blocked; relay not deployed by design) |
 | 9 | C6 languages, E3 open-source launch, E5 other sports | `roadmap/9-reach` | todo |
 
 ## Calls made
@@ -59,6 +59,11 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 - **E2 change detector:** `npm run check-espn` runs the app's own parsers on fresh responses from 13 endpoints (scoreboards, standings, summaries, statistics, team schedule and squad, catalogue, player profile and overview) and fails on nonsense results; it also lists fields that disappeared since the saved fixture. `--update` refreshes fixtures. First live run, 9 Dec 17:4x UTC: all 13 as expected.
 - **E4 budget:** enforced in `npm test`: app shell at most 240 KB raw and 80 KB gzipped (160 KB and 55.5 KB at the time), every file at most 40 KB; all text colours at least 4.5:1 on every surface in both themes; static checks for `lang`, a zoomable viewport, labelled buttons and nav, no inline styles, a visible focus style and reduced-motion support.
 - **E1 provider layer:** `app/providers/index.js` routes the Matches screen's scoreboards through `scoreboardWithFallback`, which uses a second provider only when the user enables it and ESPN fails, and passes the provider's attribution to the screen. No provider is configured (see Blocked).
+- **D0 → self-hosted relay.** The spike needs a deployed Cloudflare Worker, and this run may not create cloud resources; running a Worker locally (`wrangler dev`) would fetch ESPN from this home connection and prove nothing. Following the owner's rule, the relay that is certain to work was built: `relay/relay.mjs` on the owner's own machine. `relay/spike/worker.js` plus five dashboard steps in `relay/README.md` answer D0; the relay logic is platform-neutral if a Worker turns out to work.
+- **Relay design:** no dependencies (Node's crypto does VAPID and aes128gcm); reuses the app's parser (`providers/espn.js`), change detection (`lib/alerts.js`, which gained half-time) and push rules (`lib/push.js`), so app and relay can't disagree. Polls every 30 s only while a watched match is live or within 15 minutes of kick-off, every 5 minutes otherwise, never without subscribers, with jitter. Browser requests accepted only from the app's origin. Keys in a git-ignored `relay/.env`, created by `node relay/keys.mjs` on the owner's machine; no keys were generated in the repo.
+- **D1 controls:** Settings → Push alerts (relay address, event types, quiet hours that may cross midnight in the device time zone, per-competition mute) and a bell on match pages (shown once a relay is set). Defaults: kick-off, goals, red cards and full time on; half time off. The filter re-syncs to the relay on every settings change, so it survives app updates. A bell on a match beats a muted competition.
+- **D2 badge:** the app icon shows the number of live matches of followed teams, set by the app on every Matches refresh and by the service worker from each push's `liveCount`.
+- **Verification:** unit tests cover encryption (decrypted by an independent RFC 8291 implementation), VAPID signatures, the relay's HTTP API and CORS, delivery only to matching subscribers, removal of gone subscriptions, polling cadence, and the service worker's push and click handlers. End to end on this machine with throwaway keys (never saved in the repo): headless Chrome subscribed through the Settings UI, received a real `fcm.googleapis.com` endpoint, the relay stored it with the right filter, and Google's push service accepted the relay's push with HTTP 201. The final hop (the notification appearing) could not be observed because headless Chrome has no push channel.
 
 ## Blocked
 
@@ -87,3 +92,5 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 ## Live test
 
 (filled in when the captured data is analysed)
+- **D0 spike — needs a deployed Worker.** Creating cloud resources is outside this run's limits. **What you can do:** follow "D0 spike" in `relay/README.md` (five minutes in the Cloudflare dashboard), then delete the Worker. Until then, use the home relay.
+- **Push relay — built, not deployed, by design.** **What you can do:** the checklist in the final section.

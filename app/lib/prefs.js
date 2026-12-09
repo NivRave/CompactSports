@@ -19,6 +19,12 @@ export const DEFAULTS = Object.freeze({
   vibrate: true,     // vibrate with each alert, where supported
   hintSeen: false,   // the one-time install hint was shown
   extra: [],         // competitions added from ESPN's catalogue: {slug, name}
+  relay: '',         // push relay address (the owner's own relay)
+  alertMatches: [],  // match ids with the bell on
+  muted: [],         // competitions with push alerts muted
+  pushEvents: { kickoff: true, goal: true, red: true, 'half-time': false, 'full-time': true },
+  quietFrom: '',     // quiet hours, 'HH:MM' in the device time zone
+  quietTo: '',
 });
 
 // Each field keeps its stored value only if valid, so a bad value never breaks the app.
@@ -37,11 +43,18 @@ const VALID = {
   vibrate: v => typeof v === 'boolean',
   hintSeen: v => typeof v === 'boolean',
   extra: v => Array.isArray(v),
+  relay: v => typeof v === 'string' && (v === '' || /^https:\/\/[^\s/]+(\/\S*)?$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\S*)?$/.test(v)),
+  alertMatches: v => Array.isArray(v) && v.every(s => typeof s === 'string'),
+  muted: v => Array.isArray(v) && v.every(s => typeof s === 'string'),
+  pushEvents: v => v && typeof v === 'object' && !Array.isArray(v),
+  quietFrom: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
+  quietTo: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
 };
 
 // Fields cleaned entry by entry, so one bad entry doesn't wipe the rest.
 const CLEAN = {
   extra: v => v.filter(e => e && typeof e === 'object' && SLUG.test(e.slug ?? '') && typeof e.name === 'string').map(e => ({ slug: e.slug, name: e.name })),
+  pushEvents: v => Object.fromEntries(Object.entries(DEFAULTS.pushEvents).map(([k, d]) => [k, typeof v[k] === 'boolean' ? v[k] : d])),
 };
 
 export function sanitize(raw) {

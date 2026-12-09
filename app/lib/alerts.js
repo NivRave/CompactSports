@@ -1,7 +1,7 @@
 // Pure helpers for in-app alerts and the install hint.
 
 const reds = (m, teamId) => (m.events ?? []).filter(e => e.kind === 'red' && e.teamId === teamId).length;
-const snapshot = m => ({ state: m.state, home: m.home.score ?? 0, away: m.away.score ?? 0, homeReds: reds(m, m.home.id), awayReds: reds(m, m.away.id) });
+const snapshot = m => ({ state: m.state, phase: m.phase, home: m.home.score ?? 0, away: m.away.score ?? 0, homeReds: reds(m, m.home.id), awayReds: reds(m, m.away.id) });
 const FINISHED = new Set(['ft', 'aet', 'pens']);
 
 // Compare this refresh with the previous one. A match seen for the first time is only a baseline,
@@ -16,6 +16,7 @@ export function detectChanges(prev, matches) {
     if (was.state === 'pre' && m.state === 'in') changes.push({ kind: 'kickoff', side: null, match: m });
     for (const side of ['home', 'away']) for (let i = was[side]; i < now[side]; i++) changes.push({ kind: 'goal', side, match: m });
     for (const side of ['home', 'away']) for (let i = was[side + 'Reds']; i < now[side + 'Reds']; i++) changes.push({ kind: 'red', side, match: m });
+    if (was.phase === 'live' && m.phase === 'halftime') changes.push({ kind: 'half-time', side: null, match: m });
     if (was.state === 'in' && m.state === 'post' && FINISHED.has(m.phase)) changes.push({ kind: 'full-time', side: null, match: m });
   }
   return { changes, next };

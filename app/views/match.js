@@ -11,6 +11,7 @@ import { statusLines, statusLong } from './matches.js';
 import { shotMap, lineupPitch, openPlayerSheet } from './pitchview.js';
 import { watch, liveTitle, wakeLockButton } from './alerts.js';
 import { iconButton, shareCard, addToCalendar } from './extras.js';
+import { svg as svgEl } from './dom.js';
 
 const KIND_LABEL = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', yellow: 'Yellow card', red: 'Red card', sub: 'Substitution' };
 
@@ -18,6 +19,24 @@ const KIND_LABEL = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goa
 function switcher(label, options, value, pick) {
   return h('div', { className: 'segmented switch', role: 'group', 'aria-label': label }, options.map(([v, text]) =>
     h('button', { type: 'button', 'aria-pressed': String(v === value), onclick: () => pick(v) }, text)));
+}
+
+// D1: the bell asks the relay for alerts about this one match.
+function bellButton(m) {
+  const btn = h('button', { type: 'button', className: 'icon-btn bell' },
+    svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svgEl('path', { d: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0' })));
+  const sync = () => {
+    const on = getPrefs().alertMatches.includes(m.id);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', on ? 'Stop alerts for this match' : 'Alert me for this match');
+    btn.title = btn.getAttribute('aria-label');
+  };
+  btn.addEventListener('click', () => {
+    updatePrefs(p => ({ ...p, alertMatches: p.alertMatches.includes(m.id) ? p.alertMatches.filter(x => x !== m.id) : [...p.alertMatches, m.id] }));
+    sync();
+  });
+  sync();
+  return btn;
 }
 
 export function ordinal(n) {
@@ -209,6 +228,7 @@ export function render(el, route, shell) {
     if (!actionsAdded) {
       actionsAdded = true;
       shell.action(iconButton('share', 'Share match card', () => shareCard(lastData.match)));
+      if (getPrefs().relay && m.state !== 'post') shell.action(bellButton(m));
       if (m.phase === 'scheduled') shell.action(iconButton('calendar', 'Add to calendar', () => addToCalendar([{ ...m, comp: m.compName }], `${m.home.short || 'match'}-${m.away.short || ''}.ics`)));
     }
     if (m.state === 'in') document.title = liveTitle(m);

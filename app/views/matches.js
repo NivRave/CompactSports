@@ -5,6 +5,7 @@ import { getPrefs, orderedCompetitions, refreshMs, allCompetitions } from '../li
 import { openPicker } from './picker.js';
 import { watch, liveTitle } from './alerts.js';
 import { pipSupported, openPip, updatePip, iconButton } from './extras.js';
+import { updateBadge } from './push.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay } from '../lib/day.js';
 import { href } from '../lib/router.js';
@@ -149,6 +150,7 @@ export function render(el, route, shell) {
     lastAll = all;
     watch(all);
     updatePip(all);
+    updateBadge(all);
     // A followed team playing live puts its score in the tab title.
     const mine = all.find(m => m.state === 'in' && (favourites.teams.includes(m.home.id) || favourites.teams.includes(m.away.id)));
     document.title = mine ? liveTitle(mine) : 'CompactSports';

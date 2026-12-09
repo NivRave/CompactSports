@@ -1,7 +1,7 @@
 // Caches the app's own files so it opens instantly and installs. ESPN data and logos are never intercepted.
 // shortcut: stale-while-revalidate per file, so the first load after a deploy runs the previous version
 // (rarely, a mix of old and new files). Upgrade to versioned precaching if a release ever changes module interfaces.
-const CACHE = 'cs-shell-v9'; // bump when SHELL changes so old caches are dropped
+const CACHE = 'cs-shell-v10'; // bump when SHELL changes so old caches are dropped
 const SHELL = [
   './',
   './app.js',
@@ -24,6 +24,8 @@ const SHELL = [
   './views/player.js',
   './views/extras.js',
   './lib/share.js',
+  './lib/push.js',
+  './views/push.js',
   './views/dom.js',
   './views/matches.js',
   './views/match.js',
@@ -56,4 +58,29 @@ self.addEventListener('fetch', event => {
   // The worker stays alive until the refreshed copy is stored, so the next load really gets it.
   event.waitUntil(Promise.all([cache, copy]).then(([c, res]) => res && c.put(req, res)).catch(() => {}));
   event.respondWith(cache.then(c => c.match(req, { ignoreSearch: true })).then(hit => hit || fresh));
+});
+
+// Push alerts from the owner's relay: show the notification and update the icon badge.
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data?.json() ?? {}; } catch { /* not JSON: show a plain alert */ }
+  const shown = self.registration.showNotification(data.title || 'CompactSports', {
+    body: data.body || '', tag: data.tag, renotify: !!data.tag, data: { url: data.url || './' },
+    icon: './icons/icon-192.png', badge: './icons/icon-192.png',
+  });
+  const badge = typeof navigator !== 'undefined' && 'setAppBadge' in navigator
+    ? (data.liveCount ? navigator.setAppBadge(data.liveCount) : navigator.clearAppBadge()).catch(() => {})
+    : Promise.resolve();
+  event.waitUntil(Promise.all([shown, badge]));
+});
+
+// Tapping a notification opens (or focuses) the app on that match.
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || './', self.registration.scope).href;
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const open = list.find(w => w.url.startsWith(self.registration.scope));
+    if (open) { open.navigate?.(url); return open.focus(); }
+    return clients.openWindow(url);
+  }));
 });

@@ -479,3 +479,13 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .pip-team:last-child { text-align: right; }
 .pip-score { font-weight: 700; font-variant-numeric: tabular-nums; }
 .pip-empty { margin: 0; padding: var(--space-lg); color: var(--color-text-muted); }
+
+/* Step 8: push alerts */
+.checks { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); }
+.checks label { display: inline-flex; align-items: center; gap: var(--space-sm); min-height: 40px; font-size: var(--fs-sm); cursor: pointer; }
+.checks input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--color-primary); }
+.time-field { display: inline-flex; align-items: center; gap: var(--space-sm); }
+.time-field input { min-height: 40px; padding: 0 var(--space-sm); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; }
+.setting .search { margin: 0; }
+.icon-btn.bell[aria-pressed="true"] { color: var(--color-accent); }
+.icon-btn.bell[aria-pressed="true"] svg { fill: currentColor; }

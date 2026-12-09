@@ -10,6 +10,7 @@ import { getPrefs } from './lib/prefs.js';
 import { setTimeFormat } from './lib/day.js';
 import { setImages } from './views/dom.js';
 import { showInstallHint } from './views/alerts.js';
+import { syncFilter } from './views/push.js';
 
 const view = document.getElementById('view');
 const title = document.getElementById('title');
@@ -76,6 +77,7 @@ function applyPrefs() {
   setImages(!p.dataSaver);
 }
 addEventListener('prefs', applyPrefs);
+addEventListener('prefs', syncFilter); // keep the relay's copy of the filter current
 applyPrefs();
 if (!location.hash && getPrefs().start === 'competitions') history.replaceState(null, '', '#/competitions');
 render();

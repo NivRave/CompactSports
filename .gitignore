@@ -1,2 +1,5 @@
 node_modules/
 .wrangler/
+relay/.env
+relay/subscriptions.json
+relay/subscriptions.json.tmp

@@ -47,3 +47,27 @@ test('cross-origin requests (ESPN) are never intercepted', () => {
   handlers.fetch({ request: { method: 'GET', url: 'https://site.api.espn.com/x' }, respondWith: () => { responded = true; }, waitUntil() {} });
   assert.equal(responded, false);
 });
+
+test('D: a push shows a notification, sets the badge, and a tap opens the match', async () => {
+  const handlers = {};
+  const shown = [];
+  let badge = null, opened = null;
+  const ctx = {
+    self: { addEventListener: (t, fn) => { handlers[t] = fn; }, skipWaiting() {}, clients: { claim() {} },
+      registration: { scope: 'https://app.test/', showNotification: async (title, opts) => { shown.push({ title, ...opts }); } } },
+    navigator: { setAppBadge: async n => { badge = n; }, clearAppBadge: async () => { badge = 0; } },
+    clients: { matchAll: async () => [], openWindow: async url => { opened = url; } },
+    caches: { open: async () => ({}), keys: async () => [] }, fetch: async () => ({}), location: { origin: 'https://app.test' }, URL,
+  };
+  vm.runInNewContext(readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8'), ctx);
+  let done;
+  handlers.push({ data: { json: () => ({ title: 'Goal · Arsenal 1–0 Real Madrid', body: "67'", url: '#/match/uefa.champions/77', tag: 'match-77', liveCount: 2 }) }, waitUntil: p => { done = p; } });
+  await done;
+  assert.equal(shown[0].title, 'Goal · Arsenal 1–0 Real Madrid');
+  assert.equal(shown[0].tag, 'match-77');
+  assert.equal(badge, 2);
+  let clicked;
+  handlers.notificationclick({ notification: { close() {}, data: shown[0].data }, waitUntil: p => { clicked = p; } });
+  await clicked;
+  assert.equal(opened, 'https://app.test/#/match/uefa.champions/77');
+});

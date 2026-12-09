@@ -1,5 +1,7 @@
 import { getPrefs, updatePrefs, toggleTeam, toggleComp, toggleHidden, moveComp, orderedCompetitions, allCompetitions, exportPrefs, importPrefs } from '../lib/prefs.js';
 import { download } from './extras.js';
+import { pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
+import { PUSH_EVENTS } from '../lib/push.js';
 import { fetchLeagues } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { h, emptyNote, svg, starButton } from './dom.js';
@@ -52,6 +54,9 @@ export function render(el, route, shell) {
           h('span', {}, h('strong', {}, 'Vibrate'), h('small', {}, 'Where the device supports it')),
           h('input', { type: 'checkbox', checked: p.vibrate, onchange: e => set(q => ({ ...q, vibrate: e.target.checked })) }))),
       h('p', { className: 'empty' }, 'Alerts appear while CompactSports is open: goals and red cards, plus kick-off and full time for followed teams. The match you are viewing always alerts.'),
+
+      h('h2', { className: 'group-title' }, 'Push alerts'),
+      pushSection(p, set, draw),
 
       h('h2', { className: 'group-title' }, 'Install'),
       standalone() ? h('p', { className: 'empty' }, 'CompactSports is installed on this device.')
@@ -131,4 +136,52 @@ function addCompetitions(onDone) {
   dialog.showModal();
   cached('leagues', TTL.day, fetchLeagues).then(r => { leagues = r.data; draw(); },
     () => list.replaceChildren(h('li', { className: 'empty' }, "Can't load the catalogue right now.")));
+}
+
+const EVENT_LABEL = { kickoff: 'Kick-off', goal: 'Goals', red: 'Red cards', 'half-time': 'Half time', 'full-time': 'Full time' };
+
+// D1: push alerts through the owner's relay, with per-event, per-competition and quiet-hour controls.
+let pushMessage = ''; // survives the section being redrawn after a change
+function pushSection(p, set, redraw) {
+  const status = h('p', { className: 'empty', role: 'status' }, pushMessage);
+  const say = text => { pushMessage = text; status.textContent = text; };
+  const toggle = h('button', { type: 'button', className: 'btn' }, 'Checking…');
+  currentSubscription().then(sub => {
+    toggle.textContent = sub ? 'Turn off push alerts' : 'Turn on push alerts';
+    toggle.onclick = async () => {
+      toggle.disabled = true;
+      try {
+        if (sub) { await disablePush(); say('Push alerts are off on this device.'); }
+        else { await enablePush(); say('Push alerts are on. They arrive even when CompactSports is closed.'); }
+        redraw();
+      } catch (e) { say(e.message); toggle.disabled = false; }
+    };
+  }, () => { toggle.textContent = 'Turn on push alerts'; });
+  const relay = h('input', { type: 'url', className: 'search', value: p.relay, placeholder: 'https://your-relay.example', 'aria-label': 'Relay address', autocomplete: 'off',
+    onchange: e => {
+      const v = e.target.value.trim();
+      const before = getPrefs().relay;
+      set(q => ({ ...q, relay: v }));
+      if (v && getPrefs().relay === before && v !== before) say('That address is not valid: it must start with https://.');
+    } });
+  const time = (label, key) => h('label', { className: 'time-field' }, h('span', {}, label),
+    h('input', { type: 'time', value: p[key], onchange: e => set(q => ({ ...q, [key]: e.target.value })) }));
+  const shown = allCompetitions(p).filter(c => !p.hidden.includes(c.slug));
+  return h('div', {},
+    !pushSupported() && h('p', { className: 'empty' }, 'This browser does not support push. On iPhone and iPad, install CompactSports to the Home Screen, then open it from there.'),
+    h('div', { className: 'settings' },
+      h('div', { className: 'setting' }, h('legend', {}, 'Relay address'), relay),
+      h('fieldset', { className: 'setting' }, h('legend', {}, 'Alert me about'),
+        h('div', { className: 'checks' }, PUSH_EVENTS.map(k => h('label', {},
+          h('input', { type: 'checkbox', checked: !!p.pushEvents[k], onchange: e => set(q => ({ ...q, pushEvents: { ...q.pushEvents, [k]: e.target.checked } })) }),
+          EVENT_LABEL[k])))),
+      h('fieldset', { className: 'setting' }, h('legend', {}, 'Quiet hours (no alerts)'),
+        h('div', { className: 'checks' }, time('From', 'quietFrom'), time('To', 'quietTo'))),
+      h('fieldset', { className: 'setting' }, h('legend', {}, 'Competitions with alerts'),
+        h('div', { className: 'checks' }, shown.map(c => h('label', {},
+          h('input', { type: 'checkbox', checked: !p.muted.includes(c.slug), onchange: e => set(q => ({ ...q, muted: e.target.checked ? q.muted.filter(s => s !== c.slug) : [...q.muted, c.slug] })) }),
+          c.name))))),
+    h('p', { className: 'empty' }, toggle),
+    status,
+    h('p', { className: 'empty' }, 'Alerts come for followed teams and for matches with the bell on. They need your own relay (see relay/README.md in the repository); only your followed ids and these choices are sent to it.'));
 }
