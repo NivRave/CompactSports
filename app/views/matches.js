@@ -14,6 +14,7 @@ import { href } from '../lib/router.js';
 import { fetchTeamSchedule } from '../providers/espn.js';
 import { awayResults } from '../lib/team.js';
 import { lastVisit } from '../lib/visit.js';
+import { spoilerHidden } from '../lib/spoilers.js';
 import { h, crest, staleNote, errorRow, emptyNote } from './dom.js';
 
 const SHORT = { halftime: 'HT', ft: 'FT', aet: 'AET', pens: 'Pens', postponed: 'Postp.', cancelled: 'Canc.', delayed: 'Delayed' };
@@ -53,24 +54,29 @@ const ALERT = new Set(['postponed', 'suspended', 'abandoned', 'cancelled', 'dela
 
 const redCards = (m, side) => m.events.filter(e => e.kind === 'red' && e.teamId === side.id).length;
 
-function teamLine(m, side, other) {
-  const won = finished(m) && side.score != null && side.score > other.score;
-  const reds = redCards(m, side);
+function teamLine(m, side, other, hide) {
+  const won = !hide && finished(m) && side.score != null && side.score > other.score;
+  const reds = hide ? 0 : redCards(m, side);
   return h('span', { className: 'team' + (won ? ' winner' : '') },
     crest(side),
     h('span', { className: 'name' }, side.name),
     reds > 0 && h('span', { className: 'rc' },
       h('span', { className: 'sr-only' }, reds === 1 ? t('1 red card') : t('{n} red cards', { n: reds })),
       reds > 1 && h('span', { 'aria-hidden': 'true' }, reds)),
-    h('span', { className: 'score' }, side.score ?? ''));
+    hide ? h('span', { className: 'score hidden-score', 'aria-hidden': 'true' }, '•') : h('span', { className: 'score' }, side.score ?? ''));
 }
 
-export const matchRow = m => h('a', {
-  className: 'match' + (m.state === 'in' ? ' is-live' : '') + (ALERT.has(m.phase) ? ' is-alert' : ''),
-  href: href.match(m.slug, m.id),
-},
+// G2: with spoiler-free mode on, the score, winner and red cards stay hidden; the match page can reveal them.
+export const matchRow = m => {
+  const hide = spoilerHidden(m, getPrefs());
+  return h('a', {
+    className: 'match' + (m.state === 'in' ? ' is-live' : '') + (ALERT.has(m.phase) ? ' is-alert' : ''),
+    href: href.match(m.slug, m.id),
+  },
   h('span', { className: 'status', title: statusLong(m) }, statusLines(m).map(line => h('span', {}, line))),
-  h('span', { className: 'teams' }, teamLine(m, m.home, m.away), teamLine(m, m.away, m.home)));
+  h('span', { className: 'teams' }, teamLine(m, m.home, m.away, hide), teamLine(m, m.away, m.home, hide),
+    hide && h('span', { className: 'sr-only' }, t('Score hidden'))));
+};
 
 export function groupsView(groups, favourites = {}) {
   const ordered = orderGroups(groups, favourites);
@@ -108,7 +114,7 @@ export async function matchDays(comps, month = null) {
 // T11: once per app open, followed teams' results since the last visit, one short line each.
 let awayShown = false;
 async function awayStrip(el, teams) {
-  if (awayShown || !lastVisit() || !teams.length) return;
+  if (awayShown || !lastVisit() || !teams.length || getPrefs().spoilers !== 'off') return;
   awayShown = true;
   const lists = await Promise.allSettled(teams.slice(0, 5).map(x => cached('tsch:' + x.id, TTL.stats, () => fetchTeamSchedule(x.id, false))));
   const results = awayResults(lists.filter(r => r.status === 'fulfilled').map(r => r.value.data.matches), lastVisit());
@@ -122,6 +128,21 @@ async function awayStrip(el, teams) {
   el.querySelector('.daybar')?.after(strip);
 }
 
+// Every shown competition's scoreboard for one day, as groups. Shared by Matches, the goal ticker and the big screen.
+export async function fetchDay(comps, day) {
+  const sources = {};
+  const results = await Promise.allSettled(comps.map(c =>
+    cached(`sb:${c.slug}:${day}`, TTL.live, () => (c.sport === 'basketball'
+      // ESPN files US games under the US day; a local day spans two of them.
+      ? Promise.all([addDays(day, -1), day].map(d => scoreboardWithFallback(c.slug, d)))
+        .then(rs => onLocalDay([...new Map(rs.flatMap(r => r.matches).map(m => [m.id, m])).values()], day))
+      : scoreboardWithFallback(c.slug, day).then(r => { sources[c.slug] = r.source; return r.matches; })))));
+  return comps.map((comp, i) => {
+    const r = results[i];
+    return r.status === 'fulfilled' ? { comp, matches: r.value.data, stale: r.value.stale, savedAt: r.value.savedAt, source: sources[comp.slug] } : { comp, error: r.reason };
+  });
+}
+
 export function render(el, route, shell) {
   const today = dayKey();
   const day = route.day ?? today;
@@ -130,6 +151,7 @@ export function render(el, route, shell) {
   const favourites = { teams: prefs.teams.map(x => x.id), comps: prefs.comps };
   shell.header({ title: 'CompactSports' });
   let lastAll = [];
+  shell.action(iconButton('ticker', t('Goal ticker'), () => { location.hash = href.ticker(); }));
   if (pipSupported()) shell.action(iconButton('pip', t('Floating scoreboard'), () => openPip(lastAll)));
 
   const dayLink = (d, label, cls) => h('a', { className: 'icon-btn ' + cls, href: href.matches(d === today ? null : d), 'aria-label': label });
@@ -156,17 +178,7 @@ export function render(el, route, shell) {
 
   async function load() {
     // A second data source, when one exists and is switched on, answers only if ESPN fails; its credit is shown.
-    const sources = {};
-    const results = await Promise.allSettled(comps.map(c =>
-      cached(`sb:${c.slug}:${day}`, TTL.live, () => (c.sport === 'basketball'
-        // ESPN files US games under the US day; a local day spans two of them.
-        ? Promise.all([addDays(day, -1), day].map(d => scoreboardWithFallback(c.slug, d)))
-          .then(rs => onLocalDay([...new Map(rs.flatMap(r => r.matches).map(m => [m.id, m])).values()], day))
-        : scoreboardWithFallback(c.slug, day).then(r => { sources[c.slug] = r.source; return r.matches; })))));
-    const groups = comps.map((comp, i) => {
-      const r = results[i];
-      return r.status === 'fulfilled' ? { comp, matches: r.value.data, stale: r.value.stale, savedAt: r.value.savedAt, source: sources[comp.slug] } : { comp, error: r.reason };
-    });
+    const groups = await fetchDay(comps, day);
     body.removeAttribute('aria-busy');
     if (groups.every(g => g.error)) {
       body.replaceChildren(emptyNote(t("Can't reach ESPN right now.")),
@@ -179,7 +191,7 @@ export function render(el, route, shell) {
     updatePip(all);
     updateBadge(all);
     // A followed team playing live puts its score in the tab title.
-    const mine = all.find(m => m.state === 'in' && (favourites.teams.includes(m.home.id) || favourites.teams.includes(m.away.id)));
+    const mine = all.find(m => m.state === 'in' && (favourites.teams.includes(m.home.id) || favourites.teams.includes(m.away.id)) && !spoilerHidden(m, getPrefs()));
     document.title = mine ? liveTitle(mine) : 'CompactSports';
     body.replaceChildren(...groupsView(groups, favourites));
     if (!body.querySelector('.group')) offerMatchDays();

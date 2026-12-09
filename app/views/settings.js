@@ -40,6 +40,7 @@ export function render(el, route, shell) {
         h('label', { className: 'setting toggle' },
           h('span', {}, h('strong', {}, t('Team colours')), h('small', {}, t('Use my team\'s colour for links and buttons where it is easy to read'))),
           h('input', { type: 'checkbox', checked: p.teamColours, onchange: e => set(q => ({ ...q, teamColours: e.target.checked })) })),
+        choice(t('Spoiler-free'), 'spoilers', [['off', t('Off')], ['followed', t('My teams')], ['all', t('All matches')]], p.spoilers, v => set(q => ({ ...q, spoilers: v }))),
         choice(t('Start screen'), 'start', [['matches', t('Matches')], ['competitions', t('Competitions')]], p.start, v => set(q => ({ ...q, start: v })))),
 
       h('h2', { className: 'group-title' }, t('Data')),

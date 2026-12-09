@@ -1,6 +1,7 @@
 import { t } from '../lib/i18n.js';
 import { buildIcs, cardLines, pipMatches } from '../lib/share.js';
 import { getPrefs } from '../lib/prefs.js';
+import { spoilerHidden } from '../lib/spoilers.js';
 import { href } from '../lib/router.js';
 import { h, svg } from './dom.js';
 
@@ -9,6 +10,8 @@ const ICONS = {
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   share: 'M12 3v12M7 8l5-5 5 5M5 13v7h14v-7',
   pip: 'M3 5h18v14H3zM12 12h7v5h-7z',
+  ticker: 'M4 6h16M4 12h10M4 18h13',
+  big: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
 };
 export const iconButton = (name, label, onclick) =>
   h('button', { type: 'button', className: 'icon-btn', 'aria-label': label, title: label, onclick }, icon(ICONS[name]));
@@ -94,7 +97,7 @@ function drawPip(matches) {
     row.className = 'pip-row';
     row.href = new URL(href.match(m.slug, m.id), location.href).href;
     row.target = '_blank';
-    for (const [cls, text] of [['pip-clock', m.clock || t('Live')], ['pip-team', m.home.short || m.home.name], ['pip-score', `${m.home.score ?? 0} – ${m.away.score ?? 0}`], ['pip-team', m.away.short || m.away.name]]) {
+    for (const [cls, text] of [['pip-clock', m.clock || t('Live')], ['pip-team', m.home.short || m.home.name], ['pip-score', spoilerHidden(m, getPrefs()) ? '• – •' : `${m.home.score ?? 0} – ${m.away.score ?? 0}`], ['pip-team', m.away.short || m.away.name]]) {
       const s = doc.createElement('span'); s.className = cls; s.textContent = text; row.append(s);
     }
     return row;

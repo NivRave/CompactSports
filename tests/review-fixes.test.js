@@ -130,7 +130,7 @@ test('M3: interface text is never passed to the screen untranslated', () => {
   for (const f of readdirSync(dir).filter(f => f.endsWith('.js'))) {
     const src = readFileSync(new URL(f, dir), 'utf8');
     assert.doesNotMatch(src, /(emptyNote|errorRow)\(\s*['"`]/, f);
-    assert.doesNotMatch(src, /(?<!t\()'(Assist: |off|on|Drawn)'\)/, f);
+    assert.doesNotMatch(src, /\},\s*'(Assist: |off|on|Drawn)'\)/, f); // a bare literal as an element's text
   }
 });
 

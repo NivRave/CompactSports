@@ -3,6 +3,7 @@ import { detectChanges, installHint } from '../lib/alerts.js';
 import { getPrefs, updatePrefs, isFollowed } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
 import { h } from './dom.js';
+import { spoilerHidden } from '../lib/spoilers.js';
 
 let seen = new Map(); // shared by every screen, so moving between screens never re-announces anything
 export const LABEL = { goal: 'Goal', red: 'Red card', kickoff: 'Kick-off', 'half-time': 'Half time', 'full-time': 'Full time' };
@@ -17,7 +18,7 @@ export function watch(matches, own = null) {
     const m = c.match;
     const followed = isFollowed(p, m.home.id) || isFollowed(p, m.away.id);
     const wanted = m.id === own || (p.alerts === 'all' && (c.kind === 'goal' || c.kind === 'red')) || (p.alerts === 'followed' && followed);
-    if (wanted) announce(c, p);
+    if (wanted && !spoilerHidden(m, p)) announce(c, p);
   }
 }
 

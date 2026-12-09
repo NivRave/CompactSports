@@ -7,6 +7,7 @@ import { href } from '../lib/router.js';
 import { getPrefs, updatePrefs, isFollowed, toggleTeam, findCompetition, setPrimary } from '../lib/prefs.js';
 import { seasonSummary, mainLeague, teamStatGroups, squadLeaders, sortSquad } from '../lib/team.js';
 import { seasonView } from './teamparts.js';
+import { spoilerHidden } from '../lib/spoilers.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
 import { statusLines, finished } from './matches.js';
 import { ordinal } from './match.js';
@@ -32,7 +33,8 @@ const row = m => h('a', { className: 'match team-match', href: href.match(m.slug
     h('span', {}, m.phase === 'scheduled' ? kickoffTime(m.date) : statusLines(m)[0])),
   h('span', { className: 'teams' },
     m.comp && h('span', { className: 'comp-caption' }, m.comp),
-    ...[m.home, m.away].map(s => h('span', { className: 'team' }, crest(s), h('span', { className: 'name' }, s.name), h('span', { className: 'score' }, s.score ?? '')))));
+    ...[m.home, m.away].map(s => h('span', { className: 'team' }, crest(s), h('span', { className: 'name' }, s.name),
+      spoilerHidden(m, getPrefs()) ? h('span', { className: 'score hidden-score', 'aria-hidden': 'true' }, '•') : h('span', { className: 'score' }, s.score ?? '')))));
 
 function matchesView(results, fixtures, team) {
   const season = seasonView(seasonSummary(results, team.id), team.id);

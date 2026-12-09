@@ -10,6 +10,8 @@ import * as player from './views/player.js';
 import * as about from './views/about.js';
 import * as myteam from './views/myteam.js';
 import * as search from './views/search.js';
+import * as ticker from './views/ticker.js';
+import * as big from './views/big.js';
 import { getPrefs, updatePrefs, firstRun, primaryTeam } from './lib/prefs.js';
 import { teamAccent } from './lib/colour.js';
 import { imagesOn } from './views/dom.js';
@@ -37,7 +39,7 @@ const notFound = el => {
 const VIEWS = {
   matches: matches.render, match: match.render,
   competitions: competitions.renderList, competition: competitions.renderCompetition,
-  settings: settings.render, my: myteam.render, search: search.render, team: team.render, player: player.render, about: about.render,
+  settings: settings.render, my: myteam.render, search: search.render, ticker: ticker.render, big: big.render, team: team.render, player: player.render, about: about.render,
   notfound: notFound,
 };
 

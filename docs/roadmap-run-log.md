@@ -168,6 +168,7 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 | 2 | T2, T1, T7, T4 | `roadmap2/2-my-team` | done |
 | 3 | G1, T16 | `roadmap2/3-search` | done |
 | 4 | T3, T5, T6, T11 | `roadmap2/4-colours-stats` | done (T5 partly) |
+| 5 | G2, G3, G4 | `roadmap2/5-spoilers-ticker` | done |
 
 ## Calls made
 
@@ -198,6 +199,15 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 - **T5 partly done:** ESPN's team statistics carry no ranks; a league rank would need one request per team in the league (20 to 36), which is not polite, so it was left out. ESPN's draws (0 for a 9-4-1 team), save % and the rating fields were wrong or empty and are not shown. ESPN's own expected-goals figures are also not shown, to keep G5 the only estimate in the app.
 - **T6:** the sort choice is kept while moving between team pages, not stored.
 - **T11:** the last visit is when the app was last hidden or closed. The strip covers the first five followed teams, shows at most three results, appears once per app open on the Matches screen and can be dismissed. A match already in progress at the last visit counts.
+- **G2 scope:**
+  - Hidden: scores in match rows, the match page (a "Show score" gate in place of the tabs), in-app alerts, the tab title, the floating scoreboard, the ticker, the big screen and the "While you were away" strip.
+  - Not hidden: tables, form chips and season summaries. Hiding every derived number would empty most screens; this is said in the README.
+  - "Followed teams only" means all followed teams, not just my team.
+  - A reveal lasts until the app is closed.
+- **G3 ordering:** ESPN gives events a match minute, not a clock time, so the feed orders by kick-off plus minute (plus 15 minutes after 45'). Each line shows the match's current score, not the score at that moment.
+- **G4:** with no live match it shows the next to start, then today's results. It rotates every 10 s, steps with the arrow keys, and asks to keep the screen on.
+- **Shared loader:** Matches, the ticker and the big screen share one day loader (`fetchDay`) and its cache, so opening the ticker during Matches costs no extra requests.
+- **Test change:** the M3 "untranslated text" check matched `spoilers !== 'off')` in code. It now looks only for a bare literal passed as an element's text, which was the original bug it guarded.
 - **Styles:** Roadmap 2 styles live in `app/styles/more.css`, because `app.css` was at 31 of its 40 KB per-file limit.
 
 ## Blocked

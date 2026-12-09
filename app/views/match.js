@@ -14,6 +14,7 @@ import { shotMap, lineupPitch, openPlayerSheet } from './pitchview.js';
 import { watch, liveTitle, wakeLockButton } from './alerts.js';
 import { iconButton, shareCard, addToCalendar } from './extras.js';
 import { svg as svgEl } from './dom.js';
+import { spoilerHidden, reveal } from '../lib/spoilers.js';
 
 const KIND_LABEL = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', yellow: 'Yellow card', red: 'Red card', sub: 'Substitution' };
 
@@ -47,10 +48,11 @@ export function ordinal(n) {
   return n + (teen ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 }
 
-function header(m, slug) {
+function header(m, slug, hide = false) {
   const score = s => (s.score ?? '');
   const noScore = m.home.score == null && m.away.score == null;
-  const centre = m.phase === 'scheduled' ? h('span', { className: 'mh-score mh-time' }, kickoffTime(m.date))
+  const centre = hide ? h('span', { className: 'mh-score mh-time' }, '• – •')
+    : m.phase === 'scheduled' ? h('span', { className: 'mh-score mh-time' }, kickoffTime(m.date))
     : noScore ? h('span', { className: 'mh-score mh-time' }, statusLines(m)[0])
       : h('span', { className: 'mh-score' }, `${score(m.home)} – ${score(m.away)}`);
   const date = new Date(m.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
@@ -66,7 +68,7 @@ function header(m, slug) {
     comp,
     h('div', { className: 'mh-row' }, team(m.home), centre, team(m.away)),
     h('p', { className: 'mh-status' }, m.phase === 'scheduled' ? date : `${statusLong(m)} · ${date}`),
-    m.ko && h('p', { className: 'mh-ko' }, [m.ko.round, m.ko.leg].filter(Boolean).join(' · '),
+    m.ko && !hide && h('p', { className: 'mh-ko' }, [m.ko.round, m.ko.leg].filter(Boolean).join(' · '),
       m.ko.aggregate && m.ko.note && h('span', {}, m.ko.note.replace(/^\d\w+ Leg - /, ''))));
 }
 
@@ -217,6 +219,12 @@ export function render(el, route, shell) {
   const draw = () => {
     if (!lastData) return;
     const d = lastData, m = d.match;
+    if (spoilerHidden(m, getPrefs())) {
+      body.replaceChildren(h('div', { className: 'spoiler-gate' },
+        h('p', {}, t('Scores are hidden (spoiler-free mode).')),
+        h('button', { type: 'button', className: 'btn', onclick: () => { reveal(m.id); head.replaceChildren(header(m, route.slug)); draw(); } }, t('Show score'))));
+      return;
+    }
     const preview = route.tab === 'events' && m.phase === 'scheduled' && !d.events.length;
     body.replaceChildren(m.sport === 'basketball' ? basketballView(d) : preview ? previewView(d, route.slug) : VIEWS[route.tab](d, route.slug, ui, draw));
   };
@@ -237,7 +245,8 @@ export function render(el, route, shell) {
     body.removeAttribute('aria-busy');
     const day = dayKey(new Date(m.date));
     shell.header({ title: t('{home} v {away}', { home: m.home.short || m.home.name, away: m.away.short || m.away.name }), back: fromList ?? href.matches(day && day !== dayKey() ? day : null) });
-    head.replaceChildren(header(m, route.slug), ...(r.stale ? [staleNote(r.savedAt)] : []));
+    const hide = spoilerHidden(m, getPrefs());
+    head.replaceChildren(header(m, route.slug, hide), ...(r.stale ? [staleNote(r.savedAt)] : []));
     lastData = d;
     draw();
     watch([m], m.id);
@@ -247,7 +256,7 @@ export function render(el, route, shell) {
       if (getPrefs().relay && m.state !== 'post') shell.action(bellButton(m));
       if (m.phase === 'scheduled') shell.action(iconButton('calendar', t('Add to calendar'), () => addToCalendar([{ ...m, comp: m.compName }], `${m.home.short || 'match'}-${m.away.short || ''}.ics`)));
     }
-    if (m.state === 'in') document.title = liveTitle(m);
+    if (m.state === 'in' && !hide) document.title = liveTitle(m);
     if (m.state === 'in' && !releaseWake) releaseWake = wakeLockButton(shell);
     return keepPolling(m);
   }

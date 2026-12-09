@@ -29,6 +29,7 @@ export const DEFAULTS = Object.freeze({
   quietFrom: '',     // quiet hours, 'HH:MM' in the device time zone
   quietTo: '',
   lang: 'auto',      // 'auto' (from the browser) | 'en' | 'he'
+  spoilers: 'off',   // hide scores: 'off' | 'followed' (my teams' matches) | 'all'
   teamColours: true, // tint the accent with my team's colour where it is readable
   sports: { nba: false }, // other sports shown alongside football
 });
@@ -59,6 +60,7 @@ const VALID = {
   quietTo: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
   lang: v => ['auto', 'en', 'he'].includes(v),
   teamColours: v => typeof v === 'boolean',
+  spoilers: v => ['off', 'followed', 'all'].includes(v),
   sports: v => v && typeof v === 'object' && !Array.isArray(v),
 };
 
