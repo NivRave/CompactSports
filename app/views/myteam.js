@@ -1,6 +1,7 @@
 // T1 "My team": one page for the primary team. With no primary team it shows the team picker (T2, T16).
 import { t } from '../lib/i18n.js';
 import { fetchTeamSchedule, fetchStandings, fetchRoster, fetchLeagues } from '../providers/espn.js';
+import { headToHead, runIn } from '../lib/team.js';
 import { cached, TTL } from '../lib/cache.js';
 import { getPrefs, updatePrefs, primaryTeam, setPrimary, refreshTeam, findCompetition, allCompetitions, orderedCompetitions } from '../lib/prefs.js';
 import { seasonSummary, nextAndLast, mainLeague, tableSlugs, countdown, topBy } from '../lib/team.js';
@@ -9,7 +10,7 @@ import { href } from '../lib/router.js';
 import { h, crest, emptyNote, staleNote, formChips } from './dom.js';
 import { matchRow } from './matches.js';
 import { teamForm } from './team.js';
-import { seasonView, sliceView } from './teamparts.js';
+import { seasonView, sliceView, h2hView, runInView } from './teamparts.js';
 import { zoneOf } from './competitions.js';
 import { searchBox } from './search.js';
 
@@ -34,14 +35,15 @@ export function render(el, route, shell) {
     const info = results?.team ?? fixtures?.team;
     body.removeAttribute('aria-busy');
     if (!info) { body.replaceChildren(emptyNote(t("Can't load this team right now.")), changeLink()); return; }
-    if (info.color !== team.color || info.logo !== team.logo) updatePrefs(p => refreshTeam(p, { ...info, altColor: team.altColor }));
     const all = [...new Map([...(results?.matches ?? []), ...(fixtures?.matches ?? [])].map(m => [m.id, m])).values()];
+    const league = mainLeague(all);
+    if (info.color !== team.color || info.logo !== team.logo || league !== team.league) updatePrefs(p => refreshTeam(p, { ...info, altColor: team.altColor, league }));
     const { next, last } = nextAndLast(all);
     const today = dayKey();
     const note = (m, extra) => h('p', { className: 'season-line' }, [m.comp, dayLabel(dayKey(new Date(m.date)), today), extra].filter(Boolean).join(' · '));
     const form = teamForm(results?.matches ?? [], info.id);
     const stale = [res, fix].find(r => r.status === 'fulfilled' && r.value.stale);
-    const tables = h('div', {}), scorer = h('div', {});
+    const tables = h('div', {}), scorer = h('div', {}), h2h = h('div', {}), run = h('div', {});
     body.replaceChildren(...[
       h('div', { className: 'team-head' },
         h('div', { className: 'team-id' }, crest(info), h('a', { href: href.team(mainLeague(all) ?? 'all', info.id) }, h('strong', {}, info.name))),
@@ -50,7 +52,9 @@ export function render(el, route, shell) {
       next && h('section', {}, h('h2', { className: 'group-title' }, next.state === 'in' ? t('Live now') : t('Next match')), matchRow(next),
         note(next, next.state === 'pre' && countdown(next.date) && t('in {time}', { time: countdown(next.date) }))),
       last && h('section', {}, h('h2', { className: 'group-title' }, t('Last result')), matchRow(last), note(last)),
+      h2h,
       tables,
+      run,
       seasonView(seasonSummary(results?.matches ?? [], info.id), info.id),
       scorer,
       changeLink(),
@@ -59,12 +63,30 @@ export function render(el, route, shell) {
     // Every table the team is in, in schedule order; competitions without a table are skipped.
     const leagues = await cached('leagues', TTL.day, fetchLeagues).then(r => r.data, () => []);
     const slugs = tableSlugs(all).filter(s => findCompetition(s) || leagues.find(l => l.slug === s)?.standings).slice(0, 4);
-    const views = await Promise.all(slugs.map(slug => cached('tbl:' + slug, TTL.table, () => fetchStandings(slug)).then(r =>
-      sliceView(r.data, info.id, { slug, name: compName(slug, leagues), zoneOf: x => zoneOf(x, findCompetition(slug)?.zones) }), () => null)));
+    const standings = {};
+    const views = await Promise.all(slugs.map(slug => cached('tbl:' + slug, TTL.table, () => fetchStandings(slug)).then(r => {
+      standings[slug] = r.data;
+      return sliceView(r.data, info.id, { slug, name: compName(slug, leagues), zoneOf: x => zoneOf(x, findCompetition(slug)?.zones) });
+    }, () => null)));
     if (live) tables.replaceChildren(...views.filter(Boolean));
 
+    // T9: the record against the next opponent over this season and the two before (all competitions).
+    const opp = next && (next.home.id === info.id ? next.away : next.home);
+    const season = results?.season ?? fixtures?.season;
+    if (opp?.id && season) {
+      Promise.allSettled([1, 2].map(n => cached(`tsea:${info.id}:${season - n}`, TTL.day, () => fetchTeamSchedule(info.id, false, league, season - n))))
+        .then(rs => { if (live) h2h.replaceChildren(h2hView(headToHead([all, ...rs.filter(r => r.status === 'fulfilled').map(r => r.value.data.matches)], info.id, opp.id), opp, 3)); });
+    }
+
+    // T8: the next five fixtures with each opponent's position (from the tables above) and form (from its results).
+    const coming = runIn(fixtures?.matches ?? []);
+    Promise.all(coming.map(async m => {
+      const home = m.home.id === info.id, them = home ? m.away : m.home;
+      const sched = await cached('tsch:' + them.id, TTL.stats, () => fetchTeamSchedule(them.id, false, m.slug)).then(r => r.data.matches, () => []);
+      return { match: m, opponent: them, home, rank: standings[m.slug]?.find(r => r.teamId === them.id)?.rank ?? null, form: teamForm(sched, them.id) };
+    })).then(rows => { if (live) run.replaceChildren(runInView(rows) ?? ''); });
+
     // Top scorer and assists in the league, from the squad's season numbers.
-    const league = mainLeague(all);
     if (!league) return;
     const squad = await cached(`ros:${league}:${info.id}`, TTL.day, () => fetchRoster(league, info.id)).then(r => r.data.players, () => []);
     const goals = topBy(squad, 'totalGoals'), assists = topBy(squad, 'goalAssists');

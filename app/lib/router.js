@@ -1,7 +1,7 @@
 import { competitionBySlug } from '../config.js';
 
 const MATCH_TABS = ['events', 'lineups', 'stats', 'commentary'];
-const TEAM_TABS = ['matches', 'squad', 'stats'];
+const TEAM_TABS = ['matches', 'squad', 'stats', 'seasons'];
 // Match and team pages accept any well-formed ESPN slug: team schedules link to cups and friendlies too.
 const SLUG = /^[a-z0-9_.]+$/, ID = /^[0-9]+$/;
 const COMP_TABS = ['matches', 'table', 'scorers', 'assists', 'bracket'];

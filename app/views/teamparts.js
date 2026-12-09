@@ -2,6 +2,7 @@
 import { t } from '../lib/i18n.js';
 import { formatDate } from '../lib/day.js';
 import { tableSlice, zoneGaps } from '../lib/team.js';
+import { formChips } from './dom.js';
 import { href } from '../lib/router.js';
 import { h, crest } from './dom.js';
 import { ordinal } from './match.js';
@@ -53,4 +54,29 @@ export function sliceView(rows, teamId, { slug, name, zoneOf }) {
         h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), h('span', { className: 'name' }, r.team))),
         h('td', { className: 'num' }, r.played), h('td', { className: 'num' }, r.gd), h('td', { className: 'num pts' }, r.points))))),
     gapLine && h('p', { className: 'season-line' }, gapLine));
+}
+
+// T9: the record against the next opponent and the last meetings.
+export function h2hView(r, opponent, seasons) {
+  if (!r.played) return h('section', {}, h('h2', { className: 'group-title' }, t('Head-to-head v {team}', { team: opponent.name })),
+    h('p', { className: 'season-line' }, t('No meetings in the last {n} seasons.', { n: seasons })));
+  return h('section', {},
+    h('h2', { className: 'group-title' }, t('Head-to-head v {team}', { team: opponent.name })),
+    h('p', { className: 'season-line' }, t('{played} meetings in {n} seasons: won {won}, drew {drawn}, lost {lost} · goals {gf}–{ga}',
+      { played: r.played, n: seasons, won: r.won, drawn: r.drawn, lost: r.lost, gf: r.gf, ga: r.ga })),
+    h('ul', { className: 'plain-list' }, r.meetings.slice(0, 5).map(m => h('li', {}, h('a', { className: 'away-row', href: href.match(m.slug, m.id) },
+      `${m.home.short || m.home.name} ${m.home.score}–${m.away.score} ${m.away.short || m.away.name}`,
+      h('small', { className: 'muted' }, ` · ${formatDate(m.date, { day: 'numeric', month: 'short', year: 'numeric' })} · ${m.comp ?? ''}`))))));
+}
+
+// T8: the next fixtures with each opponent's table position and recent form.
+export function runInView(rows) {
+  if (!rows.length) return null;
+  return h('section', {},
+    h('h2', { className: 'group-title' }, t('Next {n} fixtures', { n: rows.length })),
+    h('ul', { className: 'plain-list' }, rows.map(({ match: m, opponent, home, rank, form }) => h('li', {},
+      h('a', { className: 'list-row run-in', href: href.match(m.slug, m.id) },
+        h('span', { className: 'run-date muted' }, formatDate(m.date, { day: 'numeric', month: 'short' })),
+        h('span', { className: 'grow' }, `${home ? '' : '@ '}${opponent.name}`, rank && h('small', { className: 'muted' }, ` · ${ordinal(rank)}`)),
+        form.length > 0 && formChips(form))))));
 }

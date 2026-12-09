@@ -70,7 +70,8 @@ const HEX = /^#[0-9a-f]{6}$/;
 const CLEAN = {
   teams: v => v.filter(x => x && typeof x === 'object' && typeof x.id === 'string')
     .map(x => ({ id: x.id, name: String(x.name ?? ''), short: String(x.short ?? ''), logo: typeof x.logo === 'string' ? x.logo : null,
-      color: HEX.test(x.color) ? x.color : null, altColor: HEX.test(x.altColor) ? x.altColor : null })),
+      color: HEX.test(x.color) ? x.color : null, altColor: HEX.test(x.altColor) ? x.altColor : null,
+      league: SLUG.test(x.league ?? '') ? x.league : null })),
   comps: strings, order: strings, hidden: strings, alertMatches: strings, muted: strings,
   extra: v => v.filter(e => e && typeof e === 'object' && SLUG.test(e.slug ?? '') && typeof e.name === 'string').map(e => ({ slug: e.slug, name: e.name })),
   sports: v => ({ nba: v.nba === true }),
@@ -123,7 +124,7 @@ export const isFollowed = (p, teamId) => p.teams.some(t => t.id === teamId);
 // The first team followed becomes "my team"; unfollowing my team leaves none until another is chosen.
 export function toggleTeam(p, team) {
   if (isFollowed(p, team.id)) return { ...p, teams: p.teams.filter(t => t.id !== team.id), primary: p.primary === team.id ? '' : p.primary };
-  return { ...p, teams: [...p.teams, { id: team.id, name: team.name, short: team.short, logo: team.logo ?? null, color: team.color ?? null, altColor: team.altColor ?? null }],
+  return { ...p, teams: [...p.teams, { id: team.id, name: team.name, short: team.short, logo: team.logo ?? null, color: team.color ?? null, altColor: team.altColor ?? null, league: team.league ?? null }],
     primary: p.primary || team.id };
 }
 export const setPrimary = (p, team) => ({ ...(isFollowed(p, team.id) ? p : toggleTeam(p, team)), primary: team.id });
@@ -169,4 +170,4 @@ export const firstRun = (p, hash) => !p.welcomed && !p.teams.length && !hash;
 
 // Keep a followed team's stored details (crest, colours) current with what ESPN last said.
 export const refreshTeam = (p, team) => ({ ...p, teams: p.teams.map(x => (x.id === team.id
-  ? { ...x, logo: team.logo ?? x.logo, color: team.color ?? x.color, altColor: team.altColor ?? x.altColor } : x)) });
+  ? { ...x, logo: team.logo ?? x.logo, color: team.color ?? x.color, altColor: team.altColor ?? x.altColor, league: team.league ?? x.league } : x)) });

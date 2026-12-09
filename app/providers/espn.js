@@ -333,8 +333,9 @@ export function parseRoster(json) {
 
 const teamUrl = (slug, id, path) => `${site(slug)}teams/${encodeURIComponent(id)}/${path}`;
 // All competitions first; some teams get an empty list there, so fall back to the given competition.
-export async function fetchTeamSchedule(id, fixtures = false, slug = null) {
-  const path = 'schedule' + (fixtures ? '?fixture=true' : '');
+// season: the year a past season starts in (2025 = 2025-26); ESPN still labels the response with the current season.
+export async function fetchTeamSchedule(id, fixtures = false, slug = null, season = null) {
+  const path = 'schedule' + (fixtures ? '?fixture=true' : season ? `?season=${encodeURIComponent(season)}` : '');
   const all = parseTeamSchedule(await getJson(teamUrl('all', id, path)));
   if (all.matches.length || !slug) return all;
   return parseTeamSchedule(await getJson(teamUrl(slug, id, path)));

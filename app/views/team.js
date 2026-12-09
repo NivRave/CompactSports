@@ -5,7 +5,7 @@ import { cached, TTL } from '../lib/cache.js';
 import { kickoffTime } from '../lib/day.js';
 import { href } from '../lib/router.js';
 import { getPrefs, updatePrefs, isFollowed, toggleTeam, findCompetition, setPrimary } from '../lib/prefs.js';
-import { seasonSummary, mainLeague, teamStatGroups, squadLeaders, sortSquad } from '../lib/team.js';
+import { seasonSummary, mainLeague, teamStatGroups, squadLeaders, sortSquad, pastSeasons } from '../lib/team.js';
 import { seasonView } from './teamparts.js';
 import { spoilerHidden } from '../lib/spoilers.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
@@ -117,7 +117,7 @@ export function render(el, route, shell) {
   shell.header({ title: t('Team'), back: shell.from?.() || '#/' });
   const head = h('div', { className: 'team-head' });
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
-  el.append(head, tabs([['matches', t('Matches')], ['squad', t('Squad')], ['stats', t('Stats')]].map(([k, label]) => [k, label, href.team(route.slug, route.id, k)]), route.tab), body);
+  el.append(head, tabs([['matches', t('Matches')], ['squad', t('Squad')], ['stats', t('Stats')], ['seasons', t('Seasons')]].map(([k, label]) => [k, label, href.team(route.slug, route.id, k)]), route.tab), body);
   let live = true;
 
   const schedule = Promise.allSettled([
@@ -153,6 +153,24 @@ export function render(el, route, shell) {
       }, () => {});
     }
     if (route.tab === 'matches') { body.removeAttribute('aria-busy'); body.replaceChildren(matchesView(results.matches, fixtures.matches, team)); }
+    if (route.tab === 'seasons') {
+      // T12: an earlier season's results and summary, one season at a time.
+      const years = pastSeasons(results.season ?? fixtures.season ?? new Date().getFullYear() - 1);
+      const label = y => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
+      const out = h('div', {});
+      const show = year => {
+        out.replaceChildren(emptyNote(t('Loading…')));
+        cached(`tsea:${team.id}:${year}`, TTL.day, () => fetchTeamSchedule(team.id, false, route.slug, year)).then(r => {
+          if (!live) return;
+          const list = r.data.matches.filter(finished).sort((a, b) => b.date.localeCompare(a.date));
+          out.replaceChildren(...[seasonView(seasonSummary(list, team.id), team.id), ...(list.length ? list.map(row) : [emptyNote(t('No matches available.'))])].filter(Boolean));
+        }, () => { if (live) out.replaceChildren(emptyNote(t("Can't reach ESPN right now."))); });
+      };
+      body.removeAttribute('aria-busy');
+      body.replaceChildren(h('div', { className: 'table-tools' }, h('label', { className: 'season' }, h('span', { className: 'sr-only' }, t('Season')),
+        h('select', { onchange: e => show(+e.target.value) }, years.map(y => h('option', { value: String(y) }, label(y)))))), out);
+      show(years[0]);
+    }
     if (route.tab === 'stats') {
       // The competition the page was opened from, else the team's league; the season from ESPN's schedule.
       const league = findCompetition(route.slug) && !route.slug.startsWith('nba') ? route.slug : mainLeague(results.matches);

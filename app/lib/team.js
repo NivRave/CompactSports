@@ -134,3 +134,30 @@ export function awayResults(lists, since, now = Date.now()) {
   }
   return [...seen.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
 }
+
+// T9: past meetings with one opponent across the given schedules, from the team's side, newest first.
+export function headToHead(lists, teamId, oppId) {
+  const seen = new Map();
+  for (const m of lists.flat()) if (done(m) && !friendly(m) && [m.home.id, m.away.id].includes(oppId) && [m.home.id, m.away.id].includes(teamId)) seen.set(m.id, m);
+  const meetings = [...seen.values()].sort((a, b) => b.date.localeCompare(a.date));
+  const s = { played: meetings.length, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, meetings };
+  for (const m of meetings) {
+    const home = m.home.id === teamId;
+    s.gf += home ? m.home.score : m.away.score;
+    s.ga += home ? m.away.score : m.home.score;
+    s[{ W: 'won', D: 'drawn', L: 'lost' }[resultFor(m, teamId)]]++;
+  }
+  return s;
+}
+
+// T8: the next n fixtures, soonest first.
+export const runIn = (fixtures, n = 5) => fixtures.filter(m => m.state === 'pre').sort((a, b) => a.date.localeCompare(b.date)).slice(0, n);
+
+// T10: teams within `gap` points of mine in a table (not mine).
+export function rivalIds(rows, teamId, gap = 3) {
+  const me = rows.find(r => r.teamId === teamId);
+  return new Set(me ? rows.filter(r => r.teamId !== teamId && Math.abs(r.points - me.points) <= gap).map(r => r.teamId) : []);
+}
+
+// T12: earlier seasons, by the year they start in, newest first.
+export const pastSeasons = (current, n = 8) => Array.from({ length: n }, (_, i) => current - 1 - i);

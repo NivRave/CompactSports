@@ -23,7 +23,11 @@ Updated by the unattended run; details are in `docs/roadmap-run-log.md` under "R
 | T5 team season stats | partly done (no league ranks: ESPN gives none) |
 | T6 squad leaders | done |
 | T11 while you were away | done |
-| T8–T10, T12–T15 | todo |
+| T9 head-to-head | done |
+| T8 run-in | done |
+| T10 results that matter | done |
+| T12 season archive | done |
+| T13–T15 | todo |
 | G2 spoiler-free mode | done |
 | G3 goal ticker | done |
 | G4 big-screen mode | done |

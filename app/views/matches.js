@@ -12,7 +12,9 @@ import { startPoll } from '../lib/poll.js';
 import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay, onLocalDay, monthTtl } from '../lib/day.js';
 import { href } from '../lib/router.js';
 import { fetchTeamSchedule } from '../providers/espn.js';
-import { awayResults } from '../lib/team.js';
+import { awayResults, rivalIds } from '../lib/team.js';
+import { fetchStandings } from '../providers/espn.js';
+import { primaryTeam } from '../lib/prefs.js';
 import { lastVisit } from '../lib/visit.js';
 import { spoilerHidden } from '../lib/spoilers.js';
 import { h, crest, staleNote, errorRow, emptyNote } from './dom.js';
@@ -54,27 +56,37 @@ const ALERT = new Set(['postponed', 'suspended', 'abandoned', 'cancelled', 'dela
 
 const redCards = (m, side) => m.events.filter(e => e.kind === 'red' && e.teamId === side.id).length;
 
-function teamLine(m, side, other, hide) {
+function teamLine(m, side, other, hide, rival) {
   const won = !hide && finished(m) && side.score != null && side.score > other.score;
   const reds = hide ? 0 : redCards(m, side);
   return h('span', { className: 'team' + (won ? ' winner' : '') },
     crest(side),
     h('span', { className: 'name' }, side.name),
+    rival === side.id && h('span', { className: 'tag rival-tag', title: t('Within three points of your team') }, t('Rival')),
     reds > 0 && h('span', { className: 'rc' },
       h('span', { className: 'sr-only' }, reds === 1 ? t('1 red card') : t('{n} red cards', { n: reds })),
       reds > 1 && h('span', { 'aria-hidden': 'true' }, reds)),
     hide ? h('span', { className: 'score hidden-score', 'aria-hidden': 'true' }, '•') : h('span', { className: 'score' }, side.score ?? ''));
 }
 
+// T10: teams within three points of my team in its league table; their matches carry a "Rival" mark on Matches.
+let rivals = new Set();
+export async function loadRivals() {
+  const me = primaryTeam(getPrefs());
+  if (!me?.league) { rivals = new Set(); return; }
+  rivals = await cached('tbl:' + me.league, TTL.table, () => fetchStandings(me.league)).then(r => rivalIds(r.data, me.id), () => new Set());
+}
+
 // G2: with spoiler-free mode on, the score, winner and red cards stay hidden; the match page can reveal them.
-export const matchRow = m => {
+export const matchRow = (m, i, list, { markRivals = false } = {}) => {
   const hide = spoilerHidden(m, getPrefs());
+  const rival = markRivals && [m.home.id, m.away.id].find(id => rivals.has(id));
   return h('a', {
     className: 'match' + (m.state === 'in' ? ' is-live' : '') + (ALERT.has(m.phase) ? ' is-alert' : ''),
     href: href.match(m.slug, m.id),
   },
   h('span', { className: 'status', title: statusLong(m) }, statusLines(m).map(line => h('span', {}, line))),
-  h('span', { className: 'teams' }, teamLine(m, m.home, m.away, hide), teamLine(m, m.away, m.home, hide),
+  h('span', { className: 'teams' }, teamLine(m, m.home, m.away, hide, rival), teamLine(m, m.away, m.home, hide, rival),
     hide && h('span', { className: 'sr-only' }, t('Score hidden'))));
 };
 
@@ -85,7 +97,7 @@ export function groupsView(groups, favourites = {}) {
     h('h2', { className: 'group-title' }, g.mine ? h('span', {}, t('My matches')) : h('a', { href: href.competition(g.comp.slug) }, g.comp.name)),
     g.stale && staleNote(g.savedAt), // only the competition that is out of date
     g.source && h('p', { className: 'stale' }, g.source.attribution),
-    g.error ? errorRow(t("Couldn't load {name}.", { name: g.comp.name })) : g.matches.map(matchRow)));
+    g.error ? errorRow(t("Couldn't load {name}.", { name: g.comp.name })) : g.matches.map(m => matchRow(m, 0, null, { markRivals: true }))));
 }
 
 // After a load: keep polling while live; retry with backoff if a competition failed; else stop.
@@ -178,7 +190,7 @@ export function render(el, route, shell) {
 
   async function load() {
     // A second data source, when one exists and is switched on, answers only if ESPN fails; its credit is shown.
-    const groups = await fetchDay(comps, day);
+    const [groups] = await Promise.all([fetchDay(comps, day), loadRivals()]);
     body.removeAttribute('aria-busy');
     if (groups.every(g => g.error)) {
       body.replaceChildren(emptyNote(t("Can't reach ESPN right now.")),

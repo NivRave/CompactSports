@@ -391,4 +391,11 @@ export default {
   "Spoiler-free": "ללא ספוילרים",
   "{n} matches hidden (spoiler-free mode).": "{n} משחקים מוסתרים (מצב ללא ספוילרים).",
   "{n} of {total}": "{n} מתוך {total}",
+  "Head-to-head v {team}": "ראש בראש מול {team}",
+  "Next {n} fixtures": "{n} המשחקים הבאים",
+  "No meetings in the last {n} seasons.": "אין מפגשים ב-{n} העונות האחרונות.",
+  "Rival": "יריבה",
+  "Seasons": "עונות",
+  "Within three points of your team": "בטווח שלוש נקודות מהקבוצה שלכם",
+  "{played} meetings in {n} seasons: won {won}, drew {drawn}, lost {lost} · goals {gf}–{ga}": "{played} מפגשים ב-{n} עונות: {won} ניצחונות, {drawn} תיקו, {lost} הפסדים · שערים {gf}–{ga}",
 };

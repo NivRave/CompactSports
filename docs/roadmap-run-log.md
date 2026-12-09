@@ -169,6 +169,7 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 | 3 | G1, T16 | `roadmap2/3-search` | done |
 | 4 | T3, T5, T6, T11 | `roadmap2/4-colours-stats` | done (T5 partly) |
 | 5 | G2, G3, G4 | `roadmap2/5-spoilers-ticker` | done |
+| 6 | T9, T8, T10, T12 | `roadmap2/6-rivals-archive` | done |
 
 ## Calls made
 
@@ -208,6 +209,10 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 - **G4:** with no live match it shows the next to start, then today's results. It rotates every 10 s, steps with the arrow keys, and asks to keep the screen on.
 - **Shared loader:** Matches, the ticker and the big screen share one day loader (`fetchDay`) and its cache, so opening the ticker during Matches costs no extra requests.
 - **Test change:** the M3 "untranslated text" check matched `spoilers !== 'off')` in code. It now looks only for a bare literal passed as an element's text, which was the original bug it guarded.
+- **T9:** head-to-head covers this season and the two before it, across all competitions (one request per past season, cached a day). Friendlies are left out. It sits on the hub under the last result; the match page preview was left as it is.
+- **T8:** opponent form costs one request per opponent (five at most), cached an hour and shared with team pages. Positions come from the tables the hub already loads, so cup opponents have none.
+- **T10:** "matchday" was read as the Matches screen. Rivals come from my team's league table only (stored with the team when the hub first loads), and the "Rival" tag sits next to the rival's name. It needs a primary team whose hub has been opened once.
+- **T12:** the archive offers the last eight seasons as a picker on a new team "Seasons" tab. It lists friendlies too (they are results), but its summary leaves them out like the current season's.
 - **Styles:** Roadmap 2 styles live in `app/styles/more.css`, because `app.css` was at 31 of its 40 KB per-file limit.
 
 ## Blocked
@@ -226,5 +231,6 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
   - Every roster had season stats for most players: 24/34 to 30/36.
   - `coach` was present for three of eight and is not used (X1).
 - **T5:** core API team statistics for one team per competition (types/1, season 2026) returned 112 stats for all eight competitions.
+- **T9/T12:** `all/teams/{id}/schedule?season=2024` for one team per competition returned 35 to 64 matches. The exception was Ferencváros, with 17, all European and cup matches: ESPN doesn't carry the Hungarian league. The response's `season.year` always names the current season, so the app passes the requested year along itself.
 - **G1:** searches for "arsenal" (teams), "saka" (players) and "premier" (leagues) returned the expected shape. An untyped search for "saka" returned only teams.
 

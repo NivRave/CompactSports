@@ -33,7 +33,7 @@ test('A1/A2: save and load round trip', () => {
 test('A1: follow and unfollow teams and competitions', () => {
   const team = { id: '359', name: 'Arsenal', short: 'ARS', logo: 'x.png' };
   let p = toggleTeam(DEFAULTS, team);
-  assert.equal(isFollowed(p, '359'), true); assert.deepEqual(p.teams, [{ ...team, color: null, altColor: null }]);
+  assert.equal(isFollowed(p, '359'), true); assert.deepEqual(p.teams, [{ ...team, color: null, altColor: null, league: null }]);
   p = toggleTeam(p, team);
   assert.equal(isFollowed(p, '359'), false);
   p = toggleComp(DEFAULTS, 'b'); assert.deepEqual(p.comps, ['b']);
