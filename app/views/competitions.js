@@ -6,7 +6,7 @@ import { cached, TTL } from '../lib/cache.js';
 import { dayKey, monthTtl } from '../lib/day.js';
 import { renderSchedule } from './schedule.js';
 import { renderInsights, renderWhatIf } from './insights.js';
-import { href } from '../lib/router.js';
+import { href, compTabs, hasTable } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton, put, fill } from './dom.js';
 import { getPrefs, updatePrefs, toggleComp, allCompetitions, orderedCompetitions, findCompetition } from '../lib/prefs.js';
 
@@ -104,10 +104,22 @@ export function renderCompetition(el, route, shell) {
   // Any competition can be opened (cups from team schedules, catalogue entries); name from the list or ESPN's catalogue.
   const comp = findCompetition(route.slug) ?? { slug: route.slug, name: route.slug };
   shell.header({ title: comp.name, back: href.competitions() });
+  const knockout = route.slug.startsWith('uefa.');
+  const basket = comp.sport === 'basketball';
+  const LABELS = { table: t('Table'), matches: t('Matches'), scorers: t('Scorers'), assists: t('Assists'), bracket: t('Bracket'), insights: t('Insights'), whatif: t('What if') };
+  const tabRow = table => tabs(compTabs({ table, knockout, basket }).map(k => [k, LABELS[k], href.competition(route.slug, k)]), route.tab);
+  let tabBar = tabRow(true);
   if (!findCompetition(route.slug)) {
     cached('leagues', TTL.day, fetchLeagues).then(r => {
       const l = r.data.find(x => x.slug === route.slug);
       if (l) { comp.name = l.name; shell.header({ title: l.name, back: href.competitions() }); }
+      // P5: a competition without a table (a cup) has no Table tab and opens on Matches.
+      if (!hasTable(route.slug, r.data) && live) {
+        if (['table', 'insights', 'whatif'].includes(route.tab)) { location.replace(href.competition(route.slug, 'matches')); return; }
+        const next = tabRow(false);
+        tabBar.replaceWith(next);
+        tabBar = next;
+      }
     }, () => {});
   }
   // Following a competition that isn't in the list yet also adds it.
@@ -117,11 +129,7 @@ export function renderCompetition(el, route, shell) {
     return listed || !q.comps.includes(comp.slug) ? q : { ...q, extra: [...q.extra, { slug: comp.slug, name: comp.name }] };
   })));
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
-  const knockout = route.slug.startsWith('uefa.');
-  const basket = comp.sport === 'basketball';
-  const tabList = [['matches', t('Matches')], ['table', t('Table')], ...(basket ? [] : [['scorers', t('Scorers')], ['assists', t('Assists')]]), ...(knockout ? [['bracket', t('Bracket')]] : []),
-    ...(basket ? [] : [['insights', t('Insights')], ['whatif', t('What if')]])];
-  put(el, tabs(tabList.map(([k, label]) => [k, label, href.competition(route.slug, k)]), route.tab), body);
+  put(el, tabBar, body);
 
   let live = true, season = null; // null = current season
   const show = (r, view, toolbar) => {

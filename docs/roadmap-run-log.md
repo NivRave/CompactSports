@@ -360,6 +360,7 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
 |---|---|---|
 | P6 My team broken | `phone/p6-my-team` | done |
 | P2 Scorers and Assists tables | `phone/p2-leaders` | done |
+| P5 Table first | `phone/p5-table-first` | done |
 
 ## Calls made
 - **P6 cause:** two problems together.
@@ -372,5 +373,11 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
 - **P6 render test:** Node has no DOM, so the "render every view" check runs in the browser harness instead of `npm test`. It loads 28 screens in three preference states (empty; one followed team, no primary; full), in English and Hebrew, light and dark, at 360 px, and fails on "[object", "false", "undefined", "null", "NaN" or sideways scroll. 168 loads came back clean. `npm test` enforces the cause instead: no native `append` in views.
 - **Design first:** before any screen changed, `design-system/compactsports/MASTER.md` gained the event icons, the eight zone kinds with light and dark tokens, the followed-team treatment and hover-only-where-hover. `app/styles/tokens.css` gained the zone, star and icon-size tokens; every zone colour is at least 3:1 on every surface in both themes. ui-ux-pro-max has no football icon set (0 results), so the icons are CompactSports' own SVG under its general icon rules. Relegation play-off is pink, not the amber the review suggested, because amber is too close to the gold leader and the orange Europa League.
 - **P2:** the Team column is now narrow (`code-col`: width 1%, no wrapping) and shows the crest plus the code. The Player column takes the rest. Leaders now carry the team id and crests from ESPN, which P4 uses to highlight followed teams. At 360 px the first rows read in full, in English and Hebrew ("Erling Haaland", "Dominic Calvert-Lewin").
+- **P5:**
+  - Tabs run Table, Matches, Scorers, Assists, then Bracket, Insights and What if; `#/competition/{slug}` opens the table. The owner overrode roadmap 2's G12 call (Matches first).
+  - `#/competition/{slug}/matches` and month links keep working. Links saved while Matches was the default, which had no tab in them, now open the table, as the owner asked.
+  - A competition without a table loses Table, Insights and What if, and opens on Matches. That covers cups and tournaments ESPN's catalogue marks as having no standings, such as the World Cup.
+  - ESPN's catalogue flag is off between seasons (it says MLS has no standings in December), so any league-style slug (`usa.1`, `eng.2`) always keeps its table.
+  - The NBA follows the same rule: conference tables first, then Matches.
 
 ## Not verified
