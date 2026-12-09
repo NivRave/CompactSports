@@ -1,0 +1,64 @@
+/* CompactSports design tokens. Source: design-system/compactsports/MASTER.md (Swiss minimal, dense). */
+:root {
+  color-scheme: light dark;
+
+  --color-bg: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #E9EEF6;
+  --color-text: #0F1E4A;
+  --color-text-muted: #475569;
+  --color-border: #DBE3EF;
+  --color-primary: #1E40AF;
+  --color-on-primary: #FFFFFF;
+  --color-live: #166534;
+  --color-accent: #92400E;
+  --color-yellow-card: #EAB308;
+  --color-red-card: #B91C1C;
+  --color-win: #166534;
+
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --lh-list: 1.35;
+  --lh-prose: 1.5;
+
+  --space-xs: 2px;
+  --space-sm: 4px;
+  --space-md: 8px;
+  --space-lg: 12px;
+  --space-xl: 16px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+
+  --radius: 6px;
+  --row-h: 44px;
+  --crest: 20px;
+  --content-max: 720px;
+  --transition: 150ms ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0B1220;
+    --color-surface: #111A2E;
+    --color-surface-alt: #1A2540;
+    --color-text: #E2E8F0;
+    --color-text-muted: #94A3B8;
+    --color-border: #23304A;
+    --color-primary: #93C5FD;
+    --color-on-primary: #0B1220;
+    --color-live: #4ADE80;
+    --color-accent: #FBBF24;
+    --color-yellow-card: #FACC15;
+    --color-red-card: #F87171;
+    --color-win: #4ADE80;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --transition: 0ms; }
+}
