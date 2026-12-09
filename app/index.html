@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111A2E" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Ad-free football scores, tables and match stats.">
+  <title>CompactSports</title>
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/app.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn" id="back" type="button" aria-label="Back" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 id="title">CompactSports</h1>
+    <button class="icon-btn" id="refresh" type="button" aria-label="Refresh">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+    </button>
+  </header>
+  <main id="view" tabindex="-1"></main>
+  <nav class="bottomnav" aria-label="Main">
+    <a href="#/" data-nav="matches">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+      Matches
+    </a>
+    <a href="#/competitions" data-nav="competitions">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>
+      Competitions
+    </a>
+  </nav>
+  <noscript><p class="empty">CompactSports needs JavaScript to load scores.</p></noscript>
+</body>
+</html>
