@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n.js';
 import { buildFilter, liveFollowed } from '../lib/push.js';
 import { getPrefs, allCompetitions } from '../lib/prefs.js';
 
@@ -13,7 +14,7 @@ const relayUrl = path => getPrefs().relay.replace(/\/$/, '') + path;
 
 async function post(path, body) {
   const res = await fetch(relayUrl(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!res.ok) throw new Error(`The relay answered ${res.status}.`);
+  if (!res.ok) throw new Error(t('The relay answered {status}.', { status: res.status }));
 }
 
 export async function currentSubscription() {
@@ -26,15 +27,15 @@ const filterNow = () => buildFilter(getPrefs(), allCompetitions(getPrefs()), tz(
 
 // Ask permission, subscribe with the relay's key, and send the filter. Throws a readable message on failure.
 export async function enablePush() {
-  if (!pushSupported()) throw new Error('This browser does not support push. On iPhone, install the app to the Home Screen first.');
-  if (!getPrefs().relay) throw new Error('Enter your relay address first.');
+  if (!pushSupported()) throw new Error(t('This browser does not support push. On iPhone, install the app to the Home Screen first.'));
+  if (!getPrefs().relay) throw new Error(t('Enter your relay address first.'));
   const permission = await Notification.requestPermission();
-  if (permission !== 'granted') throw new Error('Notifications are blocked for CompactSports in this browser.');
+  if (permission !== 'granted') throw new Error(t('Notifications are blocked for CompactSports in this browser.'));
   let key;
   try {
     ({ key } = await (await fetch(relayUrl('/vapid-public-key'))).json());
   } catch {
-    throw new Error("Can't reach the relay. Check the address, that the relay is running, and that it is listed in app/_headers (relay/README.md).");
+    throw new Error(t("Can't reach the relay. Check the address, that the relay is running, and that it is listed in app/_headers (relay/README.md)."));
   }
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64url(key) });
@@ -61,6 +62,6 @@ export function syncFilter() {
 // D2: icon badge with the number of live matches of followed teams.
 export function updateBadge(matches) {
   if (!('setAppBadge' in navigator)) return;
-  const n = liveFollowed(matches, getPrefs().teams.map(t => t.id));
+  const n = liveFollowed(matches, getPrefs().teams.map(x => x.id));
   (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }

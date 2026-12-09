@@ -25,6 +25,7 @@ export const DEFAULTS = Object.freeze({
   pushEvents: { kickoff: true, goal: true, red: true, 'half-time': false, 'full-time': true },
   quietFrom: '',     // quiet hours, 'HH:MM' in the device time zone
   quietTo: '',
+  lang: 'auto',      // 'auto' (from the browser) | 'en' | 'he'
 });
 
 // Each field keeps its stored value only if valid, so a bad value never breaks the app.
@@ -49,6 +50,7 @@ const VALID = {
   pushEvents: v => v && typeof v === 'object' && !Array.isArray(v),
   quietFrom: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
   quietTo: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
+  lang: v => ['auto', 'en', 'he'].includes(v),
 };
 
 // Fields cleaned entry by entry, so one bad entry doesn't wipe the rest.

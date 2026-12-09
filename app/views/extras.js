@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n.js';
 import { buildIcs, cardLines, pipMatches } from '../lib/share.js';
 import { getPrefs } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
@@ -42,11 +43,11 @@ export async function shareCard(m) {
   const W = 1200, H = 630, c = h('canvas', { width: W, height: H }), g = c.getContext('2d');
   const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
   const font = (size, weight = 400) => `${weight} ${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-  const t = cardLines(m);
+  const card = cardLines(m);
   g.fillStyle = v('--color-surface'); g.fillRect(0, 0, W, H);
   g.fillStyle = v('--color-primary'); g.fillRect(0, 0, W, 10);
   g.textAlign = 'center';
-  g.fillStyle = v('--color-text-muted'); g.font = font(34, 600); g.fillText(t.comp.toUpperCase(), W / 2, 90);
+  g.fillStyle = v('--color-text-muted'); g.font = font(34, 600); g.fillText(card.comp.toUpperCase(), W / 2, 90);
   const [homeImg, awayImg] = await Promise.all([loadImage(m.home.logo), loadImage(m.away.logo)]);
   const side = (img, team, x) => {
     if (img) g.drawImage(img, x - 90, 150, 180, 180);
@@ -57,15 +58,15 @@ export async function shareCard(m) {
   };
   side(homeImg, m.home, 260);
   side(awayImg, m.away, W - 260);
-  g.fillStyle = v('--color-text'); g.font = font(120, 800); g.fillText(t.score, W / 2, 285);
-  g.fillStyle = m.phase === 'live' ? v('--color-live') : v('--color-text-muted'); g.font = font(36, 600); g.fillText(t.status, W / 2, 470);
+  g.fillStyle = v('--color-text'); g.font = font(120, 800); g.fillText(card.score, W / 2, 285);
+  g.fillStyle = m.phase === 'live' ? v('--color-live') : v('--color-text-muted'); g.font = font(36, 600); g.fillText(card.status, W / 2, 470);
   g.fillStyle = v('--color-text-muted'); g.font = font(28); g.fillText('CompactSports · ad-free football scores', W / 2, 580);
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   if (!blob) return;
   const file = new File([blob], `${m.home.short || 'home'}-${m.away.short || 'away'}.png`, { type: 'image/png' });
-  const text = `${t.home} ${t.score} ${t.away} · ${t.status}`;
+  const text = `${card.home} ${card.score} ${card.away} · ${card.status}`;
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: `${t.home} v ${t.away}`, text }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file], title: `${card.home} – ${card.away}`, text }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   const url = URL.createObjectURL(blob);
   const a = h('a', { href: url, download: file.name });
@@ -80,7 +81,7 @@ export const pipSupported = () => 'documentPictureInPicture' in window;
 function drawPip(matches) {
   if (!pip || pip.closed) return;
   const doc = pip.document;
-  const picked = pipMatches(matches, getPrefs().teams.map(t => t.id));
+  const picked = pipMatches(matches, getPrefs().teams.map(x => x.id));
   doc.documentElement.dataset.theme = document.documentElement.dataset.theme ?? '';
   doc.title = 'CompactSports live';
   const body = doc.createElement('div');
@@ -90,11 +91,11 @@ function drawPip(matches) {
     row.className = 'pip-row';
     row.href = new URL(href.match(m.slug, m.id), location.href).href;
     row.target = '_blank';
-    for (const [cls, text] of [['pip-clock', m.clock || 'Live'], ['pip-team', m.home.short || m.home.name], ['pip-score', `${m.home.score ?? 0} – ${m.away.score ?? 0}`], ['pip-team', m.away.short || m.away.name]]) {
+    for (const [cls, text] of [['pip-clock', m.clock || t('Live')], ['pip-team', m.home.short || m.home.name], ['pip-score', `${m.home.score ?? 0} – ${m.away.score ?? 0}`], ['pip-team', m.away.short || m.away.name]]) {
       const s = doc.createElement('span'); s.className = cls; s.textContent = text; row.append(s);
     }
     return row;
-  }) : [Object.assign(doc.createElement('p'), { className: 'pip-empty', textContent: 'No live matches right now.' })]));
+  }) : [Object.assign(doc.createElement('p'), { className: 'pip-empty', textContent: t('No live matches right now.') })]));
   doc.body.replaceChildren(body);
 }
 

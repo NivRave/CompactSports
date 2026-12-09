@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n.js';
 import { fetchCalendar, fetchMonth } from '../providers/espn.js';
 import { scoreboardWithFallback } from '../providers/index.js';
 import { cached, TTL, keysWithData } from '../lib/cache.js';
@@ -22,24 +23,24 @@ export function statusLines(m, now = Date.now()) {
     case 'live': return [m.clock || m.status];
     case 'suspended':
     case 'abandoned': {
-      const first = (m.phase === 'suspended' ? 'Susp.' : 'Aband.') + (m.clock ? ' ' + m.clock : '');
+      const first = (m.phase === 'suspended' ? t('Susp.') : t('Aband.')) + (m.clock ? ' ' + m.clock : '');
       return resumesLater(m, now) ? [first, kickoffTime(m.date)] : [first];
     }
-    default: return [SHORT[m.phase] ?? m.status];
+    default: return [SHORT[m.phase] ? t(SHORT[m.phase]) : m.status];
   }
 }
 
 // Full wording for the match page header and the status cell's tooltip.
 export function statusLong(m, now = Date.now()) {
   switch (m.phase) {
-    case 'scheduled': return `Kick-off ${kickoffTime(m.date)}`;
+    case 'scheduled': return t('Kick-off {time}', { time: kickoffTime(m.date) });
     case 'live': return m.clock || m.status;
     case 'suspended': {
-      const s = 'Suspended' + (m.clock ? ` at ${m.clock}` : '');
-      return resumesLater(m, now) ? `${s} · resumes ${kickoffTime(m.date)}` : s;
+      const s = m.clock ? t('Suspended at {clock}', { clock: m.clock }) : t('Suspended');
+      return resumesLater(m, now) ? t('{status} · resumes {time}', { status: s, time: kickoffTime(m.date) }) : s;
     }
-    case 'abandoned': return 'Abandoned' + (m.clock ? ` at ${m.clock}` : '');
-    default: return LONG[m.phase] ?? m.status;
+    case 'abandoned': return m.clock ? t('Abandoned at {clock}', { clock: m.clock }) : t('Abandoned');
+    default: return LONG[m.phase] ? t(LONG[m.phase]) : m.status;
   }
 }
 
@@ -55,7 +56,7 @@ function teamLine(m, side, other) {
     crest(side),
     h('span', { className: 'name' }, side.name),
     reds > 0 && h('span', { className: 'rc' },
-      h('span', { className: 'sr-only' }, `${reds} red card${reds > 1 ? 's' : ''}`),
+      h('span', { className: 'sr-only' }, reds === 1 ? t('1 red card') : t('{n} red cards', { n: reds })),
       reds > 1 && h('span', { 'aria-hidden': 'true' }, reds)),
     h('span', { className: 'score' }, side.score ?? ''));
 }
@@ -69,12 +70,12 @@ export const matchRow = m => h('a', {
 
 export function groupsView(groups, favourites = {}) {
   const ordered = orderGroups(groups, favourites);
-  if (!ordered.length) return [emptyNote('No matches on this day.')];
+  if (!ordered.length) return [emptyNote(t('No matches on this day.'))];
   return ordered.map(g => h('section', { className: 'group' + (g.mine ? ' is-mine' : '') },
-    h('h2', { className: 'group-title' }, g.mine ? h('span', {}, g.comp.name) : h('a', { href: href.competition(g.comp.slug) }, g.comp.name)),
+    h('h2', { className: 'group-title' }, g.mine ? h('span', {}, t('My matches')) : h('a', { href: href.competition(g.comp.slug) }, g.comp.name)),
     g.stale && staleNote(g.savedAt), // only the competition that is out of date
     g.source && h('p', { className: 'stale' }, g.source.attribution),
-    g.error ? errorRow(`Couldn't load ${g.comp.name}.`) : g.matches.map(matchRow)));
+    g.error ? errorRow(t("Couldn't load {name}.", { name: g.comp.name })) : g.matches.map(matchRow)));
 }
 
 // After a load: keep polling while live; retry with backoff if a competition failed; else stop.
@@ -105,20 +106,20 @@ export function render(el, route, shell) {
   const day = route.day ?? today;
   const prefs = getPrefs();
   const comps = orderedCompetitions(allCompetitions(prefs), prefs);
-  const favourites = { teams: prefs.teams.map(t => t.id), comps: prefs.comps };
+  const favourites = { teams: prefs.teams.map(x => x.id), comps: prefs.comps };
   shell.header({ title: 'CompactSports' });
   let lastAll = [];
-  if (pipSupported()) shell.action(iconButton('pip', 'Floating scoreboard', () => openPip(lastAll)));
+  if (pipSupported()) shell.action(iconButton('pip', t('Floating scoreboard'), () => openPip(lastAll)));
 
   const dayLink = (d, label, cls) => h('a', { className: 'icon-btn ' + cls, href: href.matches(d === today ? null : d), 'aria-label': label });
   const days = month => matchDays(comps, month);
-  const body = h('div', { className: 'groups', 'aria-busy': 'true' }, emptyNote('Loading…'));
+  const body = h('div', { className: 'groups', 'aria-busy': 'true' }, emptyNote(t('Loading…')));
   el.append(
     h('div', { className: 'daybar' },
-      dayLink(addDays(day, -1), 'Previous day', 'chev-left'),
-      h('button', { type: 'button', className: 'day', 'aria-haspopup': 'dialog', 'aria-label': `${dayLabel(day, today)}. Pick a day`,
+      dayLink(addDays(day, -1), t('Previous day'), 'chev-left'),
+      h('button', { type: 'button', className: 'day', 'aria-haspopup': 'dialog', 'aria-label': t('{day}. Pick a day', { day: dayLabel(day, today) }),
         onclick: () => openPicker({ day, today, matchDays: days }) }, dayLabel(day, today)),
-      dayLink(addDays(day, 1), 'Next day', 'chev-right')),
+      dayLink(addDays(day, 1), t('Next day'), 'chev-right')),
     body);
 
   // An empty day offers the nearest match days instead of a dead end.
@@ -127,7 +128,7 @@ export function render(el, route, shell) {
     const prev = prevMatchDay([...set], day), next = nextMatchDay([...set], day);
     const link = (d, text) => d && h('a', { className: 'btn', href: href.matches(d === today ? null : d) }, `${text} ${dayLabel(d, today)}`);
     if (body.isConnected && (prev || next) && !body.querySelector('.day-jump')) {
-      body.append(h('p', { className: 'empty day-jump' }, link(prev, 'Previous match day:'), link(next, 'Next match day:')));
+      body.append(h('p', { className: 'empty day-jump' }, link(prev, t('Previous match day:')), link(next, t('Next match day:'))));
     }
   }
 
@@ -143,7 +144,7 @@ export function render(el, route, shell) {
     body.removeAttribute('aria-busy');
     if (groups.every(g => g.error)) {
       body.replaceChildren(emptyNote("Can't reach ESPN right now."),
-        h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, 'Retry')));
+        h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, t('Retry'))));
       throw new Error('all competitions failed'); // poller retries with backoff
     }
     const all = groups.flatMap(g => g.matches ?? []);

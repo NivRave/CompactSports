@@ -1,3 +1,4 @@
+import { t, locale } from './i18n.js';
 // Pure helpers for calendar files, share cards and the floating scoreboard.
 import { kickoffTime } from './day.js';
 
@@ -38,7 +39,7 @@ export function buildIcs(matches, now = new Date()) {
 }
 
 const LONG = { ft: 'Full time', aet: 'After extra time', pens: 'After penalties', halftime: 'Half time' };
-const cardDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const cardDate = () => new Intl.DateTimeFormat(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 
 // Text for the share card.
 export function cardLines(m) {
@@ -46,8 +47,8 @@ export function cardLines(m) {
   return {
     comp: m.comp || m.compName || '',
     score: upcoming ? 'v' : `${m.home.score ?? 0} – ${m.away.score ?? 0}`,
-    status: m.phase === 'live' ? `Live · ${m.clock}` : LONG[m.phase]
-      ?? (m.phase === 'scheduled' ? `${cardDate.format(new Date(m.date))} · ${kickoffTime(m.date)}` : m.status),
+    status: m.phase === 'live' ? t('Live · {clock}', { clock: m.clock }) : LONG[m.phase] ? t(LONG[m.phase])
+      : (m.phase === 'scheduled' ? `${cardDate().format(new Date(m.date))} · ${kickoffTime(m.date)}` : m.status),
     home: m.home.name, away: m.away.name,
   };
 }

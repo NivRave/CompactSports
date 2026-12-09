@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n.js';
 import { detectChanges, installHint } from '../lib/alerts.js';
 import { getPrefs, updatePrefs, isFollowed } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
@@ -22,7 +23,7 @@ export function watch(matches, own = null) {
 
 function announce({ kind, side, match: m }, p) {
   const scorer = kind === 'goal' && [...(m.events ?? [])].reverse().find(e => ['goal', 'penalty'].includes(e.kind) && e.teamId === m[side].id)?.players?.[0];
-  const text = [LABEL[kind] + (scorer ? ` · ${scorer}` : ''),
+  const text = [t(LABEL[kind]) + (scorer ? ` · ${scorer}` : ''),
     `${m.home.short || m.home.name} ${m.home.score ?? 0}–${m.away.score ?? 0} ${m.away.short || m.away.name}`,
     (kind === 'goal' || kind === 'red') && m.clock].filter(Boolean).join(' · ');
   const el = h('a', { className: 'toast toast-' + kind, href: href.match(m.slug, m.id), onclick: () => el.remove() }, text);
@@ -43,13 +44,13 @@ function tone(beeps) {
     audio ??= new AudioContext();
     if (audio.state === 'suspended') audio.resume();
     for (let i = 0; i < beeps; i++) {
-      const t = audio.currentTime + i * 0.22, osc = audio.createOscillator(), gain = audio.createGain();
+      const at = audio.currentTime + i * 0.22, osc = audio.createOscillator(), gain = audio.createGain();
       osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.25, at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.18);
       osc.connect(gain).connect(audio.destination);
-      osc.start(t); osc.stop(t + 0.2);
+      osc.start(at); osc.stop(at + 0.2);
     }
   } catch { /* audio unavailable: the toast is enough */ }
 }
@@ -60,7 +61,7 @@ export const liveTitle = m => `${m.home.short || m.home.name} ${m.home.score ?? 
 export function wakeLockButton(shell) {
   if (!('wakeLock' in navigator)) return () => {};
   let lock = null, wanted = false;
-  const btn = h('button', { type: 'button', className: 'icon-btn', 'aria-pressed': 'false', 'aria-label': 'Keep screen on', title: 'Keep screen on' });
+  const btn = h('button', { type: 'button', className: 'icon-btn', 'aria-pressed': 'false', 'aria-label': t('Keep screen on'), title: t('Keep screen on') });
   btn.append(h('span', { className: 'wake-icon', 'aria-hidden': 'true' }));
   const acquire = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch { wanted = false; sync(); } };
   const sync = () => btn.setAttribute('aria-pressed', String(wanted));
@@ -94,7 +95,7 @@ export function showInstallHint() {
   if (getPrefs().hintSeen || !iosHint()) return;
   const done = () => { updatePrefs(p => ({ ...p, hintSeen: true })); el.remove(); };
   const el = h('div', { className: 'install-hint', role: 'note' },
-    h('p', {}, h('strong', {}, 'Install CompactSports. '), 'Tap Share, then "Add to Home Screen". It opens full screen and is needed for alerts on iPhone.'),
-    h('button', { type: 'button', className: 'btn', onclick: done }, 'Got it'));
+    h('p', {}, h('strong', {}, t('Install CompactSports. ')), t('Tap Share, then "Add to Home Screen". It opens full screen and is needed for alerts on iPhone.')),
+    h('button', { type: 'button', className: 'btn', onclick: done }, t('Got it')));
   document.body.append(el);
 }

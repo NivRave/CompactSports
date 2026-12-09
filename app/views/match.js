@@ -1,3 +1,4 @@
+import { getLang, locale, t } from '../lib/i18n.js';
 import { fetchSummary, fetchStandings } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { startPoll } from '../lib/poll.js';
@@ -28,7 +29,7 @@ function bellButton(m) {
   const sync = () => {
     const on = getPrefs().alertMatches.includes(m.id);
     btn.setAttribute('aria-pressed', String(on));
-    btn.setAttribute('aria-label', on ? 'Stop alerts for this match' : 'Alert me for this match');
+    btn.setAttribute('aria-label', on ? t('Stop alerts for this match') : t('Alert me for this match'));
     btn.title = btn.getAttribute('aria-label');
   };
   btn.addEventListener('click', () => {
@@ -40,6 +41,7 @@ function bellButton(m) {
 }
 
 export function ordinal(n) {
+  if (getLang() === 'he') return String(n);
   const teen = n % 100 >= 11 && n % 100 <= 13;
   return n + (teen ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 }
@@ -50,7 +52,7 @@ function header(m, slug) {
   const centre = m.phase === 'scheduled' ? h('span', { className: 'mh-score mh-time' }, kickoffTime(m.date))
     : noScore ? h('span', { className: 'mh-score mh-time' }, statusLines(m)[0])
       : h('span', { className: 'mh-score' }, `${score(m.home)} – ${score(m.away)}`);
-  const date = new Date(m.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const date = new Date(m.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
   const follow = side => side.id && starButton(side.name, () => isFollowed(getPrefs(), side.id), () => updatePrefs(p => toggleTeam(p, side)));
   // Competitions outside the configured list (cups, friendlies) show ESPN's name, without a link.
   const known = findCompetition(slug);
@@ -74,15 +76,15 @@ function momentumChart(match, plays) {
   const w = 100 / values.length;
   const homeShare = values.filter(v => v > 0).length;
   return h('section', {},
-    h('h2', { className: 'group-title' }, 'Momentum ', h('span', { className: 'tag' }, 'experimental')),
+    h('h2', { className: 'group-title' }, t('Momentum '), h('span', { className: 'tag' }, t('experimental'))),
     h('div', { className: 'pitch-wrap' },
       svg('svg', { viewBox: '0 0 100 40', class: 'momentum', role: 'img', preserveAspectRatio: 'none',
-        'aria-label': `Momentum: ${match.home.name} on top in ${homeShare} of ${values.length} five-minute spells, ${match.away.name} in ${values.filter(v => v < 0).length}.` },
+        'aria-label': t('Momentum: {home} on top in {a} of {n} five-minute spells, {away} in {b}.', { home: match.home.name, a: homeShare, n: values.length, away: match.away.name, b: values.filter(v => v < 0).length }) },
       svg('line', { x1: 0, y1: 20, x2: 100, y2: 20, class: 'mo-axis' }),
       svg('line', { x1: 50, y1: 0, x2: 50, y2: 40, class: 'mo-half' }),
       values.map((v, i) => svg('rect', { x: i * w + 0.4, width: w - 0.8, y: v > 0 ? 20 - v * 19 : 20, height: Math.abs(v) * 19, class: v > 0 ? 'mo-home' : 'mo-away' }))),
       h('p', { className: 'mo-legend' }, h('span', { className: 'mo-key home' }), match.home.short || match.home.name, h('span', { className: 'mo-key away' }), match.away.short || match.away.name,
-        h('small', { className: 'muted block' }, 'Calculated by CompactSports from where play happened; not an official statistic.'))));
+        h('small', { className: 'muted block' }, t('Calculated by CompactSports from where play happened; not an official statistic.')))));
 }
 
 // Before kickoff the Events tab is a preview: form, table positions, venue.
@@ -91,43 +93,43 @@ function previewView({ match: m, form, venue }, slug) {
   const table = h('div', {});
   const parts = [
     form.length > 0 && h('section', { className: 'preview' },
-      h('h2', { className: 'group-title' }, 'Form'),
+      h('h2', { className: 'group-title' }, t('Form')),
       h('ul', { className: 'plain-list' }, form.map(f => h('li', { className: 'list-row' },
         h('span', { className: 'grow' }, name(f.teamId)), formChips(f.results))))),
     table,
     venue && h('section', { className: 'preview' },
-      h('h2', { className: 'group-title' }, 'Venue'),
+      h('h2', { className: 'group-title' }, t('Venue')),
       h('p', { className: 'preview-line' }, venue.name, venue.city && h('span', { className: 'muted' }, ` · ${venue.city}`))),
   ].filter(Boolean);
   // Table positions come from the cached standings; leave them out if there is no table.
   cached('tbl:' + slug, TTL.table, () => fetchStandings(slug)).then(r => {
     const rows = [m.home, m.away].map(s => r.data.find(x => x.teamId === s.id)).filter(Boolean);
     if (rows.length && table.isConnected) table.replaceChildren(h('section', { className: 'preview' },
-      h('h2', { className: 'group-title' }, 'Table'),
+      h('h2', { className: 'group-title' }, t('Table')),
       h('ul', { className: 'plain-list' }, rows.map(x => h('li', { className: 'list-row' },
-        h('span', { className: 'grow' }, x.team), h('span', { className: 'muted' }, `${ordinal(x.rank)} · ${x.points} pts`))))));
+        h('span', { className: 'grow' }, x.team), h('span', { className: 'muted' }, t('{rank} · {points} pts', { rank: ordinal(x.rank), points: x.points })))))));
   }, () => {});
-  return parts.length > 1 || form.length || venue ? h('div', {}, parts) : emptyNote('No events yet.');
+  return parts.length > 1 || form.length || venue ? h('div', {}, parts) : emptyNote(t('No events yet.'));
 }
 
 function commentaryView({ commentary }) {
-  if (!commentary.length) return emptyNote('Commentary starts at kickoff.');
+  if (!commentary.length) return emptyNote(t('Commentary starts at kickoff.'));
   return h('ol', { className: 'commentary' }, commentary.map(c => h('li', {},
     h('span', { className: 'cm-min' }, c.minute), h('span', { className: 'cm-text' }, c.text))));
 }
 
 function eventsView({ match, events }) {
-  if (!events.length) return emptyNote('No events yet.');
+  if (!events.length) return emptyNote(t('No events yet.'));
   return h('ol', { className: 'events' }, events.map(e => {
     const [first = '', second] = e.players;
     const who = e.kind === 'sub'
-      ? [h('span', { className: 'ev-in' }, h('span', { className: 'sr-only' }, 'In: '), first),
-         second && h('span', { className: 'ev-out' }, h('span', { className: 'sr-only' }, 'Out: '), second)]
+      ? [h('span', { className: 'ev-in' }, h('span', { className: 'sr-only' }, t('In: ')), first),
+         second && h('span', { className: 'ev-out' }, h('span', { className: 'sr-only' }, t('Out: ')), second)]
       : [h('span', { className: 'ev-main' }, first),
          second && (e.kind === 'goal' || e.kind === 'penalty') && h('span', { className: 'ev-sub' }, `Assist: ${second}`)];
     const side = e.teamId === match.away.id ? 'away' : 'home';
     const detail = h('span', { className: 'ev-detail' },
-      h('span', { className: `ev-marker kind-${e.kind}`, title: KIND_LABEL[e.kind] }, h('span', { className: 'sr-only' }, KIND_LABEL[e.kind] + ': ')),
+      h('span', { className: `ev-marker kind-${e.kind}`, title: t(KIND_LABEL[e.kind]) }, h('span', { className: 'sr-only' }, t(KIND_LABEL[e.kind]) + ': ')),
       h('span', { className: 'ev-who' }, who));
     return h('li', { className: 'event ' + side },
       side === 'home' ? detail : h('span'),
@@ -137,7 +139,7 @@ function eventsView({ match, events }) {
 }
 
 function lineupsView({ lineups }, slug, ui, redraw) {
-  if (!lineups.length) return emptyNote('Lineups not announced yet.');
+  if (!lineups.length) return emptyNote(t('Lineups not announced yet.'));
   const sheet = l => p => openPlayerSheet(p, l, p.id ? href.player(slug, p.id) : null);
   const pitch = ui.lineup === 'pitch' ? lineupPitch(lineups, (p, l) => sheet(l)(p)) : null;
   const player = (p, l) => h('li', { className: 'player tappable', tabindex: '0', role: 'button', 'aria-label': `${p.jersey} ${p.name}. Show match stats`,
@@ -150,23 +152,23 @@ function lineupsView({ lineups }, slug, ui, redraw) {
   const lists = h('div', { className: 'lineups' }, lineups.map(l => h('section', { className: 'lineup' },
     h('h2', { className: 'group-title' }, l.teamId ? h('a', { href: href.team(slug, l.teamId) }, l.team) : l.team, l.formation && h('span', { className: 'formation' }, l.formation)),
     !pitch && h('ul', { className: 'players' }, l.starters.map(p => player(p, l))),
-    l.subs.length > 0 && h('h3', { className: 'group-title' }, 'Substitutes'),
+    l.subs.length > 0 && h('h3', { className: 'group-title' }, t('Substitutes')),
     l.subs.length > 0 && h('ul', { className: 'players' }, l.subs.map(p => player(p, l))))));
   const canPitch = ui.lineup !== 'pitch' ? !!lineupPitch(lineups, () => {}) : !!pitch;
   return h('div', {},
-    canPitch && h('div', { className: 'view-switch' }, switcher('Lineup view', [['pitch', 'Pitch'], ['list', 'List']], ui.lineup, v => { ui.lineup = v; redraw(); })),
+    canPitch && h('div', { className: 'view-switch' }, switcher(t('Lineup view'), [['pitch', t('Pitch')], ['list', t('List')]], ui.lineup, v => { ui.lineup = v; redraw(); })),
     pitch && h('div', { className: 'pitch-wrap' }, pitch),
     lists);
 }
 
 function statsView({ stats, shots, match, plays = [] }, slug, ui, redraw) {
-  if (!stats.length && !shots.length) return emptyNote('No stats yet.');
+  if (!stats.length && !shots.length) return emptyNote(t('No stats yet.'));
   const map = shots.length > 0 && h('section', {},
-    h('h2', { className: 'group-title' }, 'Shot map'),
-    h('div', { className: 'view-switch' }, switcher('Shots by team', [['all', 'Both'], ['home', match.home.short || 'Home'], ['away', match.away.short || 'Away']], ui.shots, v => { ui.shots = v; redraw(); })),
+    h('h2', { className: 'group-title' }, t('Shot map')),
+    h('div', { className: 'view-switch' }, switcher(t('Shots by team'), [['all', t('Both')], ['home', match.home.short || t('Home')], ['away', match.away.short || t('Away')]], ui.shots, v => { ui.shots = v; redraw(); })),
     h('div', { className: 'pitch-wrap' }, shotMap(match, shots, ui.shots)));
   const flow = momentumChart(match, plays);
-  return h('div', {}, map, flow, stats.length > 0 && h('h2', { className: 'group-title' }, 'Match stats'), stats.length > 0 && h('ul', { className: 'stats' }, stats.map(s => {
+  return h('div', {}, map, flow, stats.length > 0 && h('h2', { className: 'group-title' }, t('Match stats')), stats.length > 0 && h('ul', { className: 'stats' }, stats.map(s => {
     const a = parseFloat(s.home) || 0, b = parseFloat(s.away) || 0;
     const share = a + b > 0 ? (a / (a + b)) * 100 : 50;
     const fmt = v => (s.key === 'possessionPct' && v !== '' ? v + '%' : v);
@@ -174,7 +176,7 @@ function statsView({ stats, shots, match, plays = [] }, slug, ui, redraw) {
     bar.style.setProperty('--share', share.toFixed(1) + '%'); // CSSOM, allowed under the CSP's style-src 'self'
     return h('li', { className: 'stat' },
       h('span', { className: 'stat-v' }, fmt(s.home)),
-      h('span', { className: 'stat-label' }, s.label),
+      h('span', { className: 'stat-label' }, t(s.label)),
       h('span', { className: 'stat-v' }, fmt(s.away)),
       bar);
   })));
@@ -185,11 +187,11 @@ const VIEWS = { events: eventsView, lineups: lineupsView, stats: statsView, comm
 export function render(el, route, shell) {
   const from = shell.from?.();
   const fromList = from && parseRoute(from).name === 'matches' ? from : null; // Back returns to the day list it came from
-  shell.header({ title: 'Match', back: fromList ?? '#/' });
+  shell.header({ title: t('Match'), back: fromList ?? '#/' });
   const head = h('div', {});
-  const body = h('div', { 'aria-busy': 'true' }, emptyNote('Loading…'));
+  const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
   el.append(head,
-    tabs([['events', 'Events'], ['lineups', 'Lineups'], ['stats', 'Stats'], ['commentary', 'Commentary']]
+    tabs([['events', t('Events')], ['lineups', t('Lineups')], ['stats', t('Stats')], ['commentary', t('Commentary')]]
       .map(([k, label]) => [k, label, href.match(route.slug, route.id, k)]), route.tab),
     body);
 
@@ -220,16 +222,16 @@ export function render(el, route, shell) {
     lastOk = r.savedAt;
     body.removeAttribute('aria-busy');
     const day = dayKey(new Date(m.date));
-    shell.header({ title: `${m.home.short || m.home.name} v ${m.away.short || m.away.name}`, back: fromList ?? href.matches(day && day !== dayKey() ? day : null) });
+    shell.header({ title: t('{home} v {away}', { home: m.home.short || m.home.name, away: m.away.short || m.away.name }), back: fromList ?? href.matches(day && day !== dayKey() ? day : null) });
     head.replaceChildren(header(m, route.slug), ...(r.stale ? [staleNote(r.savedAt)] : []));
     lastData = d;
     draw();
     watch([m], m.id);
     if (!actionsAdded) {
       actionsAdded = true;
-      shell.action(iconButton('share', 'Share match card', () => shareCard(lastData.match)));
+      shell.action(iconButton('share', t('Share match card'), () => shareCard(lastData.match)));
       if (getPrefs().relay && m.state !== 'post') shell.action(bellButton(m));
-      if (m.phase === 'scheduled') shell.action(iconButton('calendar', 'Add to calendar', () => addToCalendar([{ ...m, comp: m.compName }], `${m.home.short || 'match'}-${m.away.short || ''}.ics`)));
+      if (m.phase === 'scheduled') shell.action(iconButton('calendar', t('Add to calendar'), () => addToCalendar([{ ...m, comp: m.compName }], `${m.home.short || 'match'}-${m.away.short || ''}.ics`)));
     }
     if (m.state === 'in') document.title = liveTitle(m);
     if (m.state === 'in' && !releaseWake) releaseWake = wakeLockButton(shell);

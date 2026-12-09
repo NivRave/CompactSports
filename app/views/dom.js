@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n.js';
 // All rendering goes through h(): strings become text nodes, so ESPN data can never inject markup.
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -24,21 +25,21 @@ export function crest({ short, logo }) {
 
 export function ago(savedAt, now = Date.now()) {
   const min = Math.floor((now - savedAt) / 60_000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
+  if (min < 1) return t('just now');
+  if (min < 60) return t('{n} min ago', { n: min });
   const hr = Math.floor(min / 60);
-  return hr < 24 ? `${hr} h ago` : `${Math.floor(hr / 24)} d ago`;
+  return hr < 24 ? t('{n} h ago', { n: hr }) : t('{n} d ago', { n: Math.floor(hr / 24) });
 }
 
 export const staleNote = (savedAt, now = Date.now()) =>
-  h('p', { className: 'stale', role: 'status' }, `Offline. Updated ${ago(savedAt, now)}`);
+  h('p', { className: 'stale', role: 'status' }, t('Offline. Updated {ago}', { ago: ago(savedAt, now) }));
 
 export const errorRow = text => h('p', { className: 'error-row' }, text);
 
 export const emptyNote = text => h('p', { className: 'empty' }, text);
 
 // Tabs are plain links; the current one is marked for screen readers.
-export const tabs = (items, current) => h('nav', { className: 'tabs', 'aria-label': 'Sections' },
+export const tabs = (items, current) => h('nav', { className: 'tabs', 'aria-label': t('Sections') },
   items.map(([key, label, link]) => h('a', {
     href: link, 'aria-current': key === current ? 'page' : null,
     // Switching tabs replaces the history entry, so Back leaves the page instead of walking its tabs.
@@ -66,7 +67,7 @@ export function starButton(label, on, toggle) {
   const sync = () => {
     const pressed = on();
     btn.setAttribute('aria-pressed', String(pressed));
-    btn.setAttribute('aria-label', (pressed ? 'Unfollow ' : 'Follow ') + label);
+    btn.setAttribute('aria-label', pressed ? t('Unfollow {name}', { name: label }) : t('Follow {name}', { name: label }));
     btn.replaceChildren(svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: STAR })));
   };
   btn.addEventListener('click', () => { toggle(); sync(); });
@@ -77,5 +78,5 @@ export function starButton(label, on, toggle) {
 // Last results as W/D/L chips (letter plus colour), oldest first.
 const RESULT = { W: 'Win', D: 'Draw', L: 'Loss' };
 export const formChips = results => h('span', { className: 'form' }, results.map(r =>
-  h('span', { className: 'chip res-' + (r.result || 'x'), title: [RESULT[r.result], r.score, r.opponent && (r.home ? 'v ' : 'at ') + r.opponent, r.comp].filter(Boolean).join(' · ') },
+  h('span', { className: 'chip res-' + (r.result || 'x'), title: [RESULT[r.result] && t(RESULT[r.result]), r.score, r.opponent && (r.home ? 'v ' : 'at ') + r.opponent, r.comp].filter(Boolean).join(' · ') },
     r.result || '–')));

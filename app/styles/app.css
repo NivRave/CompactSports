@@ -36,7 +36,7 @@ a, button { cursor: pointer; transition: background-color var(--transition), col
   font-size: var(--fs-lg); font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-#back:not([hidden]) + #title { margin-left: 0; }
+#back:not([hidden]) + #title { margin-inline-start: 0; }
 
 .icon-btn {
   display: inline-grid; place-items: center;
@@ -147,7 +147,7 @@ main {
 .team { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
 .team .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .winner .name, .winner .score { font-weight: 600; }
-.score { min-width: 2ch; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.score { min-width: 2ch; text-align: end; font-weight: 500; font-variant-numeric: tabular-nums; }
 .rc {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 9px; height: 13px; padding: 0 3px; border-radius: 2px;
@@ -174,7 +174,7 @@ main {
 }
 .ev-min { text-align: center; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .ev-detail { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
-.home .ev-detail { flex-direction: row-reverse; text-align: right; }
+.home .ev-detail { flex-direction: row-reverse; text-align: end; }
 .ev-who { display: grid; min-width: 0; }
 .ev-main, .ev-in { font-weight: 500; }
 .ev-sub, .ev-out { font-size: var(--fs-xs); color: var(--color-text-muted); }
@@ -188,16 +188,16 @@ main {
 
 .lineups { display: grid; }
 @media (min-width: 600px) { .lineups { grid-template-columns: 1fr 1fr; gap: 1px; background: var(--color-border); } .lineup { background: var(--color-bg); } }
-.formation { margin-left: var(--space-md); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.formation { margin-inline-start: var(--space-md); font-weight: 400; letter-spacing: 0; text-transform: none; }
 .players { list-style: none; margin: 0; padding: 0; background: var(--color-surface); }
 .player {
   display: flex; align-items: center; gap: var(--space-md);
   min-height: 36px; padding: var(--space-xs) var(--space-xl);
   border-bottom: 1px solid var(--color-border);
 }
-.jersey { width: 2.5ch; text-align: right; color: var(--color-text-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.jersey { width: 2.5ch; text-align: end; color: var(--color-text-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .pname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pos { min-width: 4ch; text-align: right; white-space: nowrap; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.pos { min-width: 4ch; text-align: end; white-space: nowrap; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .tag { font-size: var(--fs-xs); color: var(--color-text-muted); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 0 var(--space-sm); }
 
 .stats { list-style: none; margin: 0; padding: 0; background: var(--color-surface); }
@@ -207,7 +207,7 @@ main {
   border-bottom: 1px solid var(--color-border);
 }
 .stat-v { font-weight: 600; font-variant-numeric: tabular-nums; }
-.stat-v:last-of-type { text-align: right; }
+.stat-v:last-of-type { text-align: end; }
 .stat-label { text-align: center; font-size: var(--fs-sm); color: var(--color-text-muted); }
 .stat-bar {
   grid-column: 1 / -1; height: 4px; border-radius: 2px;
@@ -226,14 +226,14 @@ main {
 
 .standings { width: 100%; border-collapse: collapse; background: var(--color-surface); font-variant-numeric: tabular-nums; }
 .standings th {
-  padding: var(--space-md) var(--space-sm); text-align: left;
+  padding: var(--space-md) var(--space-sm); text-align: start;
   font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-muted);
   border-bottom: 1px solid var(--color-border);
 }
 .standings td { height: 40px; padding: 0 var(--space-sm); border-bottom: 1px solid var(--color-border); }
-.standings :is(th, td):first-child { padding-left: var(--space-xl); }
-.standings :is(th, td):last-child { padding-right: var(--space-xl); }
-.standings .num { width: 1%; text-align: right; white-space: nowrap; }
+.standings :is(th, td):first-child { padding-inline-start: var(--space-xl); }
+.standings :is(th, td):last-child { padding-inline-end: var(--space-xl); }
+.standings .num { width: 1%; text-align: end; white-space: nowrap; }
 .standings .team-col { width: auto; max-width: 0; }
 .standings .name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .standings .pts { font-weight: 700; }
@@ -280,12 +280,12 @@ main {
 .settings { background: var(--color-surface); border-block: 1px solid var(--color-border); }
 .setting { margin: 0; padding: var(--space-md) var(--space-xl); border: 0; border-bottom: 1px solid var(--color-border); min-width: 0; }
 .setting:last-child { border-bottom: 0; }
-.setting legend { float: left; width: 100%; padding: 0; margin-bottom: var(--space-sm); font-size: var(--fs-sm); color: var(--color-text-muted); }
+.setting legend { float: inline-start; width: 100%; padding: 0; margin-bottom: var(--space-sm); font-size: var(--fs-sm); color: var(--color-text-muted); }
 .segmented { display: flex; clear: both; border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; }
 .segmented label { flex: 1; position: relative; }
 .segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .segmented span { display: grid; place-items: center; min-height: 40px; font-size: var(--fs-sm); color: var(--color-text-muted); }
-.segmented label + label span { border-left: 1px solid var(--color-border); }
+.segmented label + label span { border-inline-start: 1px solid var(--color-border); }
 .segmented input:checked + span { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
 .segmented input:focus-visible + span { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xl); min-height: 56px; cursor: pointer; }
@@ -362,7 +362,7 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .segmented.switch button {
   flex: 1; min-height: 40px; border: 0; background: none; color: var(--color-text-muted); font-size: var(--fs-sm);
 }
-.segmented.switch button + button { border-left: 1px solid var(--color-border); }
+.segmented.switch button + button { border-inline-start: 1px solid var(--color-border); }
 .segmented.switch button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
 .pitch-wrap { padding: var(--space-md) var(--space-xl); background: var(--color-surface); }
 .pitch { display: block; width: 100%; height: auto; stroke: none; stroke-width: 0; } /* not an icon: don't inherit the icon stroke */
@@ -378,7 +378,7 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .shot.o-goal circle { stroke: var(--color-text); stroke-width: 0.5; fill-opacity: 1; }
 .shot path { fill: none; stroke-width: 0.6; }
 .shot-table th[scope="row"] { font-weight: 400; white-space: nowrap; }
-.shot-table .legend-mark { vertical-align: -1px; margin-right: var(--space-sm); }
+.shot-table .legend-mark { vertical-align: -1px; margin-inline-end: var(--space-sm); }
 .legend-mark { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--color-text-muted); }
 .legend-mark.o-goal { background: var(--color-text); border-color: var(--color-text); width: 12px; height: 12px; }
 .legend-mark.o-on { background: var(--color-text-muted); }
@@ -416,12 +416,12 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 }
 .toast {
   pointer-events: auto; display: block; padding: var(--space-md) var(--space-lg);
-  border-radius: var(--radius); border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius); border-inline-start: 4px solid var(--color-primary);
   background: var(--color-surface); color: var(--color-text); font-weight: 600; font-size: var(--fs-sm);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
 }
-.toast-goal { border-left-color: var(--color-live); }
-.toast-red { border-left-color: var(--color-red-card); }
+.toast-goal { border-inline-start-color: var(--color-live); }
+.toast-red { border-inline-start-color: var(--color-red-card); }
 @media (prefers-reduced-motion: no-preference) {
   .toast { animation: toast-in 180ms ease-out; }
   @keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
@@ -453,8 +453,8 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .tie-team { display: flex; align-items: center; gap: var(--space-md); min-height: 28px; }
 .tie-team .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tie-team.winner .name { font-weight: 700; }
-.leg-score { width: 2ch; text-align: right; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.agg { width: 2.5ch; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.leg-score { width: 2ch; text-align: end; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.agg { width: 2.5ch; text-align: end; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tie-note { padding-top: var(--space-xs); }
 .momentum { display: block; width: 100%; height: 120px; }
 .mo-axis { stroke: var(--color-border); stroke-width: 0.3; }
@@ -465,10 +465,10 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .mo-legend small { flex-basis: 100%; }
 .mo-key { width: 10px; height: 10px; border-radius: 2px; }
 .mo-key.home { background: var(--color-primary); }
-.mo-key.away { background: var(--color-accent); margin-left: var(--space-md); }
+.mo-key.away { background: var(--color-accent); margin-inline-start: var(--space-md); }
 
 /* Step 6: share, calendar, export/import, floating scoreboard */
-.group-title.split { display: flex; align-items: center; justify-content: space-between; padding-right: var(--space-md); }
+.group-title.split { display: flex; align-items: center; justify-content: space-between; padding-inline-end: var(--space-md); }
 .group-title.split .mini-btn { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .button-row { display: flex; flex-wrap: wrap; gap: var(--space-md); }
 .file-btn { display: inline-flex; align-items: center; cursor: pointer; }
@@ -476,7 +476,7 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .pip { font-size: var(--fs-sm); background: var(--color-bg); min-height: 100vh; }
 .pip-row { display: grid; grid-template-columns: 44px 1fr auto 1fr; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
 .pip-clock { color: var(--color-live); font-weight: 600; font-variant-numeric: tabular-nums; }
-.pip-team:last-child { text-align: right; }
+.pip-team:last-child { text-align: end; }
 .pip-score { font-weight: 700; font-variant-numeric: tabular-nums; }
 .pip-empty { margin: 0; padding: var(--space-lg); color: var(--color-text-muted); }
 
@@ -489,3 +489,14 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .setting .search { margin: 0; }
 .icon-btn.bell[aria-pressed="true"] { color: var(--color-accent); }
 .icon-btn.bell[aria-pressed="true"] svg { fill: currentColor; }
+
+/* Right-to-left (Hebrew): logical properties flip most things; these need explicit rules.
+   Pitch diagrams, the shot map and the momentum chart keep their own orientation. */
+[dir="rtl"] .chev-left::before { transform: translateX(-2px) rotate(-135deg); }
+[dir="rtl"] .chev-right::before { transform: translateX(2px) rotate(45deg); }
+[dir="rtl"] .standings td.zone { box-shadow: inset -3px 0 0 var(--zone); }
+[dir="rtl"] .stat-bar { background: linear-gradient(to left, var(--color-primary) var(--share), var(--color-surface-alt) var(--share)); }
+.pitch, .momentum, .pitch-wrap { direction: ltr; }
+/* Minutes and clocks ("13'", "90'+4'") read left to right inside Hebrew text. */
+.ev-min, .status span, .cm-min, .pip-clock, .mh-status, .mh-score { unicode-bidi: isolate; }
+.ev-min, .status span, .cm-min, .pip-clock { direction: ltr; }

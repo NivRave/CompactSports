@@ -1,3 +1,4 @@
+import { locale, t } from '../lib/i18n.js';
 import { fetchTeamSchedule, fetchRoster, fetchStandings } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { kickoffTime } from '../lib/day.js';
@@ -9,7 +10,7 @@ import { ordinal } from './match.js';
 import { addToCalendar } from './extras.js';
 
 const POSITIONS = [['G', 'Goalkeepers'], ['D', 'Defenders'], ['M', 'Midfielders'], ['F', 'Forwards'], ['', 'Squad']];
-const shortDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+const shortDate = { format: d => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(d) };
 
 // Results from this team's point of view, newest last, for the form chips.
 export function teamForm(matches, teamId, n = 5) {
@@ -33,22 +34,22 @@ const row = m => h('a', { className: 'match team-match', href: href.match(m.slug
 function matchesView(results, fixtures, team) {
   const upcoming = fixtures.filter(m => !finished(m)).sort((a, b) => a.date.localeCompare(b.date));
   const played = results.filter(finished).sort((a, b) => b.date.localeCompare(a.date));
-  if (!upcoming.length && !played.length) return emptyNote('No matches available.');
+  if (!upcoming.length && !played.length) return emptyNote(t('No matches available.'));
   return h('div', {},
-    upcoming.length > 0 && h('h2', { className: 'group-title split' }, 'Fixtures',
-      h('button', { type: 'button', className: 'mini-btn', onclick: () => addToCalendar(upcoming, `${team.short || 'team'}-fixtures.ics`) }, 'Add to calendar')),
+    upcoming.length > 0 && h('h2', { className: 'group-title split' }, t('Fixtures'),
+      h('button', { type: 'button', className: 'mini-btn', onclick: () => addToCalendar(upcoming, `${team.short || 'team'}-fixtures.ics`) }, t('Add to calendar'))),
     upcoming.map(row),
-    played.length > 0 && h('h2', { className: 'group-title' }, 'Results'),
+    played.length > 0 && h('h2', { className: 'group-title' }, t('Results')),
     played.map(row));
 }
 
 function squadView({ coach, players }, slug) {
-  if (!players.length) return emptyNote('Squad not available.');
+  if (!players.length) return emptyNote(t('Squad not available.'));
   const sections = POSITIONS.map(([pos, title]) => [title, players.filter(p => p.position === pos)]).filter(([, list]) => list.length);
   return h('div', {},
-    coach && h('p', { className: 'preview-line' }, h('span', { className: 'muted' }, 'Coach '), coach),
+    coach && h('p', { className: 'preview-line' }, h('span', { className: 'muted' }, t('Coach ')), coach),
     sections.map(([title, list]) => [
-      h('h2', { className: 'group-title' }, title),
+      h('h2', { className: 'group-title' }, t(title)),
       h('ul', { className: 'players' }, list.sort((a, b) => (+a.jersey || 99) - (+b.jersey || 99)).map(p => h('li', { className: 'player' },
         h('span', { className: 'jersey' }, p.jersey),
         p.id ? h('a', { className: 'pname', href: href.player(slug, p.id) }, p.name) : h('span', { className: 'pname' }, p.name),
@@ -58,10 +59,10 @@ function squadView({ coach, players }, slug) {
 }
 
 export function render(el, route, shell) {
-  shell.header({ title: 'Team', back: shell.from?.() || '#/' });
+  shell.header({ title: t('Team'), back: shell.from?.() || '#/' });
   const head = h('div', { className: 'team-head' });
-  const body = h('div', { 'aria-busy': 'true' }, emptyNote('Loading…'));
-  el.append(head, tabs([['matches', 'Matches'], ['squad', 'Squad']].map(([k, label]) => [k, label, href.team(route.slug, route.id, k)]), route.tab), body);
+  const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
+  el.append(head, tabs([['matches', t('Matches')], ['squad', t('Squad')]].map(([k, label]) => [k, label, href.team(route.slug, route.id, k)]), route.tab), body);
   let live = true;
 
   const schedule = Promise.allSettled([
@@ -91,8 +92,8 @@ export function render(el, route, shell) {
     // League position from the competition the team was opened from, when it has a table.
     if (findCompetition(route.slug)) {
       cached('tbl:' + route.slug, TTL.table, () => fetchStandings(route.slug)).then(r => {
-        const x = r.data.find(t => t.teamId === team.id);
-        if (x) position.textContent = `${ordinal(x.rank)} in ${findCompetition(route.slug).name} · ${x.points} pts`;
+        const x = r.data.find(row => row.teamId === team.id);
+        if (x) position.textContent = t('{rank} in {comp} · {points} pts', { rank: ordinal(x.rank), comp: findCompetition(route.slug).name, points: x.points });
       }, () => {});
     }
     if (route.tab === 'matches') { body.removeAttribute('aria-busy'); body.replaceChildren(matchesView(results.matches, fixtures.matches, team)); }
@@ -103,7 +104,7 @@ export function render(el, route, shell) {
       if (!live) return;
       body.removeAttribute('aria-busy');
       body.replaceChildren(...(r.stale ? [staleNote(r.savedAt)] : []), squadView(r.data, route.slug));
-    }, () => { if (live) { body.removeAttribute('aria-busy'); body.replaceChildren(emptyNote('Squad not available.')); } });
+    }, () => { if (live) { body.removeAttribute('aria-busy'); body.replaceChildren(emptyNote(t('Squad not available.'))); } });
   }
   return () => { live = false; };
 }

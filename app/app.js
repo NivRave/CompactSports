@@ -1,3 +1,4 @@
+import { dir, getLang, locale, setLang, t } from './lib/i18n.js';
 import { parseRoute } from './lib/router.js';
 import { h, emptyNote } from './views/dom.js';
 import * as matches from './views/matches.js';
@@ -7,7 +8,7 @@ import * as settings from './views/settings.js';
 import * as team from './views/team.js';
 import * as player from './views/player.js';
 import { getPrefs } from './lib/prefs.js';
-import { setTimeFormat } from './lib/day.js';
+import { setTimeFormat, setLocale } from './lib/day.js';
 import { setImages } from './views/dom.js';
 import { showInstallHint } from './views/alerts.js';
 import { syncFilter } from './views/push.js';
@@ -18,11 +19,12 @@ const back = document.getElementById('back');
 const actions = document.getElementById('actions');
 let cleanup = () => {};
 let parent = '#/';
+let rendered = false; // true after the first render, so a language change re-renders
 let from = null; // hash of the last different page, so a detail page's Back can return to the list it came from
 
 const notFound = el => {
-  shell.header({ title: 'Not found', back: '#/' });
-  el.append(emptyNote('This page does not exist.'), h('p', { className: 'empty' }, h('a', { href: '#/' }, 'Go to matches')));
+  shell.header({ title: t('Not found'), back: '#/' });
+  el.append(emptyNote(t('This page does not exist.')), h('p', { className: 'empty' }, h('a', { href: '#/' }, t('Go to matches'))));
 };
 
 const VIEWS = {
@@ -70,7 +72,14 @@ addEventListener('hashchange', e => {
 });
 // Settings that change how everything looks apply at once, everywhere.
 function applyPrefs() {
-  const p = getPrefs(), root = document.documentElement;
+  const p = getPrefs(), root = document.documentElement, before = getLang();
+  setLang(p.lang === 'auto' ? (navigator.language || 'en').slice(0, 2) : p.lang);
+  setLocale(locale());
+  root.lang = getLang();
+  root.dir = dir();
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
+  if (before !== getLang() && rendered) render();
   if (p.theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = p.theme;
   root.classList.toggle('time-12', p.time === '12');
   setTimeFormat(p.time);
@@ -79,6 +88,7 @@ function applyPrefs() {
 addEventListener('prefs', applyPrefs);
 addEventListener('prefs', syncFilter); // keep the relay's copy of the filter current
 applyPrefs();
+rendered = true;
 if (!location.hash && getPrefs().start === 'competitions') history.replaceState(null, '', '#/competitions');
 render();
 showInstallHint();

@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 // Days are local-time "YYYYMMDD" keys, the same format ESPN's ?dates= takes.
 // shortcut: ESPN's day bucket is used as-is; a user far from Europe may see a late match under the wrong local day.
 // Upgrade by fetching the neighbouring day and filtering on kickoff time if non-European leagues are added.
@@ -17,13 +18,14 @@ export function addDays(key, n) {
   return dayKey(d);
 }
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+let dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+export const setLocale = loc => { dayFormat = new Intl.DateTimeFormat(loc, { weekday: 'short', day: 'numeric', month: 'short' }); };
 
 export function dayLabel(key, todayKey) {
   const diff = utcDay(key) - utcDay(todayKey);
-  if (diff === 0) return 'Today';
-  if (diff === 1) return 'Tomorrow';
-  if (diff === -1) return 'Yesterday';
+  if (diff === 0) return t('Today');
+  if (diff === 1) return t('Tomorrow');
+  if (diff === -1) return t('Yesterday');
   return dayFormat.format(toDate(key)).replace(',', '');
 }
 

@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n.js';
 import { pitchRows } from '../lib/pitch.js';
 import { h, svg } from './dom.js';
 
@@ -17,7 +18,7 @@ function markings(vertical) {
 const OUTCOME = { goal: 'Goal', on: 'On target', off: 'Off target', blocked: 'Blocked' };
 
 function marker(s, x, y) {
-  const label = `${s.minute} ${s.player} · ${OUTCOME[s.outcome]}`;
+  const label = `${s.minute} ${s.player} · ${t(OUTCOME[s.outcome])}`;
   const shape = s.outcome === 'blocked'
     ? svg('path', { d: `M${x - 1.1} ${y - 1.1}L${x + 1.1} ${y + 1.1}M${x - 1.1} ${y + 1.1}L${x + 1.1} ${y - 1.1}` })
     : svg('circle', { cx: x, cy: y, r: s.outcome === 'goal' ? 1.8 : 1.2 });
@@ -28,14 +29,14 @@ function marker(s, x, y) {
 export function shotMap(match, shots, filter = 'all') {
   const shown = shots.filter(s => filter === 'all' || s.team === filter);
   const map = svg('svg', { viewBox: '-2 -2 109 72', class: 'pitch shotmap', role: 'img',
-    'aria-label': `Shot map: ${shown.length} shots. Counts are in the table below.` },
+    'aria-label': t('Shot map: {n} shots. Counts are in the table below.', { n: shown.length }) },
   markings(false),
   shown.map(s => (s.team === 'home' ? marker(s, s.x * 1.05, s.y * 0.68) : marker(s, (100 - s.x) * 1.05, (100 - s.y) * 0.68))));
   const count = (team, o) => shots.filter(s => s.team === team && (!o || s.outcome === o)).length;
   const table = h('table', { className: 'standings shot-table' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Shots'), h('th', { scope: 'col', className: 'num' }, match.home.short || 'Home'), h('th', { scope: 'col', className: 'num' }, match.away.short || 'Away'))),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('Shots')), h('th', { scope: 'col', className: 'num' }, match.home.short || t('Home')), h('th', { scope: 'col', className: 'num' }, match.away.short || t('Away')))),
     h('tbody', {}, [['Total', null], ['Goals', 'goal'], ['On target', 'on'], ['Off target', 'off'], ['Blocked', 'blocked']].map(([label, o]) => h('tr', {},
-      h('th', { scope: 'row' }, h('span', { className: 'legend-mark o-' + (o ?? 'total'), 'aria-hidden': 'true' }), label),
+      h('th', { scope: 'row' }, h('span', { className: 'legend-mark o-' + (o ?? 'total'), 'aria-hidden': 'true' }), t(label)),
       h('td', { className: 'num' }, count('home', o)), h('td', { className: 'num' }, count('away', o))))));
   return [map, table];
 }
@@ -56,7 +57,7 @@ export function lineupPitch(lineups, onPick) {
         const x = (68 / (line.length + 1)) * (j + 1);
         const xx = side === 0 ? x : 68 - x; // away team faces the other way
         const short = p.name.split(' ').slice(-1)[0];
-        const btn = svg('g', { class: `pl ${side ? 'away' : 'home'}`, tabindex: '0', role: 'button', 'aria-label': `${p.jersey} ${p.name}, ${p.position}. Show match stats` },
+        const btn = svg('g', { class: `pl ${side ? 'away' : 'home'}`, tabindex: '0', role: 'button', 'aria-label': t('{player}. Show match stats', { player: `${p.jersey} ${p.name}, ${p.position}` }) },
           svg('circle', { cx: xx, cy: y, r: 3 }),
           // Sizes are pitch units: at phone width one unit is about 4.76 px, so 2.55 renders at about 12.1 px.
           svg('text', { x: xx, y: y + 1, class: 'pl-num', 'font-size': 2.8 }, p.jersey),
@@ -68,7 +69,7 @@ export function lineupPitch(lineups, onPick) {
       });
     });
   });
-  return svg('svg', { viewBox: '-2 -2 72 109', class: 'pitch lineup-pitch', role: 'group', 'aria-label': 'Lineups on the pitch' }, markings(true), nodes);
+  return svg('svg', { viewBox: '-2 -2 72 109', class: 'pitch lineup-pitch', role: 'group', 'aria-label': t('Lineups on the pitch') }, markings(true), nodes);
 }
 
 const STAT_LABELS = [['totalGoals', 'Goals'], ['goalAssists', 'Assists'], ['totalShots', 'Shots'], ['shotsOnTarget', 'On target'],
@@ -79,16 +80,16 @@ const STAT_LABELS = [['totalGoals', 'Goals'], ['goalAssists', 'Assists'], ['tota
 export function openPlayerSheet(p, lineup, playerHref) {
   const keeper = p.position === 'G';
   const rows = STAT_LABELS.filter(([k]) => p.stats?.[k] != null && p.stats[k] !== '' && (keeper || !['saves', 'goalsConceded'].includes(k)));
-  const dialog = h('dialog', { className: 'picker sheet', 'aria-label': `${p.name} match stats` },
+  const dialog = h('dialog', { className: 'picker sheet', 'aria-label': t('{name} match stats', { name: p.name }) },
     h('div', { className: 'sheet-head' },
       h('span', { className: 'jersey big' }, p.jersey),
       h('span', {}, h('strong', {}, p.name), h('small', { className: 'muted' }, `${lineup.team} · ${p.position}`))),
     rows.length
-      ? h('ul', { className: 'plain-list sheet-stats' }, rows.map(([k, label]) => h('li', { className: 'list-row' }, h('span', { className: 'grow' }, label), h('strong', {}, p.stats[k]))))
-      : h('p', { className: 'empty' }, 'No match stats for this player.'),
+      ? h('ul', { className: 'plain-list sheet-stats' }, rows.map(([k, label]) => h('li', { className: 'list-row' }, h('span', { className: 'grow' }, t(label)), h('strong', {}, p.stats[k]))))
+      : h('p', { className: 'empty' }, t('No match stats for this player.')),
     h('div', { className: 'cal-foot' },
-      playerHref ? h('a', { className: 'btn', href: playerHref, onclick: () => dialog.close() }, 'Player page') : h('span'),
-      h('button', { type: 'button', className: 'btn', onclick: () => dialog.close() }, 'Close')));
+      playerHref ? h('a', { className: 'btn', href: playerHref, onclick: () => dialog.close() }, t('Player page')) : h('span'),
+      h('button', { type: 'button', className: 'btn', onclick: () => dialog.close() }, t('Close'))));
   dialog.addEventListener('close', () => dialog.remove());
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   document.body.append(dialog);
