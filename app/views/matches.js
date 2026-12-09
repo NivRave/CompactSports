@@ -1,4 +1,5 @@
-import { fetchScoreboard, fetchCalendar, fetchMonth } from '../providers/espn.js';
+import { fetchCalendar, fetchMonth } from '../providers/espn.js';
+import { scoreboardWithFallback } from '../providers/index.js';
 import { cached, TTL, keysWithData } from '../lib/cache.js';
 import { getPrefs, orderedCompetitions, refreshMs, allCompetitions } from '../lib/prefs.js';
 import { openPicker } from './picker.js';
@@ -71,6 +72,7 @@ export function groupsView(groups, favourites = {}) {
   return ordered.map(g => h('section', { className: 'group' + (g.mine ? ' is-mine' : '') },
     h('h2', { className: 'group-title' }, g.mine ? h('span', {}, g.comp.name) : h('a', { href: href.competition(g.comp.slug) }, g.comp.name)),
     g.stale && staleNote(g.savedAt), // only the competition that is out of date
+    g.source && h('p', { className: 'stale' }, g.source.attribution),
     g.error ? errorRow(`Couldn't load ${g.comp.name}.`) : g.matches.map(matchRow)));
 }
 
@@ -129,11 +131,13 @@ export function render(el, route, shell) {
   }
 
   async function load() {
+    // A second data source, when one exists and is switched on, answers only if ESPN fails; its credit is shown.
+    const sources = {};
     const results = await Promise.allSettled(comps.map(c =>
-      cached(`sb:${c.slug}:${day}`, TTL.live, () => fetchScoreboard(c.slug, day))));
+      cached(`sb:${c.slug}:${day}`, TTL.live, () => scoreboardWithFallback(c.slug, day).then(r => { sources[c.slug] = r.source; return r.matches; }))));
     const groups = comps.map((comp, i) => {
       const r = results[i];
-      return r.status === 'fulfilled' ? { comp, matches: r.value.data, stale: r.value.stale, savedAt: r.value.savedAt } : { comp, error: r.reason };
+      return r.status === 'fulfilled' ? { comp, matches: r.value.data, stale: r.value.stale, savedAt: r.value.savedAt, source: sources[comp.slug] } : { comp, error: r.reason };
     });
     body.removeAttribute('aria-busy');
     if (groups.every(g => g.error)) {

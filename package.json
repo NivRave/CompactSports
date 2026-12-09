@@ -2,5 +2,8 @@
   "name": "compactsports",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test" }
+  "scripts": {
+    "test": "node --test",
+    "check-espn": "node scripts/espn-check.mjs"
+  }
 }

@@ -22,6 +22,19 @@ npm test
 
 The tests use Node's built-in test runner. They check the ESPN provider against saved responses in `tests/fixtures/espn/` and need no network access.
 
+## Check ESPN still answers the way the app expects
+
+```sh
+npm run check-espn            # exits 1 if an endpoint changed shape or broke
+npm run check-espn -- --update  # also refreshes the saved fixtures
+```
+
+Run it from a home connection: ESPN refuses datacenter and headless-browser traffic, so it won't work in CI.
+
+## Budget
+
+`npm test` fails if the app shell grows past 240 KB (80 KB gzipped) or any file past 40 KB, if a text colour drops below 4.5:1 contrast in either theme, or if the shell loses basic accessibility markers.
+
 ## Deploy
 
 The site is hosted on Cloudflare Pages through its Git integration:

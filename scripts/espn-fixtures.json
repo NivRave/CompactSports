@@ -1,0 +1,15 @@
+[
+  { "file": "scoreboard-eng.1.json", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard", "check": "scoreboard" },
+  { "file": "scoreboard-uefa.champions-20261208.json", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=20261208", "check": "scoreboard" },
+  { "file": "scoreboard-uefa.champions-202603.json", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/scoreboard?dates=202603", "check": "scoreboard" },
+  { "file": "standings-eng.1.json", "url": "https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings", "check": "standings" },
+  { "file": "standings-uefa.champions.json", "url": "https://site.api.espn.com/apis/v2/sports/soccer/uefa.champions/standings", "check": "standings" },
+  { "file": "summary-eng.1-401879212.json", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/summary?event=401879212", "check": "summary" },
+  { "file": "summary-uefa.champions-401915290.json", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/summary?event=401915290", "check": "summary" },
+  { "file": "statistics-eng.1.json", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/statistics", "check": "statistics" },
+  { "file": "team-all-359-schedule.json", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/359/schedule", "check": "schedule" },
+  { "file": "team-eng.1-359-roster.json", "url": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams/359/roster", "check": "roster" },
+  { "file": "leagues-soccer.json", "url": "https://site.api.espn.com/apis/site/v2/leagues/dropdown?sport=soccer&limit=400", "check": "leagues" },
+  { "file": "athlete-eng.1-280555.json", "url": "https://sports.core.api.espn.com/v2/sports/soccer/leagues/eng.1/athletes/280555", "check": "athlete" },
+  { "file": "athlete-eng.1-280555-overview.json", "url": "https://site.web.api.espn.com/apis/common/v3/sports/soccer/eng.1/athletes/280555/overview", "check": "overview" }
+]

@@ -13,7 +13,7 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 | 4 | C1 live alerts while open, C5 install guidance and shortcuts | `roadmap/4-app-feel` | done |
 | 5 | A4 choose competitions, B7 player pages, B9 brackets, B4 momentum | `roadmap/5-breadth` | done |
 | 6 | C2 floating scoreboard, C3 share card, C4 calendar, C7 export/import | `roadmap/6-extras` | done |
-| 7 | E2 change detector, E4 budget, E1 second provider | `roadmap/7-staying-power` | todo |
+| 7 | E2 change detector, E4 budget, E1 second provider | `roadmap/7-staying-power` | done (E1 blocked) |
 | 8 | D0 spike, D1 alert controls, D2 badge | `roadmap/8-push` | todo |
 | 9 | C6 languages, E3 open-source launch, E5 other sports | `roadmap/9-reach` | todo |
 
@@ -56,9 +56,17 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 - **C7 export/import:** a JSON settings file (favourites, order, hidden and added competitions, display and alert settings). Import validates every field and falls back per field. **No QR code:** generating one needs either a dependency or a few hundred lines of encoder; the file covers the need, so no dependency was added.
 - **Top bar** now holds several optional buttons (share, calendar, keep-screen-on on match pages).
 
+- **E2 change detector:** `npm run check-espn` runs the app's own parsers on fresh responses from 13 endpoints (scoreboards, standings, summaries, statistics, team schedule and squad, catalogue, player profile and overview) and fails on nonsense results; it also lists fields that disappeared since the saved fixture. `--update` refreshes fixtures. First live run, 9 Dec 17:4x UTC: all 13 as expected.
+- **E4 budget:** enforced in `npm test`: app shell at most 240 KB raw and 80 KB gzipped (160 KB and 55.5 KB at the time), every file at most 40 KB; all text colours at least 4.5:1 on every surface in both themes; static checks for `lang`, a zoomable viewport, labelled buttons and nav, no inline styles, a visible focus style and reduced-motion support.
+- **E1 provider layer:** `app/providers/index.js` routes the Matches screen's scoreboards through `scoreboardWithFallback`, which uses a second provider only when the user enables it and ESPN fails, and passes the provider's attribution to the screen. No provider is configured (see Blocked).
+
 ## Blocked
 
-(none yet)
+- **E1 second provider — no candidate fits.** Read on 9 Dec 2026:
+  - TheSportsDB's terms (thesportsdb.com/docs_terms_of_use.php) allow the free API only "while developing and testing"; publishing needs a paid plan. Paying is outside this run's limits.
+  - OpenLigaDB's data licence (ODbL 1.0, openligadb.de/lizenz) allows use with attribution, but its API terms (openligadb.de/nutzungsbedingungen) ask apps with many users to fetch once centrally and serve clients from their own cache, not from every device; CompactSports calls from each device. It also covers only the Bundesliga of the eight competitions.
+  - football-data.org needs an account and key (not allowed in this run) and blocks browser calls.
+  - **What you can do:** choose a provider and plan you are comfortable with (for example TheSportsDB Premium), or route OpenLigaDB through the Tier D relay as the central cache it asks for. The interface, setting hook and attribution display are in place; a provider is one module implementing `covers`, `fetchScoreboard`, `name` and `attribution`.
 
 ## Data coverage
 
