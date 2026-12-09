@@ -5,7 +5,7 @@ Status: research and suggestions. Nothing here is decided until the owner picks 
 
 ## Implementation status
 
-Updated by the unattended roadmap run; details in `docs/roadmap-run-log.md`.
+Updated by the unattended roadmap run on 9 Dec 2026; details, calls and the checklist are in `docs/roadmap-run-log.md`.
 
 | Item | Status | Item | Status | Item | Status |
 |---|---|---|---|---|---|

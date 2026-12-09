@@ -47,3 +47,10 @@ test('live: the match page summary while in play', () => {
   assert.equal(d.lineups.length, 2);
   assert.ok(d.plays.length > 0, 'play positions arrive during the match');
 });
+
+test('live: the suspended Rayo v Athletic was later abandoned; it shows as abandoned at 33\' with its score', () => {
+  const m = parseScoreboard(fx('scoreboard-esp.1-20261209-abandoned.json'), 'esp.1').find(x => x.id === '401882849');
+  assert.equal(m.phase, 'abandoned'); assert.equal(m.state, 'post'); assert.equal(m.status, 'ABN');
+  assert.deepEqual([m.home.score, m.away.score], [0, 0]);
+  assert.deepEqual(statusLines(m), ["Aband. 33'"]);
+});

@@ -119,3 +119,39 @@ Deferred minors (not fixed):
 - If a wake-lock request is still in flight when the user leaves the match page, the lock is taken after cleanup.
 - Rare stale writes after navigating away: a slow push enable or the add-competitions dialog closing can redraw Settings over another screen; a catalogue name lookup can set the title of a page already left; a slow Matches refresh can overwrite the tab title of a match page.
 
+## Final summary
+
+### What shipped
+
+Every roadmap item in Tiers A–E is built and deployed to https://compactsports.pages.dev except the two blocked ones below. In order: favourites, settings and day navigation (A1–A3); match preview, commentary and team pages (B1, B5, B6); shot map, pitch lineups with player sheets, and better tables with ESPN zones, past seasons and a live table (B3, B2, B8, the form column excepted); in-app live alerts with match mode, install guidance and app shortcuts (C1, C5); 220 competitions to choose from, player pages, UEFA brackets and a momentum chart (A4, B7, B9, B4); a floating desktop scoreboard, share cards, calendar files and settings export (C2, C3, C4, C7); an ESPN change detector, a size and accessibility budget and a provider layer (E2, E4, E1 interface); push alerts through a self-hosted relay with alert controls and an app badge (D1, D2); English and Hebrew with right-to-left layout, the MIT open-source launch and basketball (C6, E3, E5). Nothing was added from "Not recommended". No dependencies were added. 165 tests, all passing; every step merged to `master` only with a green suite and checked on the live site after deploy (no reverts were needed).
+
+### Calls made
+
+All listed under "Calls made" above, plus the final review's corrections. The ones most worth a second look: "My matches" moves rather than duplicates rows; push alerts default to kick-off, goals, red cards and full time (not half time); momentum is CompactSports' own experimental measure; the live table ranks by points, goal difference and goals; no QR code for settings export; the D0 spike was not run and the home relay was built; and NBA ids are namespaced.
+
+### Blocked, and why
+
+- **E1 second provider:** no candidate's terms allow device-direct use for free (TheSportsDB needs a paid plan to publish; OpenLigaDB asks distributed apps to fetch centrally and covers only the Bundesliga; football-data.org needs an account). The interface, setting hook and attribution display are built and tested with a test double.
+- **D0 spike:** needs a deployed Cloudflare Worker; this run may not create cloud resources.
+
+### Not verified
+
+- **Live ESPN in a real browser on the deployed site.** ESPN refuses headless browsers, so every browser check here used saved ESPN responses; the API itself was checked with `curl` and `npm run check-espn` (13 endpoints, all as expected).
+- **Push notifications appearing on a device** (headless Chrome has no push channel; Google's push service did accept the relay's push), iPhone push after installing, and the app badge.
+- **Half time and full time in real data:** half time and full time are covered by tests with constructed data; the live capture saw kick-off, the running clock, a goal and an abandonment, but not half time or full time before this summary was written.
+- **The floating scoreboard window** (opening it needs a real click) and whether it keeps refreshing while its tab is in the background.
+- **The system share sheet, calendar import of the `.ics` files, wake lock and install prompts** on real phones.
+- **Hebrew wording**, written without a native-speaker review; **Safari and Firefox** rendering (all browser checks used Chromium).
+- Coverage gaps per competition are in "Data coverage" (Europa League and Conference League finished-match data was not available in the window).
+
+### Checklist for you
+
+1. Open https://compactsports.pages.dev on your phone during a match: check scores refresh, a goal toast for a followed team, half time and full time.
+2. Try Hebrew (Settings → Language → עברית) and correct any wording in `app/i18n/he.js`.
+3. Push alerts, if you want them (`relay/README.md`): run `node relay/keys.mjs` on your machine and set `VAPID_SUBJECT`; run `node relay/relay.mjs`; expose it with a Cloudflare Tunnel (needs your free Cloudflare account, ideally a named tunnel with a fixed hostname); add that hostname to `connect-src` in `app/_headers` and push; then Settings → Push alerts → enter the address → Turn on. On iPhone, install the app to the Home Screen first.
+4. Optional, D0: deploy `relay/spike/worker.js` as a throwaway Worker, open it, delete it, and decide whether a Worker relay is worth building.
+5. Optional, E1: pick a second data source whose terms you accept (for example a paid TheSportsDB plan) or route OpenLigaDB through your relay; a provider is one module in `app/providers/`.
+6. If the repository should be public for the open-source launch, change its visibility on GitHub (this run did not).
+7. Now and then, run `npm run check-espn` from home to catch ESPN changes early.
+8. The `roadmap/*` branches exist only on this machine; delete them when you like (`git branch -D roadmap/…`).
+
