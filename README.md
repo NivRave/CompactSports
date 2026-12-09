@@ -1,1 +1,46 @@
 # CompactSports
+
+A compact football score tracker with no ads, no tracking and no betting content. It follows eight competitions (Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League, Conference League): matches by day with live scores, match pages (events, lineups, stats), tables, top scorers and assists. It installs to the home screen on phone and desktop.
+
+There is no backend. Your browser fetches data directly from ESPN's public site API. That API is unofficial and undocumented, so it can change or stop working without notice. This project is for personal and open-source use, not a commercial product.
+
+## Run locally
+
+Browsers don't load JavaScript modules from `file://` pages, so serve the folder:
+
+```sh
+python -m http.server 8000 -d app
+```
+
+Then open <http://localhost:8000>.
+
+## Test
+
+```sh
+npm test
+```
+
+The tests use Node's built-in test runner. They check the ESPN provider against saved responses in `tests/fixtures/espn/` and need no network access.
+
+## Deploy
+
+The site is hosted on Cloudflare Pages through its Git integration:
+
+- **Project:** `compactsports`
+- **Production branch:** `master`
+- **Build command:** none
+- **Output directory:** `app`
+
+Every push to `master` deploys. Other branches get preview URLs. `app/_headers` sets the Content-Security-Policy.
+
+## Add a competition
+
+Add one line to `app/config.js` with the competition's ESPN slug and display name.
+
+## Layout
+
+- `app/providers/espn.js`: the only file that knows ESPN's URLs and JSON
+- `app/lib/`: caching, polling, days, routing
+- `app/views/`: screens
+- `design-system/compactsports/MASTER.md`: design rules (the token values are in `app/styles/tokens.css`)
+- `docs/superpowers/`: the spec and the implementation plan
