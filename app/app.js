@@ -52,3 +52,8 @@ back.addEventListener('click', () => {
 document.getElementById('refresh').addEventListener('click', render);
 addEventListener('hashchange', () => { inAppNav = true; render(); });
 render();
+
+// Service workers need https or localhost; on other origins the app simply runs uncached.
+if ('serviceWorker' in navigator && isSecureContext) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
