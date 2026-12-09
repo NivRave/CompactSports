@@ -37,14 +37,10 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  event.respondWith(caches.open(CACHE).then(async cache => {
-    const hit = await cache.match(req, { ignoreSearch: true });
-    const fresh = fetch(req).then(res => {
-      if (res.ok) cache.put(req, res.clone());
-      return res;
-    });
-    if (!hit) return fresh;
-    event.waitUntil(fresh.catch(() => {}));
-    return hit;
-  }));
+  const cache = caches.open(CACHE);
+  const fresh = fetch(req);
+  const copy = fresh.then(res => (res.ok ? res.clone() : null)); // clone before the page starts reading the body
+  // The worker stays alive until the refreshed copy is stored, so the next load really gets it.
+  event.waitUntil(Promise.all([cache, copy]).then(([c, res]) => res && c.put(req, res)).catch(() => {}));
+  event.respondWith(cache.then(c => c.match(req, { ignoreSearch: true })).then(hit => hit || fresh));
 });

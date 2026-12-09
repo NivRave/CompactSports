@@ -89,17 +89,21 @@ export function render(el, route, shell) {
       .map(([k, label]) => [k, label, href.match(route.slug, route.id, k)]), route.tab),
     body);
 
+  let lastOk = null; // savedAt of the data on screen, if any
   async function load({ active }) {
     let r;
     try {
       r = await cached('sum:' + route.id, TTL.live, () => fetchSummary(route.slug, route.id));
     } catch (err) {
       if (!active()) return false;
-      body.replaceChildren(emptyNote("Can't load this match right now."));
+      body.removeAttribute('aria-busy');
+      if (lastOk === null) body.replaceChildren(emptyNote("Can't load this match right now."));
+      else if (!head.querySelector('.stale')) head.append(staleNote(lastOk)); // keep what's shown, mark it old
       throw err; // poller retries with backoff
     }
     if (!active()) return false; // user left while the summary was loading; don't touch the shell
     const d = r.data, m = d.match;
+    lastOk = r.savedAt;
     body.removeAttribute('aria-busy');
     const day = dayKey(new Date(m.date));
     shell.header({ title: `${m.home.short || m.home.name} v ${m.away.short || m.away.name}`, back: fromList ?? href.matches(day && day !== dayKey() ? day : null) });

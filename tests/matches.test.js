@@ -44,3 +44,21 @@ test('F2: only finished matches have a winner', () => {
   assert.equal(finished(mk('suspended')), false);
   assert.equal(finished(mk('abandoned')), false);
 });
+
+import { groupsView } from '../app/views/matches.js';
+
+test('the offline note sits in the stale competition, not over the whole page', () => {
+  const el = tagName => ({ tagName, childNodes: [], append(...n) { this.childNodes.push(...n); }, setAttribute(k, v) { this[k] = v; }, addEventListener() {} });
+  globalThis.document = { createElement: el, createTextNode: s => ({ nodeType: 3, nodeValue: s }) };
+  const side = (id, short) => ({ id, name: short, short, logo: null, score: 1 });
+  const match = id => ({ id, slug: 'eng.1', phase: 'ft', state: 'post', status: 'FT', clock: '', date: '2026-12-08T20:00Z', home: side('1', 'AAA'), away: side('2', 'BBB'), events: [] });
+  const out = groupsView([
+    { comp: { slug: 'eng.1', name: 'Premier League' }, matches: [match('a')], stale: true, savedAt: Date.now() - 120_000 },
+    { comp: { slug: 'esp.1', name: 'La Liga' }, matches: [match('b')], stale: false, savedAt: Date.now() },
+  ]);
+  const isStale = n => n.className === 'stale';
+  assert.equal(out.filter(isStale).length, 0, 'no page-level note');
+  const [pl, liga] = out.filter(n => n.tagName === 'section');
+  assert.equal(pl.childNodes.filter(isStale).length, 1);
+  assert.equal(liga.childNodes.filter(isStale).length, 0);
+});

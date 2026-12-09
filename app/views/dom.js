@@ -15,7 +15,7 @@ export function h(tag, props, ...children) {
 
 // Team crest from ESPN's image host, falling back to the abbreviation.
 export function crest({ short, logo }) {
-  const fallback = () => h('span', { className: 'crest crest-fallback', 'aria-hidden': 'true' }, short.slice(0, 3));
+  const fallback = () => h('span', { className: 'crest crest-fallback', 'aria-hidden': 'true' }, short.slice(0, 1));
   if (!logo) return fallback();
   const img = h('img', { className: 'crest', src: logo, alt: '', loading: 'lazy', decoding: 'async', width: 20, height: 20 });
   img.addEventListener('error', () => img.replaceWith(fallback()), { once: true });

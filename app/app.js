@@ -34,7 +34,7 @@ const shell = {
   from: () => from,
 };
 
-function render() {
+function render(navigated = false) {
   cleanup();
   view.replaceChildren();
   const route = parseRoute(location.hash);
@@ -44,6 +44,7 @@ function render() {
     else a.removeAttribute('aria-current');
   }
   cleanup = (VIEWS[route.name] ?? notFound)(view, route, shell) ?? (() => {});
+  if (navigated) view.focus({ preventScroll: true }); // the tapped link is gone; give keyboard/screen-reader focus a home
 }
 
 // Back is "up": it goes to the screen's parent and never leaves the app (e.g. after opening a shared link).
@@ -53,7 +54,7 @@ const samePage = (a, b) => a.name === b.name && a.slug === b.slug && a.id === b.
 addEventListener('hashchange', e => {
   const old = new URL(e.oldURL).hash;
   if (!samePage(parseRoute(old), parseRoute(location.hash))) from = old || '#/';
-  render();
+  render(true);
 });
 render();
 

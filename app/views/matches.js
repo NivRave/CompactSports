@@ -62,16 +62,13 @@ export const matchRow = m => h('a', {
   h('span', { className: 'status', title: statusLong(m) }, statusLines(m).map(line => h('span', {}, line))),
   h('span', { className: 'teams' }, teamLine(m, m.home, m.away), teamLine(m, m.away, m.home)));
 
-function groupsView(groups) {
+export function groupsView(groups) {
   const ordered = orderGroups(groups);
   if (!ordered.length) return [emptyNote('No matches on this day.')];
-  const stale = groups.filter(g => g.stale);
-  return [
-    stale.length && staleNote(Math.min(...stale.map(g => g.savedAt))),
-    ...ordered.map(g => h('section', { className: 'group' },
-      h('h2', { className: 'group-title' }, h('a', { href: href.competition(g.comp.slug) }, g.comp.name)),
-      g.error ? errorRow(`Couldn't load ${g.comp.name}.`) : g.matches.map(matchRow))),
-  ].filter(Boolean);
+  return ordered.map(g => h('section', { className: 'group' },
+    h('h2', { className: 'group-title' }, h('a', { href: href.competition(g.comp.slug) }, g.comp.name)),
+    g.stale && staleNote(g.savedAt), // only the competition that is out of date
+    g.error ? errorRow(`Couldn't load ${g.comp.name}.`) : g.matches.map(matchRow)));
 }
 
 // After a load: keep polling while live; retry with backoff if a competition failed; else stop.
