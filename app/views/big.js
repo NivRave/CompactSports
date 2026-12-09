@@ -7,7 +7,7 @@ import { keepPolling } from '../lib/alerts.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
 import { href } from '../lib/router.js';
-import { h, emptyNote, imagesOn, put, fill } from './dom.js';
+import { h, emptyNote, imagesOn, put, fill, teamName } from './dom.js';
 import { fetchDay, statusLong } from './matches.js';
 import { watch } from './alerts.js';
 import { iconButton } from './extras.js';
@@ -26,7 +26,7 @@ export function render(el, route, shell) {
   const side = s => h('div', { className: 'big-team' },
     s.logo && imagesOn() ? h('img', { src: s.logo, alt: '', width: 96, height: 96, className: 'big-crest' })
       : h('span', { className: 'big-crest crest-fallback', 'aria-hidden': 'true' }, (s.short || '?')[0]),
-    h('span', { className: 'big-name' }, s.name));
+    teamName(s.id, s.name, 'span', { className: 'big-name' }));
   function show() {
     if (!list.length) { fill(stage, emptyNote(t('No matches today.'))); return; }
     i %= list.length;

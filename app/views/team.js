@@ -8,7 +8,7 @@ import { getPrefs, updatePrefs, isFollowed, toggleTeam, findCompetition, setPrim
 import { seasonSummary, mainLeague, teamStatGroups, squadLeaders, sortSquad, pastSeasons } from '../lib/team.js';
 import { seasonView } from './teamparts.js';
 import { spoilerHidden } from '../lib/spoilers.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill, teamName, rowMark } from './dom.js';
 import { statusLines, finished } from './matches.js';
 import { ordinal } from './match.js';
 import { addToCalendar } from './extras.js';
@@ -27,13 +27,13 @@ export function teamForm(matches, teamId, n = 5) {
   });
 }
 
-const row = m => h('a', { className: 'match team-match', href: href.match(m.slug, m.id) },
+const row = m => h('a', { className: 'match team-match' + rowMark(m.home.id, m.away.id), href: href.match(m.slug, m.id) },
   h('span', { className: 'status' },
     h('span', {}, shortDate.format(new Date(m.date))),
     h('span', {}, m.phase === 'scheduled' ? kickoffTime(m.date) : statusLines(m)[0])),
   h('span', { className: 'teams' },
     m.comp && h('span', { className: 'comp-caption' }, m.comp),
-    ...[m.home, m.away].map(s => h('span', { className: 'team' }, crest(s), h('span', { className: 'name' }, s.name),
+    ...[m.home, m.away].map(s => h('span', { className: 'team' }, crest(s), teamName(s.id, s.name),
       spoilerHidden(m, getPrefs()) ? h('span', { className: 'score hidden-score', 'aria-hidden': 'true' }, '•') : h('span', { className: 'score' }, s.score ?? '')))));
 
 function matchesView(results, fixtures, team) {

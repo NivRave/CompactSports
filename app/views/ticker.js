@@ -7,13 +7,13 @@ import { keepPolling } from '../lib/alerts.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey } from '../lib/day.js';
 import { href } from '../lib/router.js';
-import { h, emptyNote, put, fill } from './dom.js';
+import { h, emptyNote, put, fill, teamName } from './dom.js';
 import { fetchDay, matchRow } from './matches.js';
 import { watch } from './alerts.js';
 import { iconButton } from './extras.js';
 
 export const KIND = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', red: 'Red card' };
-const line = m => `${m.home.short || m.home.name} ${m.home.score ?? 0}–${m.away.score ?? 0} ${m.away.short || m.away.name}`;
+const line = m => [teamName(m.home.id, m.home.short || m.home.name), ` ${m.home.score ?? 0}–${m.away.score ?? 0} `, teamName(m.away.id, m.away.short || m.away.name)];
 
 export function render(el, route, shell) {
   shell.header({ title: t('Goal ticker'), back: '#/' });

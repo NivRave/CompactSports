@@ -55,6 +55,7 @@ const SHELL = [
   './views/icons.js',
   './lib/events.js',
   './lib/zones.js',
+  './lib/mark.js',
   './views/search.js',
   './manifest.webmanifest',
   './icons/icon.svg',

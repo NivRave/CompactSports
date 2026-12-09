@@ -5,7 +5,7 @@ import { cached, TTL } from '../lib/cache.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
 import { href, parseRoute } from '../lib/router.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill, teamName, playerStar } from './dom.js';
 import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs, findCompetition, isFollowedPlayer } from '../lib/prefs.js';
 import { recapLines } from '../lib/share.js';
 import { runningScores, headerStatus } from '../lib/events.js';
@@ -69,7 +69,7 @@ function header(m, slug, hide = false) {
     : h('span', { className: 'mh-comp' }, m.compName || '');
   // Team pages cover football; basketball teams are shown without a link.
   const team = side => h('span', { className: 'mh-team' }, crest(side),
-    side.id && m.sport !== 'basketball' ? h('a', { href: href.team(slug, side.id) }, side.name) : h('span', {}, side.name), follow(side));
+    side.id && m.sport !== 'basketball' ? teamName(side.id, side.name, 'a', { href: href.team(slug, side.id) }) : h('span', {}, side.name), follow(side));
   return h('div', { className: 'match-head' + (m.state === 'in' ? ' is-live' : '') },
     comp,
     h('div', { className: 'mh-row' }, team(m.home), centre, team(m.away)),
@@ -184,7 +184,7 @@ function lineupsView({ lineups }, slug, ui, redraw) {
     onclick: () => sheet(l)(p), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet(l)(p); } } },
     h('span', { className: 'jersey' }, p.jersey),
     h('span', { className: 'pname' }, p.name),
-    p.id && isFollowedPlayer(getPrefs(), p.id) && h('span', { className: 'tag followed-tag' }, t('Following')),
+    playerStar(p.id),
     p.subbedOut && h('span', { className: 'tag' }, t('off')),
     p.subbedIn && h('span', { className: 'tag' }, t('on')),
     h('span', { className: 'pos' }, p.position));

@@ -2,7 +2,7 @@
 import { t } from '../lib/i18n.js';
 import { formatDate } from '../lib/day.js';
 import { tableSlice, zoneGaps } from '../lib/team.js';
-import { formChips } from './dom.js';
+import { formChips, teamName, rowMark } from './dom.js';
 import { scoreText, spoilerHidden } from '../lib/spoilers.js';
 import { headToHead } from '../lib/team.js';
 import { getPrefs } from '../lib/prefs.js';
@@ -59,7 +59,7 @@ export function sliceView(rows, teamId, { slug, name, zoneOf }) {
         h('th', { scope: 'col', className: 'num', title: t('Points') }, t('Pts')))),
       h('tbody', {}, slice.map((r, i) => h('tr', { ...zoneRowProps(sz[i]), className: zoneRowProps(sz[i]).className + (r.teamId === teamId ? ' is-me' : ''), 'aria-current': r.teamId === teamId ? 'true' : null },
         h('td', { className: 'num muted' }, r.rank),
-        h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), h('span', { className: 'name' }, r.team))),
+        h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), teamName(r.teamId, r.team))),
         h('td', { className: 'num' }, r.played), h('td', { className: 'num' }, r.gd), h('td', { className: 'num pts' }, r.points))))),
     gapLine && h('p', { className: 'season-line' }, gapLine));
 }
@@ -89,6 +89,6 @@ export function runInView(rows) {
     h('ul', { className: 'plain-list' }, rows.map(({ match: m, opponent, home, rank, form }) => h('li', {},
       h('a', { className: 'list-row run-in', href: href.match(m.slug, m.id) },
         h('span', { className: 'run-date muted' }, formatDate(m.date, { day: 'numeric', month: 'short' })),
-        h('span', { className: 'grow' }, `${home ? '' : '@ '}${opponent.name}`, rank && h('small', { className: 'muted' }, ` · ${ordinal(rank)}`)),
+        h('span', { className: 'grow' }, home ? '' : '@ ', teamName(opponent.id, opponent.name), rank && h('small', { className: 'muted' }, ` · ${ordinal(rank)}`)),
         form.length > 0 && formChips(form))))));
 }

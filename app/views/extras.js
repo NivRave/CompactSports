@@ -2,6 +2,7 @@ import { t } from '../lib/i18n.js';
 import { buildIcs, cardLines, pipMatches } from '../lib/share.js';
 import { getPrefs } from '../lib/prefs.js';
 import { spoilerHidden } from '../lib/spoilers.js';
+import { markClass } from '../lib/mark.js';
 import { href } from '../lib/router.js';
 import { h, svg, put, fill } from './dom.js';
 
@@ -105,7 +106,8 @@ function drawPip(matches) {
     row.className = 'pip-row';
     row.href = new URL(href.match(m.slug, m.id), location.href).href;
     row.target = '_blank';
-    for (const [cls, text] of [['pip-clock', m.clock || t('Live')], ['pip-team', m.home.short || m.home.name], ['pip-score', spoilerHidden(m, getPrefs()) ? '• – •' : `${m.home.score ?? 0} – ${m.away.score ?? 0}`], ['pip-team', m.away.short || m.away.name]]) {
+    const p = getPrefs();
+    for (const [cls, text] of [['pip-clock', m.clock || t('Live')], ['pip-team ' + markClass(m.home.id, p), m.home.short || m.home.name], ['pip-score', spoilerHidden(m, getPrefs()) ? '• – •' : `${m.home.score ?? 0} – ${m.away.score ?? 0}`], ['pip-team ' + markClass(m.away.id, p), m.away.short || m.away.name]]) {
       const s = doc.createElement('span'); s.className = cls; s.textContent = text; put(row, s);
     }
     return row;

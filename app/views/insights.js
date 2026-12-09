@@ -5,7 +5,7 @@ import { cached, TTL } from '../lib/cache.js';
 import { dayKey, monthTtl, addMonths, formatDate, kickoffTime } from '../lib/day.js';
 import { seasonMonths, insights, sideTable, whatIf, upcoming } from '../lib/league.js';
 import { href } from '../lib/router.js';
-import { h, crest, emptyNote, formChips, fill } from './dom.js';
+import { h, crest, emptyNote, formChips, fill, teamName, rowMark } from './dom.js';
 import { current } from './schedule.js';
 import { tableView } from './competitions.js';
 
@@ -14,7 +14,7 @@ const month = (slug, m) => cached(`month:${slug}:${m}`, monthTtl(m), () => fetch
 const allMonths = lists => { if (lists.every(l => l === null)) throw new Error('offline'); return lists.map(l => l ?? []); };
 const fail = body => fill(body, emptyNote(t("Can't reach ESPN right now.")));
 const th = (text, cls = '', title) => h('th', { scope: 'col', className: cls, title }, text);
-const teamCell = (r, slug) => h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), h('span', { className: 'name' }, r.team)));
+const teamCell = (r, slug) => h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), teamName(r.teamId, r.team)));
 
 // The season's results so far: one month scoreboard per month since the first match day (past months cached a day).
 async function seasonResults(slug) {
@@ -89,7 +89,7 @@ export function renderWhatIf(body, route, comp) {
         oninput: e => { const s = scores.get(m.id) ?? [null, null]; s[i] = e.target.value === '' ? null : Math.max(0, Math.min(20, +e.target.value)); scores.set(m.id, s); redraw(); } });
       const list = h('ul', { className: 'plain-list' }, fixtures.map(m => h('li', { className: 'whatif-row' },
         h('span', { className: 'muted whatif-date' }, `${formatDate(m.date, { day: 'numeric', month: 'short' })} ${kickoffTime(m.date)}`),
-        h('span', { className: 'whatif-team' }, m.home.short || m.home.name), box(m, 0), box(m, 1), h('span', { className: 'whatif-team' }, m.away.short || m.away.name))));
+        teamName(m.home.id, m.home.short || m.home.name, 'span', { className: 'whatif-team' }), box(m, 0), box(m, 1), teamName(m.away.id, m.away.short || m.away.name, 'span', { className: 'whatif-team' }))));
       redraw();
       fill(body, 
         h('p', { className: 'intro' }, t('Enter scores for the coming matches to see how the table would change. Nothing is saved.')),

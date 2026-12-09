@@ -8,7 +8,7 @@ import { dayKey, monthTtl } from '../lib/day.js';
 import { renderSchedule } from './schedule.js';
 import { renderInsights, renderWhatIf } from './insights.js';
 import { href, compTabs, hasTable } from '../lib/router.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton, put, fill } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, put, fill, teamName, rowMark, playerStar } from './dom.js';
 import { getPrefs, updatePrefs, toggleComp, allCompetitions, orderedCompetitions, findCompetition } from '../lib/prefs.js';
 
 export function renderList(el, route, shell) {
@@ -61,9 +61,9 @@ export function tableView(rows, zones, slug) {
       th(t('W'), 'num wide', t('Won')), th(t('D'), 'num wide', t('Drawn')), th(t('L'), 'num wide', t('Lost')),
       th(t('GF'), 'num wide', t('Goals for')), th(t('GA'), 'num wide', t('Goals against')),
       th(t('GD'), 'num', t('Goal difference')), th(t('Pts'), 'num', t('Points')))),
-    h('tbody', {}, rows.map((r, i) => h('tr', { ...zoneRowProps(zr[i]), className: zoneRowProps(zr[i]).className + (r.live ? ' is-live-row' : '') },
+    h('tbody', {}, rows.map((r, i) => h('tr', { ...zoneRowProps(zr[i]), className: zoneRowProps(zr[i]).className + (r.live ? ' is-live-row' : '') + rowMark(r.teamId) },
       rankCell(r, zr[i]),
-      h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), h('span', { className: 'name' }, r.team))),
+      h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), teamName(r.teamId, r.team))),
       h('td', { className: 'num' }, r.played),
       h('td', { className: 'num wide' }, r.won), h('td', { className: 'num wide' }, r.drawn), h('td', { className: 'num wide' }, r.lost),
       h('td', { className: 'num wide' }, r.gf), h('td', { className: 'num wide' }, r.ga),
@@ -75,10 +75,10 @@ function leadersView(list, what, slug) {
   if (!list.length) return emptyNote(what === 'Goals' ? t('No goals yet.') : t('No assists yet.'));
   return h('table', { className: 'standings' },
     h('thead', {}, h('tr', {}, th('#', 'num'), th(t('Player'), 'team-col'), th(t('Team'), 'code-col'), th(t('MP'), 'num', t('Matches played')), th(t(what), 'num'))),
-    h('tbody', {}, list.map(l => h('tr', {},
+    h('tbody', {}, list.map(l => h('tr', { className: rowMark(l.teamId).trim() },
       h('td', { className: 'num muted' }, l.rank),
-      h('td', { className: 'team-col' }, l.id && slug ? h('a', { className: 'name', href: href.player(slug, l.id) }, l.name) : h('span', { className: 'name' }, l.name)),
-      h('td', { className: 'code-col muted' }, h('span', { className: 'team' }, crest({ short: l.team, logo: l.logo, logoDark: l.logoDark }), l.team)),
+      h('td', { className: 'team-col' }, l.id && slug ? h('a', { className: 'name', href: href.player(slug, l.id) }, l.name, playerStar(l.id)) : h('span', { className: 'name' }, l.name)),
+      h('td', { className: 'code-col muted' }, h('span', { className: 'team' }, crest({ short: l.team, logo: l.logo, logoDark: l.logoDark }), teamName(l.teamId, l.team))),
       h('td', { className: 'num' }, l.matches),
       h('td', { className: 'num pts' }, l.value)))));
 }
@@ -93,7 +93,7 @@ async function seasonKnockouts(slug, year) {
 function bracketView(rounds, label, note) {
   if (!rounds.length) return emptyNote(t('No knockout matches available.'));
   const team = (side, tie, i) => h('div', { className: 'tie-team' + (tie.winner === side.id ? ' winner' : '') },
-    crest(side), h('span', { className: 'name' }, side.name),
+    crest(side), teamName(side.id, side.name),
     tie.legs.map(leg => h('span', { className: 'leg-score' }, leg.home.id === side.id ? (leg.home.score ?? '–') : (leg.away.score ?? '–'))),
     tie.aggregate && h('span', { className: 'agg' }, tie.aggregate[i]));
   return [
@@ -191,7 +191,7 @@ export function renderCompetition(el, route, shell) {
         h('thead', {}, h('tr', {}, th('#', 'num'), th(t('Team'), 'team-col'), th(t('W'), 'num', t('Won')), th(t('L'), 'num', t('Lost')), th('PCT', 'num'), th('GB', 'num'))),
         h('tbody', {}, g.rows.map(x => h('tr', {},
           h('td', { className: 'num muted' }, x.rank),
-          h('td', { className: 'team-col' }, h('span', { className: 'team' }, crest(x), h('span', { className: 'name' }, x.team))),
+          h('td', { className: 'team-col' }, h('span', { className: 'team' }, crest(x), teamName(x.teamId, x.team))),
           h('td', { className: 'num' }, x.won), h('td', { className: 'num' }, x.lost), h('td', { className: 'num' }, x.pct), h('td', { className: 'num' }, x.gb))))),
     ]) : emptyNote(t('No table available.'))), fail);
   } else if (route.tab === 'table') loadTable();

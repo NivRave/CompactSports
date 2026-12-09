@@ -5,7 +5,7 @@ import { fetchSearch, fetchLeagues } from '../providers/espn.js';
 import { matchLeagues } from '../lib/search.js';
 import { cached, TTL } from '../lib/cache.js';
 import { href } from '../lib/router.js';
-import { h, crest, emptyNote, put, fill } from './dom.js';
+import { h, crest, emptyNote, put, fill, teamName } from './dom.js';
 
 const memo = new Map(); // results for this visit only: searches are not worth storing on the device
 const find = (q, type) => {
@@ -40,8 +40,8 @@ export function searchBox({ onTeam = null, onPlayer = null, slug = null, autofoc
     const leagues = { status: 'fulfilled', value: onTeam || onPlayer ? [] : matchLeagues(ok(catalogue), q) };
     const section = (title, list, row) => list.length > 0 && [h('h2', { className: 'group-title' }, title), h('ul', { className: 'plain-list' }, list.map(row))];
     const teamRow = x => h('li', {}, onTeam
-      ? h('button', { type: 'button', className: 'list-row pick-row', onclick: () => onTeam(x) }, crest(x), h('span', { className: 'grow' }, x.name), league(x.slug))
-      : h('a', { className: 'list-row', href: href.team(x.slug, x.id) }, crest(x), h('span', { className: 'grow' }, x.name), league(x.slug)));
+      ? h('button', { type: 'button', className: 'list-row pick-row', onclick: () => onTeam(x) }, crest(x), teamName(x.id, x.name, 'span', { className: 'grow' }), league(x.slug))
+      : h('a', { className: 'list-row', href: href.team(x.slug, x.id) }, crest(x), teamName(x.id, x.name, 'span', { className: 'grow' }), league(x.slug)));
     const found = [
       section(t('Teams'), ok(teams), teamRow),
       section(t('Players'), ok(players), x => h('li', {}, onPlayer

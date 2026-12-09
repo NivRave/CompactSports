@@ -179,12 +179,6 @@ main {
 .ev-main, .ev-in { font-weight: 500; }
 .ev-sub, .ev-out { font-size: var(--fs-xs); color: var(--color-text-muted); }
 .ev-marker { flex: none; width: 10px; height: 13px; border-radius: 2px; }
-.kind-yellow { background: var(--color-yellow-card); }
-.kind-red { background: var(--color-red-card); }
-.kind-goal, .kind-penalty, .kind-own-goal { width: 12px; height: 12px; border-radius: 50%; background: var(--color-text); }
-.kind-own-goal { background: var(--color-red-card); }
-.kind-penalty { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3px var(--color-text); }
-.kind-sub { width: 12px; height: 12px; border-radius: 0; background: none; border-left: 2px solid var(--color-live); border-right: 2px solid var(--color-text-muted); }
 
 .lineups { display: grid; }
 @media (min-width: 600px) { .lineups { grid-template-columns: 1fr 1fr; gap: 1px; background: var(--color-border); } .lineup { background: var(--color-bg); } }
@@ -242,16 +236,6 @@ main {
 @media (min-width: 600px) { .standings .wide { display: table-cell; } }
 
 /* Qualification zones (C2): a left edge on the rank cell, explained by the legend */
-.zone-r16 { --zone: var(--color-zone-r16); }
-.zone-playoff { --zone: var(--color-zone-playoff); }
-.standings td.zone { box-shadow: inset 3px 0 0 var(--zone); }
-.zone-legend {
-  display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-xl);
-  margin: 0; padding: var(--space-md) var(--space-xl);
-  list-style: none; font-size: var(--fs-xs); color: var(--color-text-muted);
-}
-.zone-legend li { display: flex; align-items: center; gap: var(--space-sm); }
-.swatch { width: 3px; height: 14px; border-radius: 1px; background: var(--zone); }
 
 /* Tier A: favourites, settings, day picker */
 .bottomnav { grid-template-columns: repeat(4, 1fr); }
@@ -401,8 +385,6 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .table-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-sm) var(--space-xl); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
 .season select { min-height: 40px; padding: 0 var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--fs-sm); }
 .live-note { font-size: var(--fs-sm); font-weight: 600; color: var(--color-live); }
-.zone-top { --zone: var(--color-zone-r16); }
-.zone-europe { --zone: var(--color-zone-playoff); }
 .zone-down { --zone: var(--color-red-card); }
 .move { display: block; font-size: var(--fs-xs); font-weight: 700; }
 .move.up { color: var(--color-live); }
@@ -494,7 +476,6 @@ a.cal-day:hover { background: var(--color-surface-alt); }
    Pitch diagrams, the shot map and the momentum chart keep their own orientation. */
 [dir="rtl"] .chev-left::before { transform: translateX(-2px) rotate(-135deg); }
 [dir="rtl"] .chev-right::before { transform: translateX(2px) rotate(45deg); }
-[dir="rtl"] .standings td.zone { box-shadow: inset -3px 0 0 var(--zone); }
 [dir="rtl"] .stat-bar { background: linear-gradient(to left, var(--color-primary) var(--share), var(--color-surface-alt) var(--share)); }
 .pitch, .momentum { direction: ltr; }
 [dir="rtl"] #back svg { transform: scaleX(-1); }

@@ -1,4 +1,6 @@
 import { t } from '../lib/i18n.js';
+import { getPrefs, isFollowedPlayer } from '../lib/prefs.js';
+import { markClass } from '../lib/mark.js';
 // All rendering goes through h(): strings become text nodes, so ESPN data can never inject markup.
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -87,3 +89,15 @@ const RESULT = { W: 'Win', D: 'Draw', L: 'Loss' };
 export const formChips = results => h('span', { className: 'form' }, results.map(r =>
   h('span', { className: 'chip res-' + (r.result || 'x'), title: [RESULT[r.result] && t(RESULT[r.result]), r.score, r.opponent && (r.home ? 'v ' : 'at ') + r.opponent, r.comp].filter(Boolean).join(' · ') },
     r.result || '–')));
+
+// P4: one treatment for followed teams on every screen. teamName() is the team's name, bold with a small star when
+// followed; rowMark() tints a row (a match or table row) that involves my team. Neither changes the row's height.
+const markStar = () => svg('svg', { viewBox: '0 0 24 24', class: 'mark-star', 'aria-hidden': 'true', focusable: 'false' }, svg('path', { d: STAR }));
+export function teamName(id, name, tag = 'span', props = {}) {
+  const mark = markClass(id, getPrefs());
+  return h(tag, { ...props, className: ['name', props.className, mark].filter(Boolean).join(' ') },
+    name, mark && markStar(), mark && h('span', { className: 'sr-only' }, ', ' + t('followed')));
+}
+export const rowMark = (...ids) => (ids.some(id => id && getPrefs().primary === id) ? ' is-mine-row' : '');
+// A followed player's star (lineups, scorers and assists).
+export const playerStar = id => id && isFollowedPlayer(getPrefs(), id) ? [markStar(), h('span', { className: 'sr-only' }, ', ' + t('followed'))] : null;

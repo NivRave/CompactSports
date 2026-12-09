@@ -363,6 +363,7 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
 | P5 Table first | `phone/p5-table-first` | done |
 | P1 Event icons, status line; N5 order check | `phone/p1-events` | done |
 | P3 Table zones | `phone/p3-zones` | done |
+| P4 Highlight my teams | `phone/p4-highlight` | done |
 
 ## Calls made
 - **P6 cause:** two problems together.
@@ -399,5 +400,21 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
 - **P3 leader:** 1st place is its own gold block. It reads "Champion" once every team has played its last game, or the leader is more than three points per remaining game ahead of 2nd; otherwise "Leader". Season length is 8 games in a UEFA league phase, else a double round robin. Past seasons therefore show "Champion".
 - **P3 everywhere:** competition tables, past seasons, the live table and the what-if table share `tableView`, and My team's slices use the same zone rows, so they all show zones. Insights' home and away tables are rankings rather than standings, so they have no zones.
 - **P3 data:** the Bundesliga table (relegation play-off at 16th) is saved as `tests/fixtures/espn/standings-ger.1.json`. Notes were checked for all eight competitions.
+- **P4:** one rule, `markClass()` in `lib/mark.js`, used through two helpers in `views/dom.js`:
+  - `teamName()`: the name in bold with a 12 px star in `--color-star`, plus a hidden ", followed" for screen readers.
+  - `rowMark()`: a 12% tint of the accent on rows involving my team. It is the team colour when team colours are on, and it is drawn over a zone tint without hiding it.
+- **P4 coverage:**
+  - Used on match rows (Matches, competition schedule, hub, ticker cards), league tables and slices, scorers and assists (marked by the player's team), brackets, NBA conference tables, the goal ticker feed, the big screen, search results, insights, the what-if fixtures and table, team-page match rows, the run-in, compare, the match header and the floating scoreboard (bold only).
+  - Followed players get the star in lineups (it replaces the old "Following" tag), scorers and assists.
+  - Not marked: head-to-head lines, where my team appears in every line, and player-page match lists, where ESPN gives opponents without ids.
+  - A test checks every listed screen uses the helpers.
+- **P4 row height:** marked and unmarked rows measured identical at 360 px on Matches (51.5 px), tables and scorers (40 px) and brackets.
+- **P4 tint bug, caught in the browser:** the zone rule's `background` shorthand reset the tint on table rows, so the tint rule now matches it in specificity and comes later.
+- **Size budget:** P4 pushed the app 0.2 KB over 120 KB gzipped. Instead of raising the budget, styles this batch made dead were removed:
+  - the CSS-drawn event dots and the old 3 px zone edges
+  - the two old zone tokens
+  - the duplicated legend rules
+  - the unused "Following" string
+  The app now sits just under the limit, so the next feature will need room.
 
 ## Not verified

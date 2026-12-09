@@ -20,7 +20,7 @@ import { fetchStandings } from '../providers/espn.js';
 import { primaryTeam } from '../lib/prefs.js';
 import { lastVisit } from '../lib/visit.js';
 import { spoilerHidden } from '../lib/spoilers.js';
-import { h, crest, staleNote, errorRow, emptyNote, put, fill } from './dom.js';
+import { h, crest, staleNote, errorRow, emptyNote, put, fill, teamName, rowMark } from './dom.js';
 
 const SHORT = { halftime: 'HT', ft: 'FT', aet: 'AET', pens: 'Pens', postponed: 'Postp.', cancelled: 'Canc.', delayed: 'Delayed' };
 const LONG = { halftime: 'Half time', ft: 'Full time', aet: 'After extra time', pens: 'After penalties', postponed: 'Postponed', cancelled: 'Cancelled', delayed: 'Delayed' };
@@ -64,7 +64,7 @@ function teamLine(m, side, other, hide, rival) {
   const reds = hide ? 0 : redCards(m, side);
   return h('span', { className: 'team' + (won ? ' winner' : '') },
     crest(side),
-    h('span', { className: 'name' }, side.name),
+    teamName(side.id, side.name),
     rival === side.id && h('span', { className: 'tag rival-tag', title: t('Within three points of your team') }, t('Rival')),
     reds > 0 && h('span', { className: 'rc' },
       h('span', { className: 'sr-only' }, reds === 1 ? t('1 red card') : t('{n} red cards', { n: reds })),
@@ -85,7 +85,7 @@ export const matchRow = (m, i, list, { markRivals = false } = {}) => {
   const hide = spoilerHidden(m, getPrefs());
   const rival = markRivals && [m.home.id, m.away.id].find(id => rivals.has(id));
   return h('a', {
-    className: 'match' + (m.state === 'in' ? ' is-live' : '') + (ALERT.has(m.phase) ? ' is-alert' : ''),
+    className: 'match' + (m.state === 'in' ? ' is-live' : '') + (ALERT.has(m.phase) ? ' is-alert' : '') + rowMark(m.home.id, m.away.id),
     href: href.match(m.slug, m.id),
   },
   h('span', { className: 'status', title: statusLong(m) }, statusLines(m).map(line => h('span', {}, line))),

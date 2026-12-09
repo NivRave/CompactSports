@@ -5,7 +5,7 @@ import { cached, TTL } from '../lib/cache.js';
 import { seasonSummary, compareStats, comparePlayers } from '../lib/team.js';
 import { findCompetition } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
-import { h, crest, emptyNote, put, fill } from './dom.js';
+import { h, crest, emptyNote, put, fill, teamName } from './dom.js';
 
 const rowsTable = rows => h('table', { className: 'standings compare' }, h('tbody', {}, rows.map(r => h('tr', {},
   h('td', { className: 'num' + (r.lead === 'a' ? ' lead' : '') }, r.a),
@@ -13,7 +13,7 @@ const rowsTable = rows => h('table', { className: 'standings compare' }, h('tbod
   h('td', { className: 'num' + (r.lead === 'b' ? ' lead' : '') }, r.b)))));
 
 const heads = (a, b, link) => h('div', { className: 'compare-head' },
-  ...[a, b].map(x => h('a', { className: 'compare-side', href: link(x) }, x.logo !== undefined && crest(x), h('strong', {}, x.name))));
+  ...[a, b].map(x => h('a', { className: 'compare-side', href: link(x) }, x.logo !== undefined && crest(x), x.logo !== undefined ? teamName(x.id, x.name, 'strong') : h('strong', {}, x.name))));
 
 export function renderVs(el, route, shell) {
   shell.header({ title: t('Compare'), back: shell.from?.() || href.team(route.slug, route.a, 'stats') });
