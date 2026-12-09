@@ -1,14 +1,49 @@
 # CompactSports
 
-A compact football score tracker with no ads, no tracking and no betting content. It follows eight competitions (Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League, Conference League): matches by day with live scores, match pages (events, lineups, stats), tables, top scorers and assists. It installs to the home screen on phone and desktop.
+A compact football score app with no ads, no tracking, no betting content and no account. It runs in the browser and installs to the home screen on phones and desktops. Live site: <https://compactsports.pages.dev>.
 
-There is no backend. Your browser fetches data directly from ESPN's public site API. That API is unofficial and undocumented, so it can change or stop working without notice. This project is for personal and open-source use, not a commercial product.
+There is no backend. Your browser fetches data directly from ESPN's public API. That API is unofficial and undocumented, so it can change or stop working without notice. This is a personal, open-source project, not a commercial product.
 
-Open source under the [MIT](LICENSE) licence. See [PRIVACY.md](PRIVACY.md) for what the app does with data (nothing leaves your device except requests to ESPN and, if you set one up, your own push relay) and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
+Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what the app does with data (nothing leaves your device except requests to ESPN and, if you set one up, your own push relay). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
 
-## Features
+## What it does
 
-Matches by day with live scores and in-app goal alerts; match pages with events, preview, lineups on a pitch, shot map, momentum, stats and commentary; tables with zones, past seasons and a live table; UEFA brackets; team and player pages; favourites; 220 competitions to choose from; push alerts through your own relay (`relay/`); share cards, calendar files, a floating desktop scoreboard; English and Hebrew (right to left); basketball (NBA) as an option.
+- **Competitions:** Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League and Conference League. You can add more from ESPN's catalogue of about 220 (Settings → Competitions → Add competitions), and switch on basketball (NBA) under Settings → Other sports.
+- **Matches:** matches by day with live scores, a day picker with match-day dots, and a "My matches" group for followed teams.
+- **Match pages:** events, a preview before kick-off, lineups on a pitch with player stats, a shot map, a momentum chart (CompactSports' own experimental measure), team stats and commentary.
+- **Competition pages:** tables with ESPN's qualification and relegation zones, past seasons, a live table while matches are in play, top scorers and assists, and brackets for UEFA knockout rounds.
+- **Team and player pages:** form, fixtures and results across competitions, squad, a calendar download, and player season stats.
+- **Alerts while the app is open:** goals, red cards, kick-off, half time and full time, with optional sound and vibration.
+- **Sharing:** a share card for a match, calendar (`.ics`) files, and a floating scoreboard window on desktop Chrome and Edge.
+- **Languages:** English and Hebrew, with right-to-left layout.
+- **Settings:**
+  - time format, theme, language and start screen
+  - live refresh interval and data saver
+  - in-app alert scope, sound and vibration
+  - push alerts, followed teams and competitions (show, hide, reorder, add)
+  - export and import of settings to move them to another device
+
+**Not working until you deploy something:** push alerts (alerts with the app closed) need the relay in `relay/` running on a machine you own with a public HTTPS address. No relay is deployed, so push alerts do nothing on the live site. See [relay/README.md](relay/README.md).
+
+**Never checked on a real device:**
+- push notifications appearing on a phone, and the app badge
+- the system share sheet
+- importing the calendar files
+- the floating scoreboard window
+- wake lock and install prompts
+- Safari and Firefox rendering
+
+The run log ([docs/roadmap-run-log.md](docs/roadmap-run-log.md)) has the details.
+
+## Hosts the app talks to
+
+Enforced by the Content-Security-Policy in `app/_headers`:
+
+- `site.api.espn.com`: scores, tables, teams, match details and the competition catalogue.
+- `site.web.api.espn.com`: player season stats.
+- `sports.core.api.espn.com`: player profiles.
+- `a.espncdn.com`: team crests.
+- Your own relay, only if you add it to `connect-src` and turn on push alerts.
 
 ## Run locally
 
@@ -18,7 +53,7 @@ Browsers don't load JavaScript modules from `file://` pages, so serve the folder
 python -m http.server 8000 -d app
 ```
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:8000>. There is no build step and there are no dependencies.
 
 ## Test
 
@@ -26,20 +61,21 @@ Then open <http://localhost:8000>.
 npm test
 ```
 
-The tests use Node's built-in test runner. They check the ESPN provider against saved responses in `tests/fixtures/espn/` and need no network access.
+The tests use Node's built-in test runner (Node 20 or newer). They check the ESPN parsing against real responses saved in `tests/fixtures/espn/` and need no network access.
+
+`npm test` also enforces a size and accessibility budget. It fails if:
+- the app grows past the size limits in `tests/budget.test.js`, or any file grows past 40 KB
+- a text colour drops below 4.5:1 contrast in either theme
+- the shell loses basic accessibility markers
 
 ## Check ESPN still answers the way the app expects
 
 ```sh
-npm run check-espn            # exits 1 if an endpoint changed shape or broke
+npm run check-espn              # exits 1 if an endpoint changed shape or broke
 npm run check-espn -- --update  # also refreshes the saved fixtures
 ```
 
 Run it from a home connection: ESPN refuses datacenter and headless-browser traffic, so it won't work in CI.
-
-## Budget
-
-`npm test` fails if the app shell grows past 240 KB (80 KB gzipped) or any file past 40 KB, if a text colour drops below 4.5:1 contrast in either theme, or if the shell loses basic accessibility markers.
 
 ## Deploy
 
@@ -50,16 +86,33 @@ The site is hosted on Cloudflare Pages through its Git integration:
 - **Build command:** none
 - **Output directory:** `app`
 
-Every push to `master` deploys. Other branches get preview URLs. `app/_headers` sets the Content-Security-Policy.
+Every push to `master` deploys, and other branches get preview URLs.
+
+## Push relay
+
+`relay/` is a small Node server (no dependencies) that polls ESPN and sends Web Push to subscribed browsers. You run it yourself: [relay/README.md](relay/README.md) covers keys, running it, a Cloudflare Tunnel and the CSP change.
 
 ## Add a competition
 
-Add one line to `app/config.js` with the competition's ESPN slug and display name.
+Either:
+- add one line to `app/config.js` with the competition's ESPN slug and display name, or
+- add it in the app from Settings.
 
 ## Layout
 
-- `app/providers/espn.js`: the only file that knows ESPN's URLs and JSON
-- `app/lib/`: caching, polling, days, routing
-- `app/views/`: screens
-- `design-system/compactsports/MASTER.md`: design rules (the token values are in `app/styles/tokens.css`)
-- `docs/superpowers/`: the spec and the implementation plan
+- `app/`: the whole site, served as is
+  - `index.html`, `app.js`: the shell and router wiring
+  - `sw.js`: the offline cache and push handler
+  - `heal.js`: recovers from a half-deployed update
+  - `providers/espn.js`: the only file that knows ESPN's URLs and JSON
+  - `lib/`: caching, polling, days, routing, settings, alerts, translation
+  - `views/`: one module per screen, plus shared pieces
+  - `i18n/he.js`: Hebrew text
+  - `styles/`: `tokens.css` (colour and size tokens) and `app.css`
+- `relay/`: the optional push relay
+- `scripts/espn-check.mjs`: the ESPN change detector
+- `tests/`: tests and saved ESPN responses (`tests/fixtures/espn/`)
+- `design-system/compactsports/MASTER.md`: the design rules
+- `docs/superpowers/`: specs and plans for each step
+- `docs/roadmap-run-log.md`: decisions, blockers and verification notes
+- `research/`: the roadmaps
