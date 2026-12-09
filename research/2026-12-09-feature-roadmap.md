@@ -12,10 +12,10 @@ Updated by the unattended roadmap run; details in `docs/roadmap-run-log.md`.
 | A1 Favourites | done | B5 Commentary | done | C5 Install guidance | todo |
 | A2 Settings | done | B6 Team pages | done | C6 Languages | todo |
 | A3 Day navigation | done | B7 Player pages | todo | C7 Export/import | todo |
-| A4 Choose competitions | todo | B8 Better tables | todo | D0 Spike | todo |
+| A4 Choose competitions | todo | B8 Better tables | partly done: no form column (ESPN standings carry no form) | D0 Spike | todo |
 | B1 Match preview | done | B9 Brackets | todo | D1 Alert controls | todo |
-| B2 Pitch lineups | todo | C1 Live alerts | todo | D2 Badge | todo |
-| B3 Shot map | todo | C2 Floating scoreboard | todo | E1 Second provider | todo |
+| B2 Pitch lineups | done | C1 Live alerts | todo | D2 Badge | todo |
+| B3 Shot map | done | C2 Floating scoreboard | todo | E1 Second provider | todo |
 | B4 Momentum | todo | C3 Share card | todo | E2 Change detector | todo |
 | | | C4 Calendar | todo | E3 Open source | todo |
 | | | | | E4 Budget | todo |

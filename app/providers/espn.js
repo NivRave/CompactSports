@@ -15,7 +15,7 @@ const SITE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
 const V2 = 'https://site.api.espn.com/apis/v2/sports/soccer/';
 
 export const scoreboardUrl = (slug, day) => `${SITE}${slug}/scoreboard?dates=${day}`;
-export const standingsUrl = slug => `${V2}${slug}/standings`;
+export const standingsUrl = (slug, season) => `${V2}${slug}/standings` + (season ? `?season=${season}` : '');
 export const summaryUrl = (slug, id) => `${SITE}${slug}/summary?event=${encodeURIComponent(id)}`;
 export const statisticsUrl = slug => `${SITE}${slug}/statistics`;
 
@@ -23,6 +23,14 @@ async function getJson(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error('ESPN ' + res.status);
   return res.json();
+}
+
+export function shotOutcome(text = '') {
+  if (/^goal|^penalty - scored/i.test(text)) return 'goal';
+  if (/^shot on target|^penalty - saved/i.test(text)) return 'on';
+  if (/^shot off target|^penalty - missed/i.test(text)) return 'off';
+  if (/^shot blocked/i.test(text)) return 'blocked';
+  return null;
 }
 
 /** @returns {MatchEvent['kind']|null} */
@@ -114,6 +122,23 @@ export function parseScoreboard(json, slug) {
   });
 }
 
+// ESPN's zone notes vary by league ("Champions League", "Relegation playoff", "Qualifies for round of 16"),
+// so they are grouped into three kinds the design system colours; the description is kept for the legend.
+export function zoneKind(desc = '') {
+  const d = desc.toLowerCase();
+  if (!d || d.includes('eliminat')) return null;
+  if (d.includes('relegat')) return 'down';
+  if (d.includes('round of 16') || (d.includes('champions league') && !d.includes('qualif'))) return 'top';
+  return 'europe';
+}
+
+export function parseSeasons(json) {
+  return (json?.seasons ?? []).filter(s => Number.isInteger(s.year)).map(s => ({
+    year: s.year,
+    label: /^(\d{4}-\d{2})/.exec(s.displayName ?? '')?.[1] ?? `${s.year}-${String((s.year + 1) % 100).padStart(2, '0')}`,
+  }));
+}
+
 /** @returns {TableRow[]} */
 export function parseStandings(json) {
   return (json?.children?.[0]?.standings?.entries ?? []).map(r => {
@@ -125,6 +150,7 @@ export function parseStandings(json) {
       logo: t.logos?.[0]?.href ?? null,
       played: num('gamesPlayed'), won: num('wins'), drawn: num('ties'), lost: num('losses'),
       gf: num('pointsFor'), ga: num('pointsAgainst'), gd: stat('pointDifferential') ?? '0', points: num('points'),
+      note: zoneKind(r.note?.description) ? { kind: zoneKind(r.note.description), label: r.note.description } : null,
     };
   });
 }
@@ -165,8 +191,10 @@ export function parseSummary(json, slug) {
   });
 
   const player = p => ({
-    name: p.athlete?.displayName ?? '', jersey: String(p.jersey ?? ''),
+    id: String(p.athlete?.id ?? ''), name: p.athlete?.displayName ?? '', jersey: String(p.jersey ?? ''),
     position: p.position?.abbreviation ?? '', subbedIn: !!p.subbedIn, subbedOut: !!p.subbedOut,
+    place: Number(p.formationPlace) || 0,
+    stats: Object.fromEntries((p.stats ?? []).map(s => [s.name, s.displayValue ?? String(s.value ?? '')])),
   });
   const lineups = ['home', 'away'].flatMap(side => {
     const r = json?.rosters?.find(x => x.homeAway === side);
@@ -198,8 +226,18 @@ export function parseSummary(json, slug) {
   const commentary = (json?.commentary ?? []).filter(x => x.text)
     .map(x => ({ minute: x.time?.displayValue ?? '', text: x.text })).reverse();
 
+  // Shots from the play-by-play. Coordinates are 0-100 with every team attacking toward x = 100;
+  // plays name the team but carry no id, so they are matched to home or away by name.
+  const sideOf = { [match.home.name]: 'home', [match.away.name]: 'away' };
+  const shots = (json?.commentary ?? []).flatMap(({ play: p }) => {
+    const outcome = shotOutcome(p?.type?.text);
+    const team = sideOf[p?.team?.displayName];
+    if (!outcome || !team || p.fieldPositionX == null || p.fieldPositionY == null) return [];
+    return [{ team, x: Number(p.fieldPositionX), y: Number(p.fieldPositionY), outcome,
+      minute: p.clock?.displayValue ?? '', player: p.participants?.[0]?.athlete?.displayName ?? '' }];
+  });
   match.compName = json?.header?.league?.name ?? '';
-  return { match, events, lineups, stats, form, venue, commentary };
+  return { match, events, lineups, stats, form, venue, commentary, shots };
 }
 
 /** @returns {{scorers: Leader[], assists: Leader[]}} */
@@ -258,4 +296,5 @@ export function parseCalendar(json) {
 const currentUrl = slug => `${SITE}${slug}/scoreboard`;
 export const fetchCalendar = async slug => parseCalendar(await getJson(currentUrl(slug)));
 export const fetchScoreboard = async (slug, day) => parseScoreboard(await getJson(scoreboardUrl(slug, day)), slug);
-export const fetchStandings = async slug => parseStandings(await getJson(standingsUrl(slug)));
+export const fetchStandings = async (slug, season) => parseStandings(await getJson(standingsUrl(slug, season)));
+export const fetchSeasons = async slug => parseSeasons(await getJson(standingsUrl(slug)));

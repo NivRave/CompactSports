@@ -9,7 +9,7 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 |---|---|---|---|
 | 1 | A1 Favourites, A2 Settings, A3 day navigation | `roadmap/1-personal` | done |
 | 2 | B1 match preview, B5 commentary, B6 team pages | `roadmap/2-depth` | done |
-| 3 | B3 shot map, B2 pitch lineups and player sheet, B8 better tables | `roadmap/3-pitch` | todo |
+| 3 | B3 shot map, B2 pitch lineups and player sheet, B8 better tables | `roadmap/3-pitch` | done (B8 partly) |
 | 4 | C1 live alerts while open, C5 install guidance and shortcuts | `roadmap/4-app-feel` | todo |
 | 5 | A4 choose competitions, B7 player pages, B9 brackets, B4 momentum | `roadmap/5-breadth` | todo |
 | 6 | C2 floating scoreboard, C3 share card, C4 calendar, C7 export/import | `roadmap/6-extras` | todo |
@@ -34,6 +34,12 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 - **B6 schedule fallback:** some teams get an empty all-competition schedule (Bundesliga team 132 in testing), so the team page falls back to that competition's own schedule.
 - **B6 team pages** show the league position only when opened from a competition that has a table; form is computed from the team's own results.
 
+- **Deploy self-heal (`app/heal.js`):** during the step 2 deploy the edge served a new `team.js` next to an old `espn.js` for a few seconds, which breaks ES-module linking and leaves a blank page. An installed app could keep such a mix in its cache. A tiny classic script now catches that specific module error once per tab, clears the app cache and reloads.
+- **B3 shot map:** ESPN's play coordinates are 0–100 with every team attacking toward x = 100, so one full pitch shows home attacking right and away (rotated) attacking left. Plays name the team but carry no id, so shots are matched to home/away by name. Outcome is shown by shape (filled, hollow, cross) as well as colour, with a counts table under the map, following ui-ux-pro-max's scatter-chart accessibility guidance.
+- **B2 pitch lineups:** players are placed by formation line using their position code (depth, then left to right), which handles 4-3-3 and 4-2-3-1 correctly; if a formation and the starters don't add up, the Lineups tab falls back to the list. Pitch is the default; the choice survives refreshes. Tapping a player on the pitch or in the list opens a sheet with their match stats.
+- **B8 zones** now come from ESPN's `note` for every league, grouped into three kinds (top, Europe, relegation) with ESPN's own wording in the legend; the hand-written UEFA zones remain the fallback. **Past seasons** via a season picker (past tables cached a day). **Live table** ("as it stands") appears while a match in that competition is live, using the Matches screen's cached scoreboard; it ranks by points, goal difference, goals, which can differ from UEFA's real tie-breakers, and it refreshes when the page is opened or refreshed, not on a timer.
+- **B8 form column: not built.** ESPN's standings carry no form for any of the eight competitions, and building it from team schedules would cost 18–36 extra requests per table. Form is shown on team pages and match previews instead.
+
 ## Blocked
 
 (none yet)
@@ -47,6 +53,9 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 | Summary venue | yes | yes | yes | yes | yes | yes | yes | yes |
 | Summary commentary (finished) | 124 | 120 | 110 | 95 | 147 | 135 | no finished match in window | no finished match in window |
 | Team squad / all-competition schedule | 33 / 26 | 35 / 25 | 31 / 18 (team 127); 132 gave 0 | 33 / 26 | 28 / 23 | 33 / 26 | 41 / 27 | 27 / 12 |
+| Play coordinates (shots) / formation places / player stats | 95 xy / 22 / 40 | 94 / 22 / 46 | 85 / 22 / 40 | 72 / 22 / 49 | 120 / 22 / 40 | 111 / 22 / 46 | not checked | not checked |
+| Standings zone notes / seasons | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 |
+| Standings form | no | no | no | no | no | no | no | no |
 | Squad `injuries` | empty for every team checked (8 teams) | | | | | | | |
 
 ## Live test

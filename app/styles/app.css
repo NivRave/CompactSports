@@ -356,3 +356,55 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .standings a.team { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
 .standings a.team:hover .name { color: var(--color-primary); }
 .tag-alert { color: var(--color-accent); border-color: currentColor; }
+
+/* Tier B step 3: shot map, pitch lineups, player sheet, better tables */
+.view-switch { padding: var(--space-md) var(--space-xl) 0; background: var(--color-surface); }
+.segmented.switch button {
+  flex: 1; min-height: 40px; border: 0; background: none; color: var(--color-text-muted); font-size: var(--fs-sm);
+}
+.segmented.switch button + button { border-left: 1px solid var(--color-border); }
+.segmented.switch button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
+.pitch-wrap { padding: var(--space-md) var(--space-xl); background: var(--color-surface); }
+.pitch { display: block; width: 100%; height: auto; stroke: none; stroke-width: 0; } /* not an icon: don't inherit the icon stroke */
+.pitch text { stroke: none; }
+.lineup-pitch { max-width: 420px; margin: 0 auto; }
+.pitch-lines { fill: none; stroke: var(--color-border); stroke-width: 0.35; }
+.pitch-lines rect:first-child { fill: var(--color-surface-alt); }
+.shot { stroke-width: 0.5; }
+.shot.home { fill: var(--color-primary); stroke: var(--color-primary); }
+.shot.away { fill: var(--color-accent); stroke: var(--color-accent); }
+.shot circle { fill-opacity: 0.8; }
+.shot.o-off circle { fill-opacity: 0; stroke-width: 0.45; }
+.shot.o-goal circle { stroke: var(--color-text); stroke-width: 0.5; fill-opacity: 1; }
+.shot path { fill: none; stroke-width: 0.6; }
+.shot-table th[scope="row"] { font-weight: 400; white-space: nowrap; }
+.shot-table .legend-mark { vertical-align: -1px; margin-right: var(--space-sm); }
+.legend-mark { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--color-text-muted); }
+.legend-mark.o-goal { background: var(--color-text); border-color: var(--color-text); width: 12px; height: 12px; }
+.legend-mark.o-on { background: var(--color-text-muted); }
+.legend-mark.o-off { background: none; }
+.legend-mark.o-blocked { border: 0; border-radius: 0; background: linear-gradient(45deg, transparent 43%, var(--color-text-muted) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--color-text-muted) 43% 57%, transparent 57%); }
+.legend-mark.o-total { visibility: hidden; }
+.pl { cursor: pointer; }
+.pl circle { stroke-width: 0.5; }
+.pl.home circle { fill: var(--color-primary); stroke: var(--color-surface); }
+.pl.away circle { fill: var(--color-accent); stroke: var(--color-surface); }
+.pl:focus-visible circle { stroke: var(--color-text); stroke-width: 1; }
+.pl-num { font-weight: 700; text-anchor: middle; fill: var(--color-surface); pointer-events: none; }
+.pl-name { text-anchor: middle; fill: var(--color-text); pointer-events: none; }
+.player.tappable { cursor: pointer; }
+.player.tappable:hover { background: var(--color-surface-alt); }
+.sheet-head { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) var(--space-sm) var(--space-md); }
+.sheet-head small { display: block; }
+.jersey.big { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); font-weight: 700; }
+.sheet-stats .list-row { min-height: 40px; }
+.table-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-sm) var(--space-xl); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+.season select { min-height: 40px; padding: 0 var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--fs-sm); }
+.live-note { font-size: var(--fs-sm); font-weight: 600; color: var(--color-live); }
+.zone-top { --zone: var(--color-zone-r16); }
+.zone-europe { --zone: var(--color-zone-playoff); }
+.zone-down { --zone: var(--color-red-card); }
+.move { display: block; font-size: var(--fs-xs); font-weight: 700; }
+.move.up { color: var(--color-live); }
+.move.down { color: var(--color-red-card); }
+.is-live-row td { background: var(--color-surface-alt); }

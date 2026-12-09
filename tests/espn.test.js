@@ -72,7 +72,8 @@ test('parseStandings: Premier League', () => {
   assert.equal(rows.length, 20);
   assert.deepEqual(rows[0], { rank: 1, teamId: '359', team: 'Arsenal', short: 'ARS',
     logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/359.png',
-    played: 14, won: 9, drawn: 4, lost: 1, gf: 21, ga: 11, gd: '+10', points: 31 });
+    played: 14, won: 9, drawn: 4, lost: 1, gf: 21, ga: 11, gd: '+10', points: 31,
+    note: { kind: 'top', label: 'Champions League' } });
   assert.equal(rows[1].team, 'Manchester City'); assert.equal(rows[1].points, 27);
 });
 
@@ -100,7 +101,8 @@ test('parseSummary: lineups', () => {
   const [home, away] = parseSummary(fx('summary-eng.1-401879212.json'), 'eng.1').lineups;
   assert.equal(home.team, 'Everton'); assert.equal(home.formation, '4-2-3-1');
   assert.equal(home.starters.length, 11); assert.equal(home.subs.length, 9);
-  assert.deepEqual(home.starters[0], { name: 'Jordan Pickford', jersey: '1', position: 'G', subbedIn: false, subbedOut: false });
+  const { name, jersey, position, subbedIn, subbedOut } = home.starters[0];
+  assert.deepEqual({ name, jersey, position, subbedIn, subbedOut }, { name: 'Jordan Pickford', jersey: '1', position: 'G', subbedIn: false, subbedOut: false });
   assert.equal(away.starters[0].name, 'Bernd Leno');
 });
 

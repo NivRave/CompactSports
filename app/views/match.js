@@ -7,8 +7,15 @@ import { href, parseRoute } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
 import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs } from '../lib/prefs.js';
 import { statusLines, statusLong } from './matches.js';
+import { shotMap, lineupPitch, openPlayerSheet } from './pitchview.js';
 
 const KIND_LABEL = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', yellow: 'Yellow card', red: 'Red card', sub: 'Substitution' };
+
+// A row of buttons that switches a view option; `pick` re-renders.
+function switcher(label, options, value, pick) {
+  return h('div', { className: 'segmented switch', role: 'group', 'aria-label': label }, options.map(([v, text]) =>
+    h('button', { type: 'button', 'aria-pressed': String(v === value), onclick: () => pick(v) }, text)));
+}
 
 export function ordinal(n) {
   const teen = n % 100 >= 11 && n % 100 <= 13;
@@ -88,24 +95,36 @@ function eventsView({ match, events }) {
   }));
 }
 
-function lineupsView({ lineups }, slug) {
+function lineupsView({ lineups }, slug, ui, redraw) {
   if (!lineups.length) return emptyNote('Lineups not announced yet.');
-  const player = p => h('li', { className: 'player' },
+  const sheet = l => p => openPlayerSheet(p, l, null);
+  const pitch = ui.lineup === 'pitch' ? lineupPitch(lineups, (p, l) => sheet(l)(p)) : null;
+  const player = (p, l) => h('li', { className: 'player tappable', tabindex: '0', role: 'button', 'aria-label': `${p.jersey} ${p.name}. Show match stats`,
+    onclick: () => sheet(l)(p), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet(l)(p); } } },
     h('span', { className: 'jersey' }, p.jersey),
     h('span', { className: 'pname' }, p.name),
     p.subbedOut && h('span', { className: 'tag' }, 'off'),
     p.subbedIn && h('span', { className: 'tag' }, 'on'),
     h('span', { className: 'pos' }, p.position));
-  return h('div', { className: 'lineups' }, lineups.map(l => h('section', { className: 'lineup' },
+  const lists = h('div', { className: 'lineups' }, lineups.map(l => h('section', { className: 'lineup' },
     h('h2', { className: 'group-title' }, l.teamId ? h('a', { href: href.team(slug, l.teamId) }, l.team) : l.team, l.formation && h('span', { className: 'formation' }, l.formation)),
-    h('ul', { className: 'players' }, l.starters.map(player)),
+    !pitch && h('ul', { className: 'players' }, l.starters.map(p => player(p, l))),
     l.subs.length > 0 && h('h3', { className: 'group-title' }, 'Substitutes'),
-    l.subs.length > 0 && h('ul', { className: 'players' }, l.subs.map(player)))));
+    l.subs.length > 0 && h('ul', { className: 'players' }, l.subs.map(p => player(p, l))))));
+  const canPitch = ui.lineup !== 'pitch' ? !!lineupPitch(lineups, () => {}) : !!pitch;
+  return h('div', {},
+    canPitch && h('div', { className: 'view-switch' }, switcher('Lineup view', [['pitch', 'Pitch'], ['list', 'List']], ui.lineup, v => { ui.lineup = v; redraw(); })),
+    pitch && h('div', { className: 'pitch-wrap' }, pitch),
+    lists);
 }
 
-function statsView({ stats }) {
-  if (!stats.length) return emptyNote('No stats yet.');
-  return h('ul', { className: 'stats' }, stats.map(s => {
+function statsView({ stats, shots, match }, slug, ui, redraw) {
+  if (!stats.length && !shots.length) return emptyNote('No stats yet.');
+  const map = shots.length > 0 && h('section', {},
+    h('h2', { className: 'group-title' }, 'Shot map'),
+    h('div', { className: 'view-switch' }, switcher('Shots by team', [['all', 'Both'], ['home', match.home.short || 'Home'], ['away', match.away.short || 'Away']], ui.shots, v => { ui.shots = v; redraw(); })),
+    h('div', { className: 'pitch-wrap' }, shotMap(match, shots, ui.shots)));
+  return h('div', {}, map, stats.length > 0 && h('h2', { className: 'group-title' }, 'Match stats'), stats.length > 0 && h('ul', { className: 'stats' }, stats.map(s => {
     const a = parseFloat(s.home) || 0, b = parseFloat(s.away) || 0;
     const share = a + b > 0 ? (a / (a + b)) * 100 : 50;
     const fmt = v => (s.key === 'possessionPct' && v !== '' ? v + '%' : v);
@@ -116,7 +135,7 @@ function statsView({ stats }) {
       h('span', { className: 'stat-label' }, s.label),
       h('span', { className: 'stat-v' }, fmt(s.away)),
       bar);
-  }));
+  })));
 }
 
 const VIEWS = { events: eventsView, lineups: lineupsView, stats: statsView, commentary: commentaryView };
@@ -133,6 +152,14 @@ export function render(el, route, shell) {
     body);
 
   let lastOk = null; // savedAt of the data on screen, if any
+  const ui = { lineup: 'pitch', shots: 'all' }; // view options survive the 30 s refresh
+  let lastData = null;
+  const draw = () => {
+    if (!lastData) return;
+    const d = lastData, m = d.match;
+    const preview = route.tab === 'events' && m.phase === 'scheduled' && !d.events.length;
+    body.replaceChildren(preview ? previewView(d, route.slug) : VIEWS[route.tab](d, route.slug, ui, draw));
+  };
   async function load({ active }) {
     let r;
     try {
@@ -151,8 +178,8 @@ export function render(el, route, shell) {
     const day = dayKey(new Date(m.date));
     shell.header({ title: `${m.home.short || m.home.name} v ${m.away.short || m.away.name}`, back: fromList ?? href.matches(day && day !== dayKey() ? day : null) });
     head.replaceChildren(header(m, route.slug), ...(r.stale ? [staleNote(r.savedAt)] : []));
-    const preview = route.tab === 'events' && m.phase === 'scheduled' && !d.events.length;
-    body.replaceChildren(preview ? previewView(d, route.slug) : VIEWS[route.tab](d, route.slug));
+    lastData = d;
+    draw();
     return m.state === 'in';
   }
 
