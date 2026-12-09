@@ -3,6 +3,9 @@ import { t } from '../lib/i18n.js';
 import { formatDate } from '../lib/day.js';
 import { tableSlice, zoneGaps } from '../lib/team.js';
 import { formChips } from './dom.js';
+import { scoreText, spoilerHidden } from '../lib/spoilers.js';
+import { headToHead } from '../lib/team.js';
+import { getPrefs } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
 import { h, crest } from './dom.js';
 import { ordinal } from './match.js';
@@ -57,7 +60,11 @@ export function sliceView(rows, teamId, { slug, name, zoneOf }) {
 }
 
 // T9: the record against the next opponent and the last meetings.
-export function h2hView(r, opponent, seasons) {
+export function h2hView(r, opponent, seasons, teamId) {
+  const p = getPrefs();
+  // Spoiler-free: hidden meetings are left out of the record, not just their scores.
+  if (r.meetings.some(m => spoilerHidden(m, p))) r = headToHead([r.meetings.filter(m => !spoilerHidden(m, p))], teamId, opponent.id);
+
   if (!r.played) return h('section', {}, h('h2', { className: 'group-title' }, t('Head-to-head v {team}', { team: opponent.name })),
     h('p', { className: 'season-line' }, t('No meetings in the last {n} seasons.', { n: seasons })));
   return h('section', {},
@@ -65,7 +72,7 @@ export function h2hView(r, opponent, seasons) {
     h('p', { className: 'season-line' }, t('{played} meetings in {n} seasons: won {won}, drew {drawn}, lost {lost} · goals {gf}–{ga}',
       { played: r.played, n: seasons, won: r.won, drawn: r.drawn, lost: r.lost, gf: r.gf, ga: r.ga })),
     h('ul', { className: 'plain-list' }, r.meetings.slice(0, 5).map(m => h('li', {}, h('a', { className: 'away-row', href: href.match(m.slug, m.id) },
-      `${m.home.short || m.home.name} ${m.home.score}–${m.away.score} ${m.away.short || m.away.name}`,
+      scoreText(m, getPrefs()),
       h('small', { className: 'muted' }, ` · ${formatDate(m.date, { day: 'numeric', month: 'short', year: 'numeric' })} · ${m.comp ?? ''}`))))));
 }
 

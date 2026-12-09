@@ -63,9 +63,9 @@ export function render(el, route, shell) {
   };
   addEventListener('keydown', keys);
   // Keep the screen on while this is showing; the browser drops the lock when hidden, so take it back.
-  let lock = null;
-  const wake = () => { if (!document.hidden) navigator.wakeLock?.request('screen').then(l => { lock = l; }, () => {}); };
+  let lock = null, left = false;
+  const wake = () => { if (!document.hidden && !left) navigator.wakeLock?.request('screen').then(l => { if (left) l.release(); else lock = l; }, () => {}); };
   wake();
   document.addEventListener('visibilitychange', wake);
-  return () => { stop(); clearInterval(rotate); removeEventListener('keydown', keys); document.removeEventListener('visibilitychange', wake); lock?.release(); };
+  return () => { left = true; stop(); clearInterval(rotate); removeEventListener('keydown', keys); document.removeEventListener('visibilitychange', wake); lock?.release(); };
 }

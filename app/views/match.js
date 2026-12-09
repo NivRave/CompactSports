@@ -300,7 +300,7 @@ export function render(el, route, shell) {
     watch([m], m.id);
     if (!actionsAdded) {
       actionsAdded = true;
-      shell.action(iconButton('share', t('Share match card'), () => shareCard(lastData.match)));
+      if (!spoilerHidden(m, getPrefs())) shell.action(iconButton('share', t('Share match card'), () => shareCard(lastData.match)));
       if (getPrefs().relay && m.state !== 'post') shell.action(bellButton(m));
       if (m.phase === 'scheduled') shell.action(iconButton('calendar', t('Add to calendar'), () => addToCalendar([{ ...m, comp: m.compName }], `${m.home.short || 'match'}-${m.away.short || ''}.ics`)));
     }

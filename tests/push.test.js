@@ -22,7 +22,7 @@ test('D1: the filter sent to the relay is built from the device settings', () =>
   assert.deepEqual(f, {
     teams: ['359'], players: [], matches: ['77'], comps: ['eng.1', 'uefa.champions'], muted: ['eng.1'],
     events: { kickoff: false, goal: true, red: true, 'half-time': false, 'full-time': true },
-    quiet: { from: '23:00', to: '07:00' }, tz: 'Asia/Jerusalem',
+    spoilers: 'off', quiet: { from: '23:00', to: '07:00' }, tz: 'Asia/Jerusalem',
   });
   assert.equal(buildFilter({ ...p, quietFrom: '', quietTo: '' }, [], 'UTC').quiet, null);
 });

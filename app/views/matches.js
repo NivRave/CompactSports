@@ -224,7 +224,7 @@ export function render(el, route, shell) {
     updateBadge(all);
     // A followed team playing live puts its score in the tab title.
     const mine = all.find(m => m.state === 'in' && (favourites.teams.includes(m.home.id) || favourites.teams.includes(m.away.id)) && !spoilerHidden(m, getPrefs()));
-    document.title = mine ? liveTitle(mine) : 'CompactSports';
+    if (!route.pane) document.title = mine ? liveTitle(mine) : 'CompactSports';
     body.replaceChildren(...groupsView(groups, favourites));
     if (!body.querySelector('.group')) offerMatchDays();
     const next = pollAgain(groups);

@@ -174,6 +174,7 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 | 8a | G5, G6, G11 | `roadmap2/8a-chance-replay-digest` | done (G11 dormant: relay not deployed) |
 | 8b | G7, G8 | `roadmap2/8b-insights-whatif` | done |
 | 8c | G9, G10 | `roadmap2/8c-compare-desktop` | done |
+| 9 | Final review fixes, Hebrew number direction | `roadmap2/9-review-fixes` | done |
 
 ## Calls made
 
@@ -246,6 +247,7 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 - **G10:**
   - The split appears at 1100 px and wider, only beside match pages. The list pane keeps the day the match was opened from, even while moving from match to match (a first version rebuilt it for today; fixed before merging), and marks the open match.
   - Shortcuts are single keys, ignored while typing or with Ctrl, Alt or Cmd: `/`, `m`, `c`, `t`, `s`, `[` `]`, `j` `k`, `?`.
+- **Deploy check after 8c:** both tries failed about 50 s after the new `app.js` appeared, the second with no navigation at all, because files were still spreading. A minute later three loads in a row rendered normally (no self-heal reload, every new file 200), so nothing was reverted.
 - **Styles:** Roadmap 2 styles live in `app/styles/more.css`, because `app.css` was at 31 of its 40 KB per-file limit.
 
 ## Blocked
@@ -266,4 +268,85 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 - **T5:** core API team statistics for one team per competition (types/1, season 2026) returned 112 stats for all eight competitions.
 - **T9/T12:** `all/teams/{id}/schedule?season=2024` for one team per competition returned 35 to 64 matches. The exception was Ferencváros, with 17, all European and cup matches: ESPN doesn't carry the Hungarian league. The response's `season.year` always names the current season, so the app passes the requested year along itself.
 - **G1:** searches for "arsenal" (teams), "saka" (players) and "premier" (leagues) returned the expected shape. An untyped search for "saka" returned only teams.
+
+## Roadmap 2 final review
+
+A fresh reviewer (a separate agent on the most capable model) read the whole range `22ca44e..0ca7086`. It found no Critical issues and four Important ones. All four, and every Minor a user would hit, were fixed in one pass, test-first where there was logic to test (`tests/r2-review-fixes.test.js`, RED then GREEN; suite 226/226). The rest were checked in the browser.
+
+- **Fixed (Important):**
+  - The desktop split view's CSS class clashed with existing headings, so team pages, Matches with the catch-up strip and recap pages lost their width limit on wide screens. The class was renamed.
+  - Spoiler-free mode leaked scores through head-to-head on My team. Hidden meetings are now left out of the record, and the share button is gone from hidden matches.
+  - Push alerts ignored spoiler-free mode. The filter now carries it, and the relay sends "Goal · Arsenal v PSV" without the score.
+  - Comparing players from a cup or UEFA player page could never find anyone, because ESPN search gives each player's domestic league. Compare is now offered only on league player pages.
+- **Fixed (promoted Minors):**
+  - An update could reload a tab repeatedly while a deploy was spreading. It now reloads by itself at most once per tab session.
+  - An old cached page without the My team tab would have stopped the app from starting.
+  - The split view's list pane overwrote the match's tab title, and its Retry did nothing.
+  - The competition schedule re-downloaded the whole month every 5 minutes during live matches. It now fetches the month once per visit and polls only today's scoreboard.
+  - My team rebuilt itself every 5 minutes, which refetched tables and moved focus. Only the countdown now updates, every minute.
+  - The big screen's wake lock could stay on after leaving.
+  - Insights and what-if said "no results" when actually offline; they now say they can't reach ESPN.
+  - The what-if score boxes were 40 px; they are now 44 px.
+  - Relay: digests went out one at a time, a dead subscription answering a digest was kept, and the memory of sent alerts grew forever. Digests now go out in parallel, dead subscriptions are dropped, and the memory is pruned to today's matches.
+- **Also fixed:** in Hebrew, signed numbers in tables read "12+"; they now read "+12". Long tab names no longer wrap.
+- **Deferred minor:** restarting the relay between 9:00 and noon sends that morning's digest again, and inside an hour alert's window sends that alert again. The relay keeps this memory in RAM only.
+
+# Roadmap 2 summary
+
+## What shipped
+
+All of X1, X2, T1 to T16 and G1 to G12 are built and live on https://compactsports.pages.dev (last merge of this run on `master`). Nothing from "Not recommended" was built, and Part 3 was left to the owner.
+
+- **Fixes:** no stale coach (X1); a new version reloads or offers a refresh (X2).
+- **My team:**
+  - a fourth tab for your primary team, with next match and countdown, head-to-head, last result, table slices with zone gaps, run-in, season summary, top scorers and followed players (T1, T2, T7, T4, T9, T8, T13)
+  - the team's colour as the accent where it's readable, and its crest on the tab (T3)
+  - team season stats (T5, without league ranks), squad leaders and sorting (T6), season archive (T12)
+  - "While you were away" (T11), rival marks (T10)
+  - kick-off time change notices (T14 in the app) and a post-match recap card (T15)
+  - a first-run picker with search (T16)
+- **More:**
+  - search (G1)
+  - spoiler-free mode (G2)
+  - goal ticker (G3) and big screen (G4)
+  - chance quality (G5, labelled experimental, never xG) and a match replay slider (G6)
+  - league insights (G7) and a what-if table (G8)
+  - compare (G9)
+  - desktop split view and keyboard shortcuts (G10)
+  - every competition's schedule by month (G12)
+- **Relay (built and tested, not deployed):** goals of followed players, lineups announced, one hour to kick-off, kick-off moved, the morning digest (G11), and spoiler-free titles.
+- **Tests and size:** 226 tests, all passing. The size budget was raised to 360 KB, or 120 KB gzipped (see Calls made).
+- **Deploys:** every step merged only with a passing suite and was checked on the live site; nothing needed reverting.
+
+## Calls made
+
+They are listed under "Calls made" above. The ones most worth a second look:
+- Matches is now the default competition tab.
+- The team-colour contrast check runs per theme, because no colour can pass both themes.
+- The My team tab sits third of four.
+- Spoiler-free mode doesn't hide tables, form or season summaries.
+- Players are matched to goals by name.
+- The size budget was raised.
+
+## Blocked or partly done
+
+- **T5 league ranks:** ESPN's team statistics carry none, and working them out would take one request per team in the league.
+- **Push alerts in general (T14's relay events, G11 and the rest):** dormant until you run the relay.
+
+## Not verified
+
+- **Live ESPN in a real browser:** all browser checks used saved ESPN responses, because ESPN refuses headless browsers. New endpoints were checked with `curl` for all eight competitions.
+- **Push, and every new push event:** no relay was running.
+- **The X2 update bar on a real deploy** (it needs a returning browser), and whether Cloudflare's `ETag` behaves as assumed.
+- **Team colours against real crests on a phone**, the share recap image, the big screen in real full screen and on a TV, and wake lock.
+- **Full time in real data** for the recap card. It was tested with saved finished matches.
+- **The new Hebrew wording**, which no native speaker has reviewed, and Safari and Firefox.
+
+## What only you can do
+
+1. Try My team, search, spoiler-free mode, the ticker and the big screen on your phone and desktop, in English and Hebrew; correct the wording in `app/i18n/he.js` where needed.
+2. To get any push alerts, including the new lineups, one-hour, kick-off-moved and morning-digest alerts, run the relay (`relay/README.md`). The steps in the roadmap 1 checklist above are unchanged.
+3. Decide whether the raised size budget (360 KB, or 120 KB gzipped) is acceptable, or ask for screens to be loaded only when opened.
+4. Everything left over from Part 3 of the roadmap (the D0 spike, a second data source, a public repository) still needs you.
+5. The local `roadmap2/*` branches can be deleted when you like.
 

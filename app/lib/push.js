@@ -15,6 +15,7 @@ export function buildFilter(p, comps, tz) {
     comps: comps.map(c => c.slug).filter(s => !p.hidden.includes(s)),
     muted: [...p.muted],
     events: { ...p.pushEvents },
+    spoilers: p.spoilers,
     quiet: HHMM.test(p.quietFrom) && HHMM.test(p.quietTo) ? { from: p.quietFrom, to: p.quietTo } : null,
     tz,
   };
@@ -44,11 +45,14 @@ export function shouldNotify({ kind, side, match: m }, f, now) {
 
 const PRE = new Set(['lineups', 'hour', 'moved']);
 // tz: the subscriber's time zone, for the kick-off time in pre-match alerts.
-export function pushPayload({ kind, match: m }, liveCount, tz = 'UTC') {
+// Spoiler-free on the relay: the same rule as the app, without per-match reveals.
+export const hidesScore = (f, m) => f.spoilers === 'all' || (f.spoilers === 'followed' && !!(f.teams?.includes(m.home.id) || f.teams?.includes(m.away.id)));
+
+export function pushPayload({ kind, match: m }, liveCount, tz = 'UTC', hide = false) {
   const when = () => { try { return new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(m.date)); } catch { return m.date; } };
   return {
-    title: PRE.has(kind) ? `${LABEL[kind]} · ${m.home.name} v ${m.away.name}` : `${LABEL[kind]} · ${m.home.name} ${m.home.score ?? 0}–${m.away.score ?? 0} ${m.away.name}`,
-    body: [(kind === 'goal' || kind === 'red') && m.clock, PRE.has(kind) && when(), m.comp || m.compName].filter(Boolean).join(' · '),
+    title: PRE.has(kind) || hide ? `${LABEL[kind]} · ${m.home.name} v ${m.away.name}` : `${LABEL[kind]} · ${m.home.name} ${m.home.score ?? 0}–${m.away.score ?? 0} ${m.away.name}`,
+    body: [(kind === 'goal' || kind === 'red') && !hide && m.clock, PRE.has(kind) && when(), m.comp || m.compName].filter(Boolean).join(' · '),
     url: `#/match/${m.slug}/${m.id}`,
     tag: `match-${m.id}`,
     liveCount,

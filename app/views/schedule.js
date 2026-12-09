@@ -20,10 +20,11 @@ export function renderSchedule(body, route) {
   const today = dayKey();
   let first = true;
 
+  let got = null; // the month, fetched once per visit; polls only patch today's scores into it
   async function load({ active }) {
     const cur = await current(route.slug);
     const month = route.month ?? (cur.day && cur.day > today ? cur.day : today).slice(0, 6);
-    const r = await cached(`month:${route.slug}:${month}`, monthTtl(month), () => fetchMonth(route.slug, month));
+    const r = got ??= await cached(`month:${route.slug}:${month}`, monthTtl(month), () => fetchMonth(route.slug, month));
     let rows = r.data;
     const soon = rows.some(m => dayKey(new Date(m.date)) === today && keepPolling(m));
     if (soon && route.slug !== 'nba') {
@@ -32,6 +33,7 @@ export function renderSchedule(body, route) {
       rows = rows.map(m => byId.get(m.id) ?? m);
     }
     if (!active()) return false;
+    got = { ...r, data: rows };
     draw(month, rows, cur, r);
     return rows.some(m => keepPolling(m));
   }

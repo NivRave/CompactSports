@@ -6,7 +6,7 @@ import http from 'node:http';
 import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { detectChanges } from '../app/lib/alerts.js';
-import { shouldNotify, pushPayload, liveFollowed, PUSH_EVENTS, preMatchChanges, digestFor } from '../app/lib/push.js';
+import { shouldNotify, pushPayload, liveFollowed, PUSH_EVENTS, preMatchChanges, digestFor, hidesScore } from '../app/lib/push.js';
 import { dayKey } from '../app/lib/day.js';
 import { fetchScoreboard as espnScoreboard, fetchSummary as espnSummary } from '../app/providers/espn.js';
 import { sendPush } from './webpush.mjs';
@@ -20,6 +20,7 @@ function cleanFilter(f = {}) {
   return {
     teams: strings(f.teams), players: strings(f.players).slice(0, 50), matches: strings(f.matches), comps: strings(f.comps).filter(s => SLUG.test(s)).slice(0, 40), muted: strings(f.muted),
     events: Object.fromEntries(PUSH_EVENTS.map(k => [k, f.events?.[k] === true])),
+    spoilers: ['off', 'followed', 'all'].includes(f.spoilers) ? f.spoilers : 'off',
     quiet: HHMM.test(f.quiet?.from) && HHMM.test(f.quiet?.to) ? { from: f.quiet.from, to: f.quiet.to } : null,
     tz: typeof f.tz === 'string' && f.tz.length < 64 ? f.tz : 'UTC',
   };
@@ -120,7 +121,7 @@ export function createRelay({ store, vapid, subject, origin, fetchScoreboard = e
     const withTimeout = p => Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), sendTimeoutMs))]);
     for (const change of changes) {
       const targets = store.subs.filter(s => !gone.has(s.subscription.endpoint) && shouldNotify(change, s.filter, now()));
-      const results = await Promise.allSettled(targets.map(s => withTimeout(send(s.subscription, pushPayload(change, liveFollowed(matches, s.filter.teams), s.filter.tz)))));
+      const results = await Promise.allSettled(targets.map(s => withTimeout(send(s.subscription, pushPayload(change, liveFollowed(matches, s.filter.teams), s.filter.tz, hidesScore(s.filter, change.match))))));
       results.forEach((r, i) => {
         const endpoint = targets[i].subscription.endpoint;
         if (r.status === 'fulfilled' && (r.value === 404 || r.value === 410)) gone.add(endpoint);
@@ -128,10 +129,15 @@ export function createRelay({ store, vapid, subject, origin, fetchScoreboard = e
       });
     }
     // G11: each subscriber's morning digest, once a day.
-    for (const s of store.subs) {
-      const payload = digestFor(s.subscription.endpoint, s.filter, matches, now(), digestSent);
-      if (payload) await withTimeout(send(s.subscription, payload)).catch(e => console.warn(`digest push failed: ${e.message}`));
-    }
+    const digests = store.subs.filter(s => !gone.has(s.subscription.endpoint))
+      .map(s => [s, digestFor(s.subscription.endpoint, s.filter, matches, now(), digestSent)]).filter(([, p]) => p);
+    (await Promise.allSettled(digests.map(([s, p]) => withTimeout(send(s.subscription, p))))).forEach((r, i) => {
+      if (r.status === 'fulfilled' && (r.value === 404 || r.value === 410)) gone.add(digests[i][0].subscription.endpoint);
+      else if (r.status === 'rejected') console.warn(`digest push failed: ${r.reason.message}`);
+    });
+    // Remember only what still matters: today's matches and current subscribers.
+    for (const set of [hourSent, lineupsSent]) for (const id of set) if (!byId.has(id)) set.delete(id);
+    for (const k of digestSent.keys()) if (!store.subs.some(s => s.subscription.endpoint === k)) digestSent.delete(k);
     if (gone.size) { store.subs = store.subs.filter(s => !gone.has(s.subscription.endpoint)); store.save(); }
   }
 

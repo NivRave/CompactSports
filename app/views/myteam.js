@@ -40,7 +40,7 @@ export function render(el, route, shell) {
     if (info.color !== team.color || info.logo !== team.logo || league !== team.league) updatePrefs(p => refreshTeam(p, { ...info, altColor: team.altColor, league }));
     const { next, last } = nextAndLast(all);
     const today = dayKey();
-    const note = (m, extra) => h('p', { className: 'season-line' }, [m.comp, dayLabel(dayKey(new Date(m.date)), today), extra].filter(Boolean).join(' · '));
+    const note = (m, extra) => h('p', { className: 'season-line' }, [m.comp, dayLabel(dayKey(new Date(m.date)), today)].filter(Boolean).join(' · '), extra && [' · ', extra]);
     const form = teamForm(results?.matches ?? [], info.id);
     const stale = [res, fix].find(r => r.status === 'fulfilled' && r.value.stale);
     const tables = h('div', {}), scorer = h('div', {}), h2h = h('div', {}), run = h('div', {}), stars = h('div', {});
@@ -50,7 +50,7 @@ export function render(el, route, shell) {
         h('p', { className: 'team-meta' }, h('span', { className: 'muted' }, info.standing), form.length > 0 && formChips(form))),
       stale && staleNote(stale.value.savedAt),
       next && h('section', {}, h('h2', { className: 'group-title' }, next.state === 'in' ? t('Live now') : t('Next match')), matchRow(next),
-        note(next, next.state === 'pre' && countdown(next.date) && t('in {time}', { time: countdown(next.date) }))),
+        note(next, next.state === 'pre' && countdown(next.date) && h('span', { className: 'countdown', 'data-date': next.date }, t('in {time}', { time: countdown(next.date) })))),
       last && h('section', {}, h('h2', { className: 'group-title' }, t('Last result')), matchRow(last), note(last)),
       h2h,
       tables,
@@ -76,7 +76,7 @@ export function render(el, route, shell) {
     const season = results?.season ?? fixtures?.season;
     if (opp?.id && season) {
       Promise.allSettled([1, 2].map(n => cached(`tsea:${info.id}:${season - n}`, TTL.day, () => fetchTeamSchedule(info.id, false, league, season - n))))
-        .then(rs => { if (live) h2h.replaceChildren(h2hView(headToHead([all, ...rs.filter(r => r.status === 'fulfilled').map(r => r.value.data.matches)], info.id, opp.id), opp, 3)); });
+        .then(rs => { if (live) h2h.replaceChildren(h2hView(headToHead([all, ...rs.filter(r => r.status === 'fulfilled').map(r => r.value.data.matches)], info.id, opp.id), opp, 3, info.id)); });
     }
 
     // T8: the next five fixtures with each opponent's position (from the tables above) and form (from its results).
@@ -114,7 +114,9 @@ export function render(el, route, shell) {
   });
 
   // The countdown stays current while the page is open.
-  const tick = setInterval(() => { if (!document.hidden) shell.rerender(); }, 300_000);
+  const tick = setInterval(() => {
+    for (const c of body.querySelectorAll('.countdown')) c.textContent = countdown(c.dataset.date) ? t('in {time}', { time: countdown(c.dataset.date) }) : '';
+  }, 60_000);
   return () => { live = false; clearInterval(tick); };
 }
 

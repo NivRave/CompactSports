@@ -9,7 +9,9 @@ import { h, crest, emptyNote, formChips } from './dom.js';
 import { current } from './schedule.js';
 import { tableView } from './competitions.js';
 
-const month = (slug, m) => cached(`month:${slug}:${m}`, monthTtl(m), () => fetchMonth(slug, m)).then(r => r.data, () => []);
+const month = (slug, m) => cached(`month:${slug}:${m}`, monthTtl(m), () => fetchMonth(slug, m)).then(r => r.data, () => null);
+// Some months may fail (shown as missing); all of them failing means offline.
+const allMonths = lists => { if (lists.every(l => l === null)) throw new Error('offline'); return lists.map(l => l ?? []); };
 const fail = body => body.replaceChildren(emptyNote(t("Can't reach ESPN right now.")));
 const th = (text, cls = '', title) => h('th', { scope: 'col', className: cls, title }, text);
 const teamCell = (r, slug) => h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), h('span', { className: 'name' }, r.team)));
@@ -20,7 +22,7 @@ async function seasonResults(slug) {
   const [days, cur] = await Promise.all([cached('cal:' + slug, TTL.day, () => fetchCalendar(slug)).then(r => r.data, () => []), current(slug)]);
   const first = days.find(d => d <= today) ?? (cur.rounds[0] ? dayKey(new Date(cur.rounds[0].start)) : null);
   const months = seasonMonths(first, today).slice(-10);
-  return (await Promise.all(months.map(m => month(slug, m)))).flat();
+  return allMonths(await Promise.all(months.map(m => month(slug, m)))).flat();
 }
 
 const VIEWS = [['form', 'Form'], ['home', 'Home'], ['away', 'Away'], ['cards', 'Discipline'], ['cs', 'Clean sheets']];
@@ -70,7 +72,8 @@ export function renderWhatIf(body, route, comp) {
   let live = true;
   const now = new Date(), m0 = dayKey(now).slice(0, 6);
   Promise.all([cached('tbl:' + route.slug, TTL.table, () => fetchStandings(route.slug)).then(r => r.data), month(route.slug, m0), month(route.slug, addMonths(m0, 1))])
-    .then(([rows, a, b]) => {
+    .then(([rows, ...ms]) => {
+      const [a, b] = allMonths(ms);
       if (!live) return;
       body.removeAttribute('aria-busy');
       const fixtures = upcoming([...a, ...b], now);

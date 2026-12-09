@@ -63,7 +63,7 @@ const shell = {
 // G10: on wide screens a match page keeps the day's match list in a pane beside it; moving between matches
 // replaces only the match. The list pane uses a quiet shell: no title or buttons of its own.
 let split = null; // { day, main, stop }
-const listShell = { header() {}, action() {}, rerender() {}, from: () => null };
+const listShell = { header() {}, action() {}, rerender: () => { split?.stop(); split = null; render(); }, from: () => null };
 function placeView(route) {
   const pane = splitPane(route, innerWidth, from);
   // Moving from match to match keeps the list's day.
@@ -72,8 +72,8 @@ function placeView(route) {
   if (!pane) { view.replaceChildren(); return view; }
   if (!split) {
     const aside = h('aside', { className: 'pane-list', 'aria-label': t('Matches') }), main = h('div', { className: 'pane-main' });
-    view.replaceChildren(h('div', { className: 'split' }, aside, main));
-    split = { day: pane.day, main, aside, stop: matches.render(aside, { name: 'matches', day: pane.day }, listShell) ?? (() => {}) };
+    view.replaceChildren(h('div', { className: 'split-view' }, aside, main));
+    split = { day: pane.day, main, aside, stop: matches.render(aside, { name: 'matches', day: pane.day, pane: true }, listShell) ?? (() => {}) };
     new MutationObserver(markOpen).observe(aside, { childList: true, subtree: true });
   }
   split.main.replaceChildren();
@@ -140,9 +140,9 @@ function teamLook(p = getPrefs()) {
   if (!icon) return;
   if (team?.logo && imagesOn()) {
     if (icon.tagName !== 'IMG' || icon.src !== team.logo) icon.replaceWith(h('img', { src: team.logo, alt: '', width: 24, height: 24, className: 'nav-crest' }));
-  } else if (icon.tagName === 'IMG') icon.replaceWith(SHIELD.cloneNode(true));
+  } else if (icon.tagName === 'IMG' && SHIELD) icon.replaceWith(SHIELD.cloneNode(true));
 }
-const SHIELD = document.querySelector('[data-nav="my"] svg').cloneNode(true);
+const SHIELD = document.querySelector('[data-nav="my"] svg')?.cloneNode(true);
 darkQuery.addEventListener('change', () => teamLook());
 addEventListener('prefs', applyPrefs);
 // Crossing the split width re-renders, so the list pane appears or goes away.
@@ -201,7 +201,12 @@ if ('serviceWorker' in navigator && isSecureContext) {
   for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { interacted = true; }, { once: true });
   navigator.serviceWorker.addEventListener('message', e => {
     if (e.data?.type !== 'updated') return;
-    if (updateAction({ startedAt, interacted }) === 'reload') return location.reload();
+    let before = false;
+    try { before = !!sessionStorage.getItem('cs-updated'); } catch { /* storage off */ }
+    if (updateAction({ startedAt, interacted, reloadedBefore: before }) === 'reload') {
+      try { sessionStorage.setItem('cs-updated', '1'); } catch { /* storage off */ }
+      return location.reload();
+    }
     if (!document.querySelector('.toast-update')) {
       document.getElementById('toasts').append(h('button', { type: 'button', className: 'toast toast-update', onclick: () => location.reload() }, t('Updated · Tap to refresh')));
     }

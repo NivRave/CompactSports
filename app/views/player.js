@@ -6,6 +6,7 @@ import { href } from '../lib/router.js';
 import { h, staleNote, emptyNote, formChips, starButton } from './dom.js';
 import { getPrefs, updatePrefs, togglePlayer, isFollowedPlayer } from '../lib/prefs.js';
 import { searchBox } from './search.js';
+import { comparable } from '../lib/search.js';
 
 const shortDate = { format: d => formatDate(d, { day: 'numeric', month: 'short' }) };
 const KEY_STATS = ['Starts', 'Appearances', 'Total Goals', 'Assists', 'Shots', 'Shots On Goal', 'Yellow Cards', 'Red Cards'];
@@ -51,7 +52,7 @@ export function render(el, route, shell) {
         h('dl', { className: 'stat-grid' }, s.stats.filter(x => KEY_STATS.includes(x.label)).map(x => h('div', {}, h('dt', {}, t(x.label)), h('dd', {}, x.value)))),
       ]),
       !ov.seasons.length && emptyNote(t('No season statistics available.')),
-      ov.seasons.length > 0 && h('details', { className: 'compare-pick' }, h('summary', {}, t('Compare with another player')),
+      ov.seasons.length > 0 && comparable(route.slug) && h('details', { className: 'compare-pick' }, h('summary', {}, t('Compare with another player')),
         searchBox({ slug: route.slug, onPlayer: x => { if (x.id !== route.id) location.hash = href.pvs(route.slug, route.id, x.id); } })),
     ].filter(Boolean));
   });

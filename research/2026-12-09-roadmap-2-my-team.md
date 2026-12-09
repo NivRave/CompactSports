@@ -6,7 +6,7 @@ Follows `research/2026-12-09-feature-roadmap.md` (all of Tiers A to E built, exc
 
 ## Status (Roadmap 2 run, 9 Dec 2026)
 
-Updated by the unattended run; details are in `docs/roadmap-run-log.md` under "Roadmap 2".
+Updated by the unattended run; details, calls and the owner's checklist are in `docs/roadmap-run-log.md` under "Roadmap 2" and "Roadmap 2 summary". Every item is done except where marked.
 
 | Item | Status |
 |---|---|
