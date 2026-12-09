@@ -1,6 +1,7 @@
 import { parseRoute } from './lib/router.js';
 import { h, emptyNote } from './views/dom.js';
 import * as matches from './views/matches.js';
+import * as match from './views/match.js';
 
 const view = document.getElementById('view');
 const title = document.getElementById('title');
@@ -14,7 +15,7 @@ const notFound = el => {
   el.append(emptyNote('This page does not exist.'), h('p', { className: 'empty' }, h('a', { href: '#/' }, 'Go to matches')));
 };
 
-const VIEWS = { matches: matches.render, notfound: notFound };
+const VIEWS = { matches: matches.render, match: match.render, notfound: notFound };
 
 const shell = {
   // back: the parent route used when there is no in-app history (e.g. a shared link).
