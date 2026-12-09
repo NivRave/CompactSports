@@ -3,7 +3,7 @@ import { buildIcs, cardLines, pipMatches } from '../lib/share.js';
 import { getPrefs } from '../lib/prefs.js';
 import { spoilerHidden } from '../lib/spoilers.js';
 import { href } from '../lib/router.js';
-import { h, svg } from './dom.js';
+import { h, svg, put, fill } from './dom.js';
 
 const icon = d => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d }));
 const ICONS = {
@@ -20,7 +20,7 @@ export const iconButton = (name, label, onclick) =>
 export function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = h('a', { href: url, download: name });
-  document.body.append(a);
+  put(document.body, a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -81,7 +81,7 @@ export async function shareCard(m, recap = null) {
   }
   const url = URL.createObjectURL(blob);
   const a = h('a', { href: url, download: file.name });
-  document.body.append(a); a.click(); a.remove();
+  put(document.body, a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
@@ -100,21 +100,21 @@ function drawPip(matches) {
   doc.title = 'CompactSports live';
   const body = doc.createElement('div');
   body.className = 'pip';
-  body.append(...(picked.length ? picked.map(m => {
+  put(body, ...(picked.length ? picked.map(m => {
     const row = doc.createElement('a');
     row.className = 'pip-row';
     row.href = new URL(href.match(m.slug, m.id), location.href).href;
     row.target = '_blank';
     for (const [cls, text] of [['pip-clock', m.clock || t('Live')], ['pip-team', m.home.short || m.home.name], ['pip-score', spoilerHidden(m, getPrefs()) ? '• – •' : `${m.home.score ?? 0} – ${m.away.score ?? 0}`], ['pip-team', m.away.short || m.away.name]]) {
-      const s = doc.createElement('span'); s.className = cls; s.textContent = text; row.append(s);
+      const s = doc.createElement('span'); s.className = cls; s.textContent = text; put(row, s);
     }
     return row;
   }) : [Object.assign(doc.createElement('p'), { className: 'pip-empty', textContent: t('No live matches right now.') })]));
   const updated = doc.createElement('p');
   updated.className = 'pip-empty';
   updated.textContent = new Date().toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
-  body.append(updated); // when it was last refreshed
-  doc.body.replaceChildren(body);
+  put(body, updated); // when it was last refreshed
+  fill(doc.body, body);
 }
 
 export async function openPip(matches) {
@@ -123,7 +123,7 @@ export async function openPip(matches) {
   for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
     const l = pip.document.createElement('link');
     l.rel = 'stylesheet'; l.href = link.href;
-    pip.document.head.append(l);
+    put(pip.document.head, l);
   }
   drawPip(matches);
 }

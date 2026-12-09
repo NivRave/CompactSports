@@ -24,7 +24,8 @@ test('T2: the first followed team becomes "my team"; a primary can be set and is
   p = setPrimary(sanitize(null), CHE);
   assert.deepEqual(p.teams.map(x => x.id), ['363'], 'making a team mine also follows it');
   assert.equal(sanitize({ primary: 7 }).primary, '');
-  assert.equal(sanitize({ teams: [ARS], primary: '999' }).primary, '', 'a primary that is not followed is dropped');
+  assert.equal(sanitize({ teams: [ARS, CHE], primary: '999' }).primary, '', 'a primary that is not followed is dropped');
+  assert.equal(sanitize({ teams: [ARS], primary: '999' }).primary, '359', 'with one followed team left, it becomes mine (P6)');
 });
 
 test('T1: the hub has its own route', () => {

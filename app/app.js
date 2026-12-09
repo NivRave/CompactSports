@@ -1,6 +1,6 @@
 import { dir, getLang, locale, setLang, t } from './lib/i18n.js';
 import { parseRoute } from './lib/router.js';
-import { h, emptyNote } from './views/dom.js';
+import { h, emptyNote, put, fill } from './views/dom.js';
 import * as matches from './views/matches.js';
 import * as match from './views/match.js';
 import * as competitions from './views/competitions.js';
@@ -37,7 +37,7 @@ let from = null; // hash of the last different page, so a detail page's Back can
 
 const notFound = el => {
   shell.header({ title: t('Not found'), back: '#/' });
-  el.append(emptyNote(t('This page does not exist.')), h('p', { className: 'empty' }, h('a', { href: '#/' }, t('Go to matches'))));
+  put(el, emptyNote(t('This page does not exist.')), h('p', { className: 'empty' }, h('a', { href: '#/' }, t('Go to matches'))));
 };
 
 const VIEWS = {
@@ -56,7 +56,7 @@ const shell = {
     back.hidden = !parentHref;
   },
   rerender: () => render(),
-  action: el => actions.append(el), // optional buttons in the top bar, cleared on every route
+  action: el => put(actions, el), // optional buttons in the top bar, cleared on every route
   from: () => from,
 };
 
@@ -69,14 +69,14 @@ function placeView(route) {
   // Moving from match to match keeps the list's day.
   if (pane && split && from && parseRoute(from).name === 'match') pane.day = split.day;
   if (!pane || (split && split.day !== pane.day)) { split?.stop(); split = null; }
-  if (!pane) { view.replaceChildren(); return view; }
+  if (!pane) { fill(view); return view; }
   if (!split) {
     const aside = h('aside', { className: 'pane-list', 'aria-label': t('Matches') }), main = h('div', { className: 'pane-main' });
-    view.replaceChildren(h('div', { className: 'split-view' }, aside, main));
+    fill(view, h('div', { className: 'split-view' }, aside, main));
     split = { day: pane.day, main, aside, stop: matches.render(aside, { name: 'matches', day: pane.day, pane: true }, listShell) ?? (() => {}) };
     new MutationObserver(markOpen).observe(aside, { childList: true, subtree: true });
   }
-  split.main.replaceChildren();
+  fill(split.main);
   return split.main;
 }
 // The open match is marked in the list pane.
@@ -89,7 +89,7 @@ function markOpen() {
 
 function render(navigated = false) {
   cleanup();
-  actions.replaceChildren();
+  fill(actions);
   const route = parseRoute(location.hash);
   const target = placeView(route);
   const section = route.name.startsWith('competition') ? 'competitions' : route.name === 'settings' || route.name === 'about' ? 'settings' : route.name === 'my' ? 'my' : 'matches';
@@ -175,7 +175,7 @@ addEventListener('keydown', e => {
       h('ul', { className: 'plain-list' }, HELP.map(([k, what]) => h('li', { className: 'list-row' }, h('kbd', {}, k), h('span', { className: 'grow' }, t(what))))),
       h('div', { className: 'cal-foot' }, h('span'), h('button', { type: 'button', className: 'btn', onclick: () => d.close() }, t('Close'))));
     d.addEventListener('close', () => d.remove());
-    document.body.append(d);
+    put(document.body, d);
     d.showModal();
   }
 });
@@ -208,7 +208,7 @@ if ('serviceWorker' in navigator && isSecureContext) {
       return location.reload();
     }
     if (!document.querySelector('.toast-update')) {
-      document.getElementById('toasts').append(h('button', { type: 'button', className: 'toast toast-update', onclick: () => location.reload() }, t('Updated · Tap to refresh')));
+      put(document.getElementById('toasts'), h('button', { type: 'button', className: 'toast toast-update', onclick: () => location.reload() }, t('Updated · Tap to refresh')));
     }
   });
 }

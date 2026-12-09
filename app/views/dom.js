@@ -14,6 +14,13 @@ export function h(tag, props, ...children) {
   return el;
 }
 
+// Children for an element, by h()'s rules: arrays flattened, null and false skipped, other values as text.
+const kids = children => children.flat(Infinity).filter(c => c != null && c !== false)
+  .map(c => (typeof c === 'object' ? c : document.createTextNode(String(c))));
+// Use these instead of the browser's append()/replaceChildren(), which print arrays as "[object …]" and false as "false".
+export const put = (el, ...children) => { el.append(...kids(children)); return el; };
+export const fill = (el, ...children) => { el.replaceChildren(...kids(children)); return el; };
+
 // Team crest from ESPN's image host, falling back to the abbreviation.
 export function crest({ short, logo }) {
   const fallback = () => h('span', { className: 'crest crest-fallback', 'aria-hidden': 'true' }, short.slice(0, 1));

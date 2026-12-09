@@ -350,3 +350,24 @@ They are listed under "Calls made" above. The ones most worth a second look:
 4. Everything left over from Part 3 of the roadmap (the D0 spike, a second data source, a public repository) still needs you.
 5. The local `roadmap2/*` branches can be deleted when you like.
 
+# Phone review
+
+Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android phone, 9 Dec 2026, 23:05), done in the order the owner gave: P6, P2, P5, P1, P3, P4, then N1 to N5. Each item was merged to `master` when its tests passed, then checked on the live site.
+
+## Progress
+
+| Item | Branch | Status |
+|---|---|---|
+| P6 My team broken | `phone/p6-my-team` | done |
+
+## Calls made
+- **P6 cause:** two problems together.
+  - The picker passed an array and a `false` to the browser's own `append()`, which printed them as "[object HTMLHeadingElement],[object HTMLUListElement]" and "false". The array was the "Followed teams" list, hence it was missing.
+  - Arsenal was followed before "my team" existed, so no primary team was set.
+- **P6 fix:**
+  - Every view now adds children through `put()`/`fill()` in `views/dom.js`, which follow `h()`'s rules. All 102 native `append`/`replaceChildren` calls in the views and `app.js` were converted, and a test fails on any native call.
+  - One followed team with no primary becomes my team, so the owner's phone opens straight to Arsenal's hub. With several followed teams the picker lists them first.
+- **P6 search frame:** the clipped frame came from a class collision. The picker's search wrapper used `search`, the class of the Settings search input, so it inherited a full-width border. It is now `search-box`.
+- **P6 render test:** Node has no DOM, so the "render every view" check runs in the browser harness instead of `npm test`. It loads 28 screens in three preference states (empty; one followed team, no primary; full), in English and Hebrew, light and dark, at 360 px, and fails on "[object", "false", "undefined", "null", "NaN" or sideways scroll. 168 loads came back clean. `npm test` enforces the cause instead: no native `append` in views.
+
+## Not verified

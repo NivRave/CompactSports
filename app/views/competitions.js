@@ -7,13 +7,13 @@ import { dayKey, monthTtl } from '../lib/day.js';
 import { renderSchedule } from './schedule.js';
 import { renderInsights, renderWhatIf } from './insights.js';
 import { href } from '../lib/router.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, put, fill } from './dom.js';
 import { getPrefs, updatePrefs, toggleComp, allCompetitions, orderedCompetitions, findCompetition } from '../lib/prefs.js';
 
 export function renderList(el, route, shell) {
   shell.header({ title: t('Competitions') });
   const p = getPrefs();
-  el.append(h('ul', { className: 'comp-list' }, orderedCompetitions(allCompetitions(p), p).map(c =>
+  put(el, h('ul', { className: 'comp-list' }, orderedCompetitions(allCompetitions(p), p).map(c =>
     h('li', {}, h('a', { className: 'comp-row chev-right', href: href.competition(c.slug) }, c.name)))),
   h('p', { className: 'empty' }, h('a', { href: href.settings() }, t('Add or hide competitions in Settings'))));
 }
@@ -121,18 +121,18 @@ export function renderCompetition(el, route, shell) {
   const basket = comp.sport === 'basketball';
   const tabList = [['matches', t('Matches')], ['table', t('Table')], ...(basket ? [] : [['scorers', t('Scorers')], ['assists', t('Assists')]]), ...(knockout ? [['bracket', t('Bracket')]] : []),
     ...(basket ? [] : [['insights', t('Insights')], ['whatif', t('What if')]])];
-  el.append(tabs(tabList.map(([k, label]) => [k, label, href.competition(route.slug, k)]), route.tab), body);
+  put(el, tabs(tabList.map(([k, label]) => [k, label, href.competition(route.slug, k)]), route.tab), body);
 
   let live = true, season = null; // null = current season
   const show = (r, view, toolbar) => {
     if (!live) return;
     body.removeAttribute('aria-busy');
-    body.replaceChildren(...[toolbar, r.stale && staleNote(r.savedAt), view].flat().filter(Boolean));
+    fill(body, ...[toolbar, r.stale && staleNote(r.savedAt), view].flat().filter(Boolean));
   };
   const fail = () => {
     if (!live) return;
     body.removeAttribute('aria-busy');
-    body.replaceChildren(emptyNote(t("Can't reach ESPN right now.")),
+    fill(body, emptyNote(t("Can't reach ESPN right now.")),
       h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, t('Retry'))));
   };
 

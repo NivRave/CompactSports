@@ -86,6 +86,8 @@ export function sanitize(raw) {
   const p = {};
   for (const k of Object.keys(DEFAULTS)) p[k] = raw && VALID[k](raw[k]) ? (CLEAN[k]?.(raw[k]) ?? raw[k]) : DEFAULTS[k];
   if (!p.teams.some(x => x.id === p.primary)) p.primary = '';
+  // One followed team and no choice made (e.g. followed before "my team" existed): that team is mine.
+  if (!p.primary && p.teams.length === 1) p.primary = p.teams[0].id;
   return p;
 }
 

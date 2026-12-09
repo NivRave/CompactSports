@@ -8,7 +8,7 @@ import { getPrefs, updatePrefs, isFollowed, toggleTeam, findCompetition, setPrim
 import { seasonSummary, mainLeague, teamStatGroups, squadLeaders, sortSquad, pastSeasons } from '../lib/team.js';
 import { seasonView } from './teamparts.js';
 import { spoilerHidden } from '../lib/spoilers.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill } from './dom.js';
 import { statusLines, finished } from './matches.js';
 import { ordinal } from './match.js';
 import { addToCalendar } from './extras.js';
@@ -56,7 +56,7 @@ let squadSort = ''; // kept while moving between team pages
 function squadView({ players }, slug) {
   if (!players.length) return emptyNote(t('Squad not available.'));
   const box = h('div', {});
-  const draw = () => box.replaceChildren(squadList(players, slug));
+  const draw = () => fill(box, squadList(players, slug));
   const leaders = squadLeaders(players);
   const sorter = players.some(p => p.stats) && h('div', { className: 'segmented switch squad-sort', role: 'group', 'aria-label': t('Sort squad by') },
     SORTS.map(([key, label]) => h('button', { type: 'button', 'aria-pressed': String(squadSort === key),
@@ -117,7 +117,7 @@ export function render(el, route, shell) {
   shell.header({ title: t('Team'), back: shell.from?.() || '#/' });
   const head = h('div', { className: 'team-head' });
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
-  el.append(head, tabs([['matches', t('Matches')], ['squad', t('Squad')], ['stats', t('Stats')], ['seasons', t('Seasons')]].map(([k, label]) => [k, label, href.team(route.slug, route.id, k)]), route.tab), body);
+  put(el, head, tabs([['matches', t('Matches')], ['squad', t('Squad')], ['stats', t('Stats')], ['seasons', t('Seasons')]].map(([k, label]) => [k, label, href.team(route.slug, route.id, k)]), route.tab), body);
   let live = true;
 
   const schedule = Promise.allSettled([
@@ -131,8 +131,8 @@ export function render(el, route, shell) {
     const fixtures = fix.status === 'fulfilled' ? fix.value.data : { team: null, matches: [] };
     const team = results.team ?? fixtures.team;
     if (!team) {
-      head.replaceChildren(emptyNote(t("Can't load this team right now.")));
-      if (route.tab === 'matches') body.replaceChildren();
+      fill(head, emptyNote(t("Can't load this team right now.")));
+      if (route.tab === 'matches') fill(body);
       return;
     }
     shell.header({ title: team.name, back: shell.from?.() || '#/' });
@@ -140,7 +140,7 @@ export function render(el, route, shell) {
     const position = h('span', { className: 'muted' });
     const form = teamForm(results.matches, team.id);
     const stale = [res, fix].find(r => r.status === 'fulfilled' && r.value.stale);
-    head.replaceChildren(
+    fill(head, 
       h('div', { className: 'team-id' }, crest({ ...team, logo: team.logo }), h('strong', {}, team.name)),
       h('p', { className: 'team-meta' }, position, form.length > 0 && formChips(form)),
       mineButton(team),
@@ -152,22 +152,22 @@ export function render(el, route, shell) {
         if (x) position.textContent = t('{rank} in {comp} · {points} pts', { rank: ordinal(x.rank), comp: findCompetition(route.slug).name, points: x.points });
       }, () => {});
     }
-    if (route.tab === 'matches') { body.removeAttribute('aria-busy'); body.replaceChildren(matchesView(results.matches, fixtures.matches, team)); }
+    if (route.tab === 'matches') { body.removeAttribute('aria-busy'); fill(body, matchesView(results.matches, fixtures.matches, team)); }
     if (route.tab === 'seasons') {
       // T12: an earlier season's results and summary, one season at a time.
       const years = pastSeasons(results.season ?? fixtures.season ?? new Date().getFullYear() - 1);
       const label = y => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
       const out = h('div', {});
       const show = year => {
-        out.replaceChildren(emptyNote(t('Loading…')));
+        fill(out, emptyNote(t('Loading…')));
         cached(`tsea:${team.id}:${year}`, TTL.day, () => fetchTeamSchedule(team.id, false, route.slug, year)).then(r => {
           if (!live) return;
           const list = r.data.matches.filter(finished).sort((a, b) => b.date.localeCompare(a.date));
-          out.replaceChildren(...[seasonView(seasonSummary(list, team.id), team.id), ...(list.length ? list.map(row) : [emptyNote(t('No matches available.'))])].filter(Boolean));
-        }, () => { if (live) out.replaceChildren(emptyNote(t("Can't reach ESPN right now."))); });
+          fill(out, ...[seasonView(seasonSummary(list, team.id), team.id), ...(list.length ? list.map(row) : [emptyNote(t('No matches available.'))])].filter(Boolean));
+        }, () => { if (live) fill(out, emptyNote(t("Can't reach ESPN right now."))); });
       };
       body.removeAttribute('aria-busy');
-      body.replaceChildren(h('div', { className: 'table-tools' }, h('label', { className: 'season' }, h('span', { className: 'sr-only' }, t('Season')),
+      fill(body, h('div', { className: 'table-tools' }, h('label', { className: 'season' }, h('span', { className: 'sr-only' }, t('Season')),
         h('select', { onchange: e => show(+e.target.value) }, years.map(y => h('option', { value: String(y) }, label(y)))))), out);
       show(years[0]);
     }
@@ -175,7 +175,7 @@ export function render(el, route, shell) {
       // The competition the page was opened from, else the team's league; the season from ESPN's schedule.
       const league = findCompetition(route.slug) && !route.slug.startsWith('nba') ? route.slug : mainLeague(results.matches);
       const season = results.season ?? fixtures.season;
-      const none = () => { if (live) { body.removeAttribute('aria-busy'); body.replaceChildren(emptyNote(t('Season stats not available.'))); } };
+      const none = () => { if (live) { body.removeAttribute('aria-busy'); fill(body, emptyNote(t('Season stats not available.'))); } };
       if (!league || !season) return none();
       cached(`tstat:${league}:${season}:${team.id}`, TTL.stats, () => fetchTeamStats(league, season, team.id)).then(r => {
         if (!live) return;
@@ -183,9 +183,9 @@ export function render(el, route, shell) {
         const pick = h('label', { className: 'season compare-pick' }, h('span', {}, t('Compare with')), h('select', {
           onchange: e => { if (e.target.value) location.hash = href.vs(league, team.id, e.target.value); } }, h('option', { value: '' }, '–')));
         cached('tbl:' + league, TTL.table, () => fetchStandings(league)).then(tb => {
-          pick.querySelector('select').append(...tb.data.filter(x => x.teamId !== team.id).map(x => h('option', { value: x.teamId }, x.team)));
+          put(pick.querySelector('select'), ...tb.data.filter(x => x.teamId !== team.id).map(x => h('option', { value: x.teamId }, x.team)));
         }, () => pick.remove());
-        body.replaceChildren(...[r.stale && staleNote(r.savedAt), h('div', { className: 'table-tools' }, pick), statsView(r.data, findCompetition(league)?.name ?? league)].filter(Boolean));
+        fill(body, ...[r.stale && staleNote(r.savedAt), h('div', { className: 'table-tools' }, pick), statsView(r.data, findCompetition(league)?.name ?? league)].filter(Boolean));
       }, none);
     }
   });
@@ -194,8 +194,8 @@ export function render(el, route, shell) {
     cached(`ros:${route.slug}:${route.id}`, TTL.day, () => fetchRoster(route.slug, route.id)).then(r => {
       if (!live) return;
       body.removeAttribute('aria-busy');
-      body.replaceChildren(...(r.stale ? [staleNote(r.savedAt)] : []), squadView(r.data, route.slug));
-    }, () => { if (live) { body.removeAttribute('aria-busy'); body.replaceChildren(emptyNote(t('Squad not available.'))); } });
+      fill(body, ...(r.stale ? [staleNote(r.savedAt)] : []), squadView(r.data, route.slug));
+    }, () => { if (live) { body.removeAttribute('aria-busy'); fill(body, emptyNote(t('Squad not available.'))); } });
   }
   return () => { live = false; };
 }

@@ -1,7 +1,7 @@
 import { locale, t } from '../lib/i18n.js';
 import { monthGrid, dayKey } from '../lib/day.js';
 import { href } from '../lib/router.js';
-import { h } from './dom.js';
+import { h, put, fill } from './dom.js';
 
 const fmt = opts => new Intl.DateTimeFormat(locale(), opts);
 const toDate = key => new Date(+key.slice(0, 4), +key.slice(4, 6) - 1, +key.slice(6, 8));
@@ -32,7 +32,7 @@ export function openPicker({ day, today, matchDays }) {
       const m = month;
       loaded.set(m, matchDays(m).then(set => { set.forEach(d => days.add(d)); if (dialog.open && month === m) draw(); }, () => {}));
     }
-    grid.replaceChildren(...monthGrid(month).map(week => h('div', { className: 'cal-week', role: 'row' }, week.map(d => d
+    fill(grid, ...monthGrid(month).map(week => h('div', { className: 'cal-week', role: 'row' }, week.map(d => d
       ? h('a', {
         href: href.matches(d === today ? null : d), role: 'gridcell', onclick: close,
         className: 'cal-day' + (d === day ? ' is-selected' : '') + (d === today ? ' is-today' : '') + (days.has(d) ? ' has-matches' : ''),
@@ -44,7 +44,7 @@ export function openPicker({ day, today, matchDays }) {
 
   dialog.addEventListener('close', () => dialog.remove());
   dialog.addEventListener('click', e => { if (e.target === dialog) close(); }); // tap outside closes
-  document.body.append(dialog);
+  put(document.body, dialog);
   draw();
   dialog.showModal();
 }

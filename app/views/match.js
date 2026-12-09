@@ -5,7 +5,7 @@ import { cached, TTL } from '../lib/cache.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
 import { href, parseRoute } from '../lib/router.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill } from './dom.js';
 import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs, findCompetition, isFollowedPlayer } from '../lib/prefs.js';
 import { recapLines } from '../lib/share.js';
 import { momentum, chanceTotals, upTo } from '../lib/pitch.js';
@@ -121,7 +121,7 @@ function previewView({ match: m, form, venue }, slug) {
   // Table positions come from the cached standings; leave them out if there is no table.
   cached('tbl:' + slug, TTL.table, () => fetchStandings(slug)).then(r => {
     const rows = [m.home, m.away].map(s => r.data.find(x => x.teamId === s.id)).filter(Boolean);
-    if (rows.length && table.isConnected) table.replaceChildren(h('section', { className: 'preview' },
+    if (rows.length && table.isConnected) fill(table, h('section', { className: 'preview' },
       h('h2', { className: 'group-title' }, t('Table')),
       h('ul', { className: 'plain-list' }, rows.map(x => h('li', { className: 'list-row' },
         h('span', { className: 'grow' }, x.team), h('span', { className: 'muted' }, t('{rank} · {points} pts', { rank: ordinal(x.rank), points: x.points })))))));
@@ -207,7 +207,7 @@ function statsView(d, slug, ui, redraw) {
   const draw = () => {
     const cut = ui.upTo == null ? null : upTo(d, ui.upTo);
     label.textContent = cut ? t('Replay: up to {min}\' · {home}–{away}', { min: ui.upTo, home: cut.score.home, away: cut.score.away }) : t('Replay: whole match');
-    body.replaceChildren(statsBody(cut ? { ...d, shots: cut.shots, plays: cut.plays, events: cut.events } : d, ui, redraw, cut ? end : null, cut));
+    fill(body, statsBody(cut ? { ...d, shots: cut.shots, plays: cut.plays, events: cut.events } : d, ui, redraw, cut ? end : null, cut));
   };
   const slider = h('input', { type: 'range', min: 0, max: end, step: 1, value: ui.upTo ?? end, className: 'replay-range', 'aria-label': t('Replay the match up to a minute'),
     oninput: e => { ui.upTo = +e.target.value >= end ? null : +e.target.value; draw(); } });
@@ -254,7 +254,7 @@ export function render(el, route, shell) {
   const head = h('div', {});
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
   const basket = findCompetition(route.slug)?.sport === 'basketball';
-  el.append(head,
+  put(el, head,
     !basket && tabs([['events', t('Events')], ['lineups', t('Lineups')], ['stats', t('Stats')], ['commentary', t('Commentary')]]
       .map(([k, label]) => [k, label, href.match(route.slug, route.id, k)]), route.tab),
     body);
@@ -268,13 +268,13 @@ export function render(el, route, shell) {
     if (!lastData) return;
     const d = lastData, m = d.match;
     if (spoilerHidden(m, getPrefs())) {
-      body.replaceChildren(h('div', { className: 'spoiler-gate' },
+      fill(body, h('div', { className: 'spoiler-gate' },
         h('p', {}, t('Scores are hidden (spoiler-free mode).')),
-        h('button', { type: 'button', className: 'btn', onclick: () => { reveal(m.id); head.replaceChildren(header(m, route.slug)); draw(); } }, t('Show score'))));
+        h('button', { type: 'button', className: 'btn', onclick: () => { reveal(m.id); fill(head, header(m, route.slug)); draw(); } }, t('Show score'))));
       return;
     }
     const preview = route.tab === 'events' && m.phase === 'scheduled' && !d.events.length;
-    body.replaceChildren(m.sport === 'basketball' ? basketballView(d) : preview ? previewView(d, route.slug) : VIEWS[route.tab](d, route.slug, ui, draw));
+    fill(body, m.sport === 'basketball' ? basketballView(d) : preview ? previewView(d, route.slug) : VIEWS[route.tab](d, route.slug, ui, draw));
   };
   async function load({ active }) {
     let r;
@@ -283,8 +283,8 @@ export function render(el, route, shell) {
     } catch (err) {
       if (!active()) return false;
       body.removeAttribute('aria-busy');
-      if (lastOk === null) body.replaceChildren(emptyNote(t("Can't load this match right now.")));
-      else if (!head.querySelector('.stale')) head.append(staleNote(lastOk)); // keep what's shown, mark it old
+      if (lastOk === null) fill(body, emptyNote(t("Can't load this match right now.")));
+      else if (!head.querySelector('.stale')) put(head, staleNote(lastOk)); // keep what's shown, mark it old
       throw err; // poller retries with backoff
     }
     if (!active()) return false; // user left while the summary was loading; don't touch the shell
@@ -294,7 +294,7 @@ export function render(el, route, shell) {
     const day = dayKey(new Date(m.date));
     shell.header({ title: t('{home} v {away}', { home: m.home.short || m.home.name, away: m.away.short || m.away.name }), back: fromList ?? href.matches(day && day !== dayKey() ? day : null) });
     const hide = spoilerHidden(m, getPrefs());
-    head.replaceChildren(header(m, route.slug, hide), ...(r.stale ? [staleNote(r.savedAt)] : []));
+    fill(head, header(m, route.slug, hide), ...(r.stale ? [staleNote(r.savedAt)] : []));
     lastData = d;
     draw();
     watch([m], m.id);

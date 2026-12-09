@@ -3,7 +3,7 @@ import { locale, t } from '../lib/i18n.js';
 import { fetchAthlete, fetchPlayerOverview } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { href } from '../lib/router.js';
-import { h, staleNote, emptyNote, formChips, starButton } from './dom.js';
+import { h, staleNote, emptyNote, formChips, starButton, put, fill } from './dom.js';
 import { getPrefs, updatePrefs, togglePlayer, isFollowedPlayer } from '../lib/prefs.js';
 import { searchBox } from './search.js';
 import { comparable } from '../lib/search.js';
@@ -14,7 +14,7 @@ const KEY_STATS = ['Starts', 'Appearances', 'Total Goals', 'Assists', 'Shots', '
 export function render(el, route, shell) {
   shell.header({ title: t('Player'), back: shell.from?.() || '#/' });
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
-  el.append(body);
+  put(el, body);
   let live = true;
 
   // Profile and overview are separate ESPN hosts; either can be missing without breaking the page.
@@ -26,14 +26,14 @@ export function render(el, route, shell) {
     body.removeAttribute('aria-busy');
     const p = a.status === 'fulfilled' ? a.value.data : null;
     const ov = o.status === 'fulfilled' ? o.value.data : { seasons: [], games: [], next: null };
-    if (!p && !ov.seasons.length && !ov.games.length) { body.replaceChildren(emptyNote(t('Player not available.'))); return; }
+    if (!p && !ov.seasons.length && !ov.games.length) { fill(body, emptyNote(t('Player not available.'))); return; }
     if (p) {
       shell.header({ title: p.name, back: shell.from?.() || '#/' });
       shell.action(starButton(p.name, () => isFollowedPlayer(getPrefs(), p.id), () => updatePrefs(q => togglePlayer(q, { id: p.id, name: p.name, slug: route.slug }))));
     }
     const stale = [a, o].find(r => r.status === 'fulfilled' && r.value.stale);
     const info = p ? [p.position, p.jersey && `#${p.jersey}`, p.age && t('{n} yrs', { n: p.age }), p.nationality, p.height].filter(Boolean).join(' · ') : '';
-    body.replaceChildren(...[
+    fill(body, ...[
       stale && staleNote(stale.value.savedAt),
       p && h('div', { className: 'team-head' },
         h('div', { className: 'team-id' }, h('strong', {}, p.name)),

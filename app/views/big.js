@@ -7,7 +7,7 @@ import { keepPolling } from '../lib/alerts.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
 import { href } from '../lib/router.js';
-import { h, emptyNote, imagesOn } from './dom.js';
+import { h, emptyNote, imagesOn, put, fill } from './dom.js';
 import { fetchDay, statusLong } from './matches.js';
 import { watch } from './alerts.js';
 import { iconButton } from './extras.js';
@@ -19,7 +19,7 @@ export function render(el, route, shell) {
     shell.action(iconButton('big', t('Full screen'), () => document.documentElement.requestFullscreen().catch(() => {})));
   }
   const stage = h('div', { className: 'big', 'aria-live': 'polite' }, emptyNote(t('Loading…')));
-  el.append(stage);
+  put(el, stage);
   const p = getPrefs(), comps = orderedCompetitions(allCompetitions(p), p);
   let list = [], i = 0;
 
@@ -28,12 +28,12 @@ export function render(el, route, shell) {
       : h('span', { className: 'big-crest crest-fallback', 'aria-hidden': 'true' }, (s.short || '?')[0]),
     h('span', { className: 'big-name' }, s.name));
   function show() {
-    if (!list.length) { stage.replaceChildren(emptyNote(t('No matches today.'))); return; }
+    if (!list.length) { fill(stage, emptyNote(t('No matches today.'))); return; }
     i %= list.length;
     const m = list[i], hide = spoilerHidden(m, getPrefs());
     const score = m.state === 'pre' ? kickoffTime(m.date) : hide ? '• – •' : `${m.home.score ?? 0} – ${m.away.score ?? 0}`;
     const events = hide ? [] : (m.events ?? []).filter(e => KIND[e.kind]).slice(-4);
-    stage.replaceChildren(...[
+    fill(stage, ...[
       h('p', { className: 'big-comp' }, comps.find(c => c.slug === m.slug)?.name ?? ''),
       h('a', { className: 'big-row', href: href.match(m.slug, m.id) }, side(m.home), h('span', { className: 'big-score' + (m.state === 'in' ? ' is-live' : '') }, score), side(m.away)),
       h('p', { className: 'big-status' }, m.state === 'pre' ? t('Kick-off {time}', { time: kickoffTime(m.date) }) : statusLong(m)),

@@ -2,7 +2,7 @@ import { t } from '../lib/i18n.js';
 import { detectChanges, installHint, scorer } from '../lib/alerts.js';
 import { getPrefs, updatePrefs, isFollowed } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
-import { h } from './dom.js';
+import { h, put } from './dom.js';
 import { spoilerHidden } from '../lib/spoilers.js';
 
 let seen = new Map(); // shared by every screen, so moving between screens never re-announces anything
@@ -32,7 +32,7 @@ function announce({ kind, side, match: m }, p) {
   const box = toasts();
   if (!box) return;
   while (box.children.length >= 3) box.firstChild.remove();
-  box.append(el);
+  put(box, el);
   setTimeout(() => el.remove(), 8000);
   // Browsers refuse (and log an error) before the user has interacted with the page.
   if (p.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(kind === 'goal' ? [120, 60, 120] : 120);
@@ -44,7 +44,7 @@ export function notice(text, link) {
   const box = toasts();
   if (!box) return;
   const el = h('a', { className: 'toast', href: link, onclick: () => el.remove() }, text);
-  box.append(el);
+  put(box, el);
   setTimeout(() => el.remove(), 12000);
 }
 
@@ -73,7 +73,7 @@ export function wakeLockButton(shell) {
   if (!('wakeLock' in navigator)) return () => {};
   let lock = null, wanted = false;
   const btn = h('button', { type: 'button', className: 'icon-btn', 'aria-pressed': 'false', 'aria-label': t('Keep screen on'), title: t('Keep screen on') });
-  btn.append(h('span', { className: 'wake-icon', 'aria-hidden': 'true' }));
+  put(btn, h('span', { className: 'wake-icon', 'aria-hidden': 'true' }));
   const acquire = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch { wanted = false; sync(); } };
   const sync = () => btn.setAttribute('aria-pressed', String(wanted));
   btn.addEventListener('click', async () => {
@@ -108,5 +108,5 @@ export function showInstallHint() {
   const el = h('div', { className: 'install-hint', role: 'note' },
     h('p', {}, h('strong', {}, t('Install CompactSports. ')), t('Tap Share, then "Add to Home Screen". It opens full screen and is needed for alerts on iPhone.')),
     h('button', { type: 'button', className: 'btn', onclick: done }, t('Got it')));
-  document.body.append(el);
+  put(document.body, el);
 }

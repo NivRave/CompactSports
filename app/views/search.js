@@ -5,7 +5,7 @@ import { fetchSearch, fetchLeagues } from '../providers/espn.js';
 import { matchLeagues } from '../lib/search.js';
 import { cached, TTL } from '../lib/cache.js';
 import { href } from '../lib/router.js';
-import { h, crest, emptyNote } from './dom.js';
+import { h, crest, emptyNote, put, fill } from './dom.js';
 
 const memo = new Map(); // results for this visit only: searches are not worth storing on the device
 const find = (q, type) => {
@@ -28,8 +28,8 @@ export function searchBox({ onTeam = null, onPlayer = null, slug = null, autofoc
   async function run() {
     const q = input.value.trim();
     latest = q;
-    if (q.length < 2) { results.replaceChildren(); return; }
-    results.replaceChildren(emptyNote(t('Searching…')));
+    if (q.length < 2) { fill(results); return; }
+    fill(results, emptyNote(t('Searching…')));
     const [teams, players, catalogue] = await Promise.allSettled([
       onPlayer ? [] : find(q, 'team'), onTeam ? [] : find(q, 'player').then(list => (slug ? list.filter(x => x.slug === slug) : list)), cached('leagues', TTL.day, fetchLeagues).then(r => r.data),
     ]);
@@ -50,13 +50,13 @@ export function searchBox({ onTeam = null, onPlayer = null, slug = null, autofoc
       section(t('Competitions'), ok(leagues), x => h('li', {}, h('a', { className: 'list-row', href: href.competition(x.slug) }, h('span', { className: 'grow' }, x.name)))),
     ].filter(Boolean);
     const failed = [teams, players].some(r => r.status === 'rejected');
-    results.replaceChildren(...(found.length ? found.flat() : [emptyNote(failed ? t("Can't reach ESPN right now.") : t('Nothing found for "{q}".', { q }))]));
+    fill(results, ...(found.length ? found.flat() : [emptyNote(failed ? t("Can't reach ESPN right now.") : t('Nothing found for "{q}".', { q }))]));
   }
   if (autofocus) queueMicrotask(() => input.focus());
-  return h('div', { className: 'search' }, h('div', { className: 'search-bar' }, input), results);
+  return h('div', { className: 'search-box' }, h('div', { className: 'search-bar' }, input), results);
 }
 
 export function render(el, route, shell) {
   shell.header({ title: t('Search'), back: shell.from?.() || '#/' });
-  el.append(searchBox({ autofocus: true }));
+  put(el, searchBox({ autofocus: true }));
 }

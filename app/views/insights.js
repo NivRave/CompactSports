@@ -5,14 +5,14 @@ import { cached, TTL } from '../lib/cache.js';
 import { dayKey, monthTtl, addMonths, formatDate, kickoffTime } from '../lib/day.js';
 import { seasonMonths, insights, sideTable, whatIf, upcoming } from '../lib/league.js';
 import { href } from '../lib/router.js';
-import { h, crest, emptyNote, formChips } from './dom.js';
+import { h, crest, emptyNote, formChips, fill } from './dom.js';
 import { current } from './schedule.js';
 import { tableView } from './competitions.js';
 
 const month = (slug, m) => cached(`month:${slug}:${m}`, monthTtl(m), () => fetchMonth(slug, m)).then(r => r.data, () => null);
 // Some months may fail (shown as missing); all of them failing means offline.
 const allMonths = lists => { if (lists.every(l => l === null)) throw new Error('offline'); return lists.map(l => l ?? []); };
-const fail = body => body.replaceChildren(emptyNote(t("Can't reach ESPN right now.")));
+const fail = body => fill(body, emptyNote(t("Can't reach ESPN right now.")));
 const th = (text, cls = '', title) => h('th', { scope: 'col', className: cls, title }, text);
 const teamCell = (r, slug) => h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), h('span', { className: 'name' }, r.team)));
 
@@ -35,7 +35,7 @@ export function renderInsights(body, route) {
       if (!live) return;
       body.removeAttribute('aria-busy');
       const rows = insights(matches);
-      if (!rows.length) { body.replaceChildren(emptyNote(t('No results yet this season.'))); return; }
+      if (!rows.length) { fill(body, emptyNote(t('No results yet this season.'))); return; }
       const order = new Map(table.map(r => [r.teamId, r.rank]));
       const out = h('div', {});
       const draw = () => {
@@ -57,12 +57,12 @@ export function renderInsights(body, route) {
               view === 'form' ? h('td', { className: 'num' }, formChips(r.form))
                 : view === 'cards' ? [h('td', { className: 'num' }, r.yellow), h('td', { className: 'num pts' }, r.red)] : h('td', { className: 'num pts' }, r.cleanSheets)))));
         }
-        out.replaceChildren(table, h('p', { className: 'empty' }, t('Worked out by CompactSports from this season\'s results ({n} matches).', { n: matches.filter(m => m.state === 'post').length })));
+        fill(out, table, h('p', { className: 'empty' }, t('Worked out by CompactSports from this season\'s results ({n} matches).', { n: matches.filter(m => m.state === 'post').length })));
       };
       const pick = h('div', { className: 'segmented switch', role: 'group', 'aria-label': t('Insight') }, VIEWS.map(([k, label]) => h('button', {
         type: 'button', 'aria-pressed': String(view === k), onclick: e => { view = k; for (const b of pick.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); draw(); } }, t(label))));
       draw();
-      body.replaceChildren(h('div', { className: 'view-switch' }, pick), out);
+      fill(body, h('div', { className: 'view-switch' }, pick), out);
     }, () => { if (live) fail(body); });
   return () => { live = false; };
 }
@@ -77,12 +77,12 @@ export function renderWhatIf(body, route, comp) {
       if (!live) return;
       body.removeAttribute('aria-busy');
       const fixtures = upcoming([...a, ...b], now);
-      if (!rows.length || !fixtures.length) { body.replaceChildren(emptyNote(t('No upcoming fixtures to play with.'))); return; }
+      if (!rows.length || !fixtures.length) { fill(body, emptyNote(t('No upcoming fixtures to play with.'))); return; }
       const scores = new Map(); // match id -> [home, away]
       const table = h('div', {});
       const redraw = () => {
         const entered = fixtures.filter(m => scores.get(m.id)?.every(v => Number.isInteger(v))).map(m => ({ match: m, home: scores.get(m.id)[0], away: scores.get(m.id)[1] }));
-        table.replaceChildren(...[tableView(whatIf(rows, entered), comp.zones, route.slug)].flat());
+        fill(table, ...[tableView(whatIf(rows, entered), comp.zones, route.slug)].flat());
       };
       const box = (m, i) => h('input', { type: 'number', min: 0, max: 20, inputMode: 'numeric', className: 'score-box',
         'aria-label': t('{team} goals', { team: (i ? m.away : m.home).name }),
@@ -91,7 +91,7 @@ export function renderWhatIf(body, route, comp) {
         h('span', { className: 'muted whatif-date' }, `${formatDate(m.date, { day: 'numeric', month: 'short' })} ${kickoffTime(m.date)}`),
         h('span', { className: 'whatif-team' }, m.home.short || m.home.name), box(m, 0), box(m, 1), h('span', { className: 'whatif-team' }, m.away.short || m.away.name))));
       redraw();
-      body.replaceChildren(
+      fill(body, 
         h('p', { className: 'intro' }, t('Enter scores for the coming matches to see how the table would change. Nothing is saved.')),
         list,
         h('p', { className: 'empty' }, h('button', { type: 'button', className: 'btn', onclick: () => { scores.clear(); for (const i of list.querySelectorAll('input')) i.value = ''; redraw(); } }, t('Reset'))),

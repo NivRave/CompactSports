@@ -5,7 +5,7 @@ import { pushSupported, currentSubscription, enablePush, disablePush } from './p
 import { PUSH_EVENTS } from '../lib/push.js';
 import { fetchLeagues } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
-import { h, emptyNote, svg, starButton } from './dom.js';
+import { h, emptyNote, svg, starButton, put, fill } from './dom.js';
 import { canPrompt, promptInstall, standalone, iosHint } from './alerts.js';
 
 // A row of radio buttons styled as a segmented control.
@@ -31,7 +31,7 @@ export function render(el, route, shell) {
     const slugs = all.map(c => c.slug);
     const ordered = [...orderedCompetitions(all, { ...p, hidden: [] })];
 
-    el.replaceChildren(
+    fill(el, 
       h('h2', { className: 'group-title' }, t('Display')),
       h('div', { className: 'settings' },
         choice(t('Time format'), 'time', [['24', t('24-hour')], ['12', t('12-hour')]], p.time, v => set(q => ({ ...q, time: v }))),
@@ -135,7 +135,7 @@ function addCompetitions(onDone) {
     const q = search.value.trim().toLowerCase();
     const p = getPrefs(), have = new Set(allCompetitions(p).map(c => c.slug));
     const shown = leagues.filter(l => !q || l.name.toLowerCase().includes(q) || l.slug.includes(q)).slice(0, 60);
-    list.replaceChildren(...(shown.length ? shown.map(l => {
+    fill(list, ...(shown.length ? shown.map(l => {
       const added = have.has(l.slug), isDefault = added && !p.extra.some(e => e.slug === l.slug);
       return h('li', { className: 'list-row' }, h('span', { className: 'grow' }, l.name, !l.standings && h('small', { className: 'muted block' }, t('No table available'))),
         isDefault ? h('span', { className: 'muted' }, t('Default'))
@@ -147,10 +147,10 @@ function addCompetitions(onDone) {
   };
   search.addEventListener('input', draw);
   dialog.addEventListener('close', () => { dialog.remove(); onDone(); });
-  document.body.append(dialog);
+  put(document.body, dialog);
   dialog.showModal();
   cached('leagues', TTL.day, fetchLeagues).then(r => { leagues = r.data; draw(); },
-    () => list.replaceChildren(h('li', { className: 'empty' }, t("Can't load the catalogue right now."))));
+    () => fill(list, h('li', { className: 'empty' }, t("Can't load the catalogue right now."))));
 }
 
 const EVENT_LABEL = { kickoff: 'Kick-off', goal: 'Goals', red: 'Red cards', 'half-time': 'Half time', 'full-time': 'Full time',

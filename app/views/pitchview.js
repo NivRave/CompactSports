@@ -1,6 +1,6 @@
 import { t } from '../lib/i18n.js';
 import { pitchRows } from '../lib/pitch.js';
-import { h, svg } from './dom.js';
+import { h, svg, put } from './dom.js';
 import { getPrefs, isFollowedPlayer } from '../lib/prefs.js';
 
 // Pitch markings in metres (105 x 68), horizontal: home attacks right.
@@ -93,6 +93,6 @@ export function openPlayerSheet(p, lineup, playerHref) {
       h('button', { type: 'button', className: 'btn', onclick: () => dialog.close() }, t('Close'))));
   dialog.addEventListener('close', () => dialog.remove());
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
-  document.body.append(dialog);
+  put(document.body, dialog);
   dialog.showModal();
 }

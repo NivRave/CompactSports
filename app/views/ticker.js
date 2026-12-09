@@ -7,7 +7,7 @@ import { keepPolling } from '../lib/alerts.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey } from '../lib/day.js';
 import { href } from '../lib/router.js';
-import { h, emptyNote } from './dom.js';
+import { h, emptyNote, put, fill } from './dom.js';
 import { fetchDay, matchRow } from './matches.js';
 import { watch } from './alerts.js';
 import { iconButton } from './extras.js';
@@ -19,20 +19,20 @@ export function render(el, route, shell) {
   shell.header({ title: t('Goal ticker'), back: '#/' });
   shell.action(iconButton('big', t('Big screen'), () => { location.hash = href.big(); }));
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
-  el.append(body);
+  put(el, body);
   const p = getPrefs(), comps = orderedCompetitions(allCompetitions(p), p);
 
   async function load({ active }) {
     const groups = await fetchDay(comps, dayKey());
     if (!active()) return false;
     body.removeAttribute('aria-busy');
-    if (groups.every(g => g.error)) { body.replaceChildren(emptyNote(t("Can't reach ESPN right now."))); throw new Error('offline'); }
+    if (groups.every(g => g.error)) { fill(body, emptyNote(t("Can't reach ESPN right now."))); throw new Error('offline'); }
     const all = groups.flatMap(g => g.matches ?? []);
     watch(all);
     const started = all.filter(m => m.state !== 'pre');
     const shown = started.filter(m => !spoilerHidden(m, getPrefs()));
     const feed = tickerFeed(shown), live = shown.filter(m => m.state === 'in');
-    body.replaceChildren(h('div', { className: 'ticker' },
+    fill(body, h('div', { className: 'ticker' },
       h('section', { className: 'ticker-feed' },
         h('h2', { className: 'group-title' }, t('Goals and red cards today')),
         feed.length ? h('ol', { className: 'plain-list' }, feed.map(({ match: m, ev }) => h('li', {},

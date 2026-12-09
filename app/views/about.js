@@ -1,4 +1,4 @@
-import { h } from './dom.js';
+import { h, put } from './dom.js';
 import { t } from '../lib/i18n.js';
 
 const REPO = 'https://github.com/NivRave/CompactSports';
@@ -7,7 +7,7 @@ const REPO = 'https://github.com/NivRave/CompactSports';
 export function render(el, route, shell) {
   shell.header({ title: t('About'), back: '#/settings' });
   const section = (title, ...body) => [h('h2', { className: 'group-title' }, title), h('div', { className: 'prose' }, ...body)];
-  el.append(
+  put(el, 
     ...section(t('Why CompactSports'),
       h('p', {}, t('Score apps are free, but full of ads, betting and tracking. CompactSports shows the football and nothing else: no ads, no betting, no tracking and no account. It is free for everyone.'))),
     ...section(t('Privacy'),

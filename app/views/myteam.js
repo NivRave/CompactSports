@@ -7,7 +7,7 @@ import { getPrefs, updatePrefs, primaryTeam, setPrimary, refreshTeam, findCompet
 import { seasonSummary, nextAndLast, mainLeague, tableSlugs, countdown, topBy } from '../lib/team.js';
 import { dayKey, dayLabel, formatDate } from '../lib/day.js';
 import { href } from '../lib/router.js';
-import { h, crest, emptyNote, staleNote, formChips } from './dom.js';
+import { h, crest, emptyNote, staleNote, formChips, put, fill } from './dom.js';
 import { matchRow } from './matches.js';
 import { teamForm } from './team.js';
 import { seasonView, sliceView, h2hView, runInView } from './teamparts.js';
@@ -27,14 +27,14 @@ export function render(el, route, shell) {
   shell.header({ title: team.name });
   let live = true;
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
-  el.append(body);
+  put(el, body);
 
   schedules(team.id).then(async ([res, fix]) => {
     if (!live) return;
     const results = res.status === 'fulfilled' ? res.value.data : null, fixtures = fix.status === 'fulfilled' ? fix.value.data : null;
     const info = results?.team ?? fixtures?.team;
     body.removeAttribute('aria-busy');
-    if (!info) { body.replaceChildren(emptyNote(t("Can't load this team right now.")), changeLink()); return; }
+    if (!info) { fill(body, emptyNote(t("Can't load this team right now.")), changeLink()); return; }
     const all = [...new Map([...(results?.matches ?? []), ...(fixtures?.matches ?? [])].map(m => [m.id, m])).values()];
     const league = mainLeague(all);
     if (info.color !== team.color || info.logo !== team.logo || league !== team.league) updatePrefs(p => refreshTeam(p, { ...info, altColor: team.altColor, league }));
@@ -44,7 +44,7 @@ export function render(el, route, shell) {
     const form = teamForm(results?.matches ?? [], info.id);
     const stale = [res, fix].find(r => r.status === 'fulfilled' && r.value.stale);
     const tables = h('div', {}), scorer = h('div', {}), h2h = h('div', {}), run = h('div', {}), stars = h('div', {});
-    body.replaceChildren(...[
+    fill(body, ...[
       h('div', { className: 'team-head' },
         h('div', { className: 'team-id' }, crest(info), h('a', { href: href.team(mainLeague(all) ?? 'all', info.id) }, h('strong', {}, info.name))),
         h('p', { className: 'team-meta' }, h('span', { className: 'muted' }, info.standing), form.length > 0 && formChips(form))),
@@ -69,14 +69,14 @@ export function render(el, route, shell) {
       standings[slug] = r.data;
       return sliceView(r.data, info.id, { slug, name: compName(slug, leagues), zoneOf: x => zoneOf(x, findCompetition(slug)?.zones) });
     }, () => null)));
-    if (live) tables.replaceChildren(...views.filter(Boolean));
+    if (live) fill(tables, ...views.filter(Boolean));
 
     // T9: the record against the next opponent over this season and the two before (all competitions).
     const opp = next && (next.home.id === info.id ? next.away : next.home);
     const season = results?.season ?? fixtures?.season;
     if (opp?.id && season) {
       Promise.allSettled([1, 2].map(n => cached(`tsea:${info.id}:${season - n}`, TTL.day, () => fetchTeamSchedule(info.id, false, league, season - n))))
-        .then(rs => { if (live) h2h.replaceChildren(h2hView(headToHead([all, ...rs.filter(r => r.status === 'fulfilled').map(r => r.value.data.matches)], info.id, opp.id), opp, 3, info.id)); });
+        .then(rs => { if (live) fill(h2h, h2hView(headToHead([all, ...rs.filter(r => r.status === 'fulfilled').map(r => r.value.data.matches)], info.id, opp.id), opp, 3, info.id)); });
     }
 
     // T8: the next five fixtures with each opponent's position (from the tables above) and form (from its results).
@@ -85,7 +85,7 @@ export function render(el, route, shell) {
       const home = m.home.id === info.id, them = home ? m.away : m.home;
       const sched = await cached('tsch:' + them.id, TTL.stats, () => fetchTeamSchedule(them.id, false, m.slug)).then(r => r.data.matches, () => []);
       return { match: m, opponent: them, home, rank: standings[m.slug]?.find(r => r.teamId === them.id)?.rank ?? null, form: teamForm(sched, them.id) };
-    })).then(rows => { if (live) run.replaceChildren(runInView(rows) ?? ''); });
+    })).then(rows => { if (live) fill(run, runInView(rows) ?? ''); });
 
     // T13: followed players' numbers in their current competition (the first split ESPN lists).
     const players = getPrefs().players.slice(0, 5);
@@ -94,7 +94,7 @@ export function render(el, route, shell) {
         .then(rows => {
           if (!live) return;
           const pick = (s, label) => s?.stats.find(v => v.label === label)?.value ?? '0';
-          stars.replaceChildren(h('h2', { className: 'group-title' }, t('Players you follow')), h('ul', { className: 'plain-list' }, rows.map(([x, ov]) => {
+          fill(stars, h('h2', { className: 'group-title' }, t('Players you follow')), h('ul', { className: 'plain-list' }, rows.map(([x, ov]) => {
             const s = ov?.seasons?.[0];
             return h('li', {}, h('a', { className: 'away-row', href: href.player(x.slug, x.id) }, x.name,
               h('small', { className: 'muted' }, s ? ` · ${s.name}: ${t('{g} goals, {a} assists in {n} apps', { g: pick(s, 'Total Goals'), a: pick(s, 'Assists'), n: pick(s, 'Appearances') })}` : '')));
@@ -108,7 +108,7 @@ export function render(el, route, shell) {
     const goals = topBy(squad, 'totalGoals'), assists = topBy(squad, 'goalAssists');
     if (!live || !goals) return;
     const who = p => h('a', { href: href.player(league, p.id) }, p.name);
-    scorer.replaceChildren(h('h2', { className: 'group-title' }, t('{comp} top scorers', { comp: compName(league, leagues) })),
+    fill(scorer, h('h2', { className: 'group-title' }, t('{comp} top scorers', { comp: compName(league, leagues) })),
       h('p', { className: 'season-line' }, t('Top scorer: '), who(goals), ` (${goals.stats.totalGoals})`,
         assists && [' · ', t('Most assists: '), who(assists), ` (${assists.stats.goalAssists})`]));
   });
@@ -136,13 +136,13 @@ export function picker(el, shell, { onPick } = {}) {
   const teams = h('div', {});
   const comps = orderedCompetitions(allCompetitions(p), p).filter(c => c.sport !== 'basketball');
   const open = c => {
-    teams.replaceChildren(emptyNote(t('Loading…')));
-    cached('tbl:' + c.slug, TTL.table, () => fetchStandings(c.slug)).then(r => teams.replaceChildren(
+    fill(teams, emptyNote(t('Loading…')));
+    cached('tbl:' + c.slug, TTL.table, () => fetchStandings(c.slug)).then(r => fill(teams, 
       h('h2', { className: 'group-title' }, c.name),
       r.data.length ? h('ul', { className: 'plain-list' }, r.data.map(x => row({ id: x.teamId, name: x.team, short: x.short, logo: x.logo })))
-        : emptyNote(t('No table available.'))), () => teams.replaceChildren(emptyNote(t("Can't reach ESPN right now."))));
+        : emptyNote(t('No table available.'))), () => fill(teams, emptyNote(t("Can't reach ESPN right now."))));
   };
-  el.append(
+  put(el, 
     h('p', { className: 'intro' }, t('Pick your team. CompactSports then shows its next match, results, tables and season here.')),
     searchBox({ onTeam: done }),
     p.teams.length > 0 && [h('h2', { className: 'group-title' }, t('Followed teams')), h('ul', { className: 'plain-list' }, p.teams.map(row))],

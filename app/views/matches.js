@@ -20,7 +20,7 @@ import { fetchStandings } from '../providers/espn.js';
 import { primaryTeam } from '../lib/prefs.js';
 import { lastVisit } from '../lib/visit.js';
 import { spoilerHidden } from '../lib/spoilers.js';
-import { h, crest, staleNote, errorRow, emptyNote } from './dom.js';
+import { h, crest, staleNote, errorRow, emptyNote, put, fill } from './dom.js';
 
 const SHORT = { halftime: 'HT', ft: 'FT', aet: 'AET', pens: 'Pens', postponed: 'Postp.', cancelled: 'Canc.', delayed: 'Delayed' };
 const LONG = { halftime: 'Half time', ft: 'Full time', aet: 'After extra time', pens: 'After penalties', postponed: 'Postponed', cancelled: 'Cancelled', delayed: 'Delayed' };
@@ -188,7 +188,7 @@ export function render(el, route, shell) {
   const dayLink = (d, label, cls) => h('a', { className: 'icon-btn ' + cls, href: href.matches(d === today ? null : d), 'aria-label': label });
   const days = month => matchDays(comps, month);
   const body = h('div', { className: 'groups', 'aria-busy': 'true' }, emptyNote(t('Loading…')));
-  el.append(
+  put(el, 
     h('div', { className: 'daybar' },
       dayLink(addDays(day, -1), t('Previous day'), 'chev-left'),
       h('button', { type: 'button', className: 'day', 'aria-haspopup': 'dialog', 'aria-label': t('{day}. Pick a day', { day: dayLabel(day, today) }),
@@ -204,7 +204,7 @@ export function render(el, route, shell) {
     const prev = prevMatchDay([...set], day), next = nextMatchDay([...set], day);
     const link = (d, text) => d && h('a', { className: 'btn', href: href.matches(d === today ? null : d) }, `${text} ${dayLabel(d, today)}`);
     if (body.isConnected && (prev || next) && !body.querySelector('.day-jump')) {
-      body.append(h('p', { className: 'empty day-jump' }, link(prev, t('Previous match day:')), link(next, t('Next match day:'))));
+      put(body, h('p', { className: 'empty day-jump' }, link(prev, t('Previous match day:')), link(next, t('Next match day:'))));
     }
   }
 
@@ -213,7 +213,7 @@ export function render(el, route, shell) {
     const [groups] = await Promise.all([fetchDay(comps, day), loadRivals()]);
     body.removeAttribute('aria-busy');
     if (groups.every(g => g.error)) {
-      body.replaceChildren(emptyNote(t("Can't reach ESPN right now.")),
+      fill(body, emptyNote(t("Can't reach ESPN right now.")),
         h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, t('Retry'))));
       throw new Error('all competitions failed'); // poller retries with backoff
     }
@@ -225,7 +225,7 @@ export function render(el, route, shell) {
     // A followed team playing live puts its score in the tab title.
     const mine = all.find(m => m.state === 'in' && (favourites.teams.includes(m.home.id) || favourites.teams.includes(m.away.id)) && !spoilerHidden(m, getPrefs()));
     if (!route.pane) document.title = mine ? liveTitle(mine) : 'CompactSports';
-    body.replaceChildren(...groupsView(groups, favourites));
+    fill(body, ...groupsView(groups, favourites));
     if (!body.querySelector('.group')) offerMatchDays();
     const next = pollAgain(groups);
     if (next === 'retry') throw new Error('some competitions failed'); // backoff retry
