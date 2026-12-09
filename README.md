@@ -11,7 +11,7 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
 - **Competitions:** Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League and Conference League. You can add more from ESPN's catalogue of about 220 (Settings → Competitions → Add competitions), and switch on basketball (NBA) under Settings → Other sports.
 - **Matches:** matches by day with live scores, a day picker with match-day dots, and a "My matches" group for followed teams.
 - **Match pages:** events, a preview before kick-off, lineups on a pitch with player stats, a shot map, a momentum chart (CompactSports' own experimental measure), team stats and commentary.
-- **Competition pages:** tables with ESPN's qualification and relegation zones, past seasons, a live table while matches are in play, top scorers and assists, and brackets for UEFA knockout rounds.
+- **Competition pages:** every fixture and result by month, opening at the next match day (UEFA rounds named), tables with ESPN's qualification and relegation zones, past seasons, a live table while matches are in play, top scorers and assists, and brackets for UEFA knockout rounds.
 - **Team and player pages:** form, fixtures and results across competitions, squad, a calendar download, and player season stats.
 - **Alerts while the app is open:** goals, red cards, kick-off, half time and full time, with optional sound and vibration.
 - **Sharing:** a share card for a match, calendar (`.ics`) files, and a floating scoreboard window on desktop Chrome and Edge.
@@ -86,7 +86,7 @@ The site is hosted on Cloudflare Pages through its Git integration:
 - **Build command:** none
 - **Output directory:** `app`
 
-Every push to `master` deploys, and other branches get preview URLs.
+Every push to `master` deploys, and other branches get preview URLs. When an open app notices a new version it reloads by itself if it was opened in the last 10 seconds, and otherwise shows "Updated · Tap to refresh".
 
 ## Push relay
 

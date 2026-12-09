@@ -155,3 +155,35 @@ All listed under "Calls made" above, plus the final review's corrections. The on
 7. Now and then, run `npm run check-espn` from home to catch ESPN changes early.
 8. The `roadmap/*` branches exist only on this machine; delete them when you like (`git branch -D roadmap/…`).
 
+# Roadmap 2
+
+Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started 9 Dec 2026 about 19:00 UTC. One branch per step, merged to `master` when its tests pass, then checked on the live site.
+
+## Progress
+
+| Step | Items | Branch | Status |
+|---|---|---|---|
+| 0 | README audit; README rule in `CLAUDE.md` | `roadmap2/0-readme` | done |
+| 1 | X1, X2, G12 | `roadmap2/1-fixes-schedule` | done |
+
+## Calls made
+
+- **README audit:** the old README said nothing about the hosts the app talks to, the settings or the relay's state. The audit added them, says plainly that push alerts don't work until a relay is deployed, and lists what was never checked on a device.
+- **X1:** the coach is dropped in the parser, not only hidden, so no later screen can show it by accident.
+- **X2:** the worker's per-file background refresh compares `ETag`, then `Last-Modified`, then `Content-Length` with the cached copy. Once every pending write has landed it messages open pages. A page opened less than 10 seconds earlier, before any tap or key, reloads by itself; otherwise a bar says "Updated · Tap to refresh". Without any of those headers nothing is announced, which is the old behaviour.
+- **G12 default tab:** Matches is the first and default tab, so the competition links on the Matches screen now open the schedule; the table is one tab away (`#/competition/{slug}/table`). Month changes replace the history entry, like tab changes, so Back leaves the page.
+- **G12 anchor and live scores:** the tab opens at today, or at the next match day from the dateless scoreboard when that is later. It polls only today's scoreboard, and only while one of today's matches is live or kicks off within 15 minutes. NBA months are shown without that live patch, because ESPN's NBA day is a US day.
+- **G12 rounds:** UEFA round names from `leagues[0].calendar` head the first day of each round. Domestic calendars list days but no round numbers, so domestic days carry no round label.
+- **Styles:** Roadmap 2 styles live in `app/styles/more.css`, because `app.css` was at 31 of its 40 KB per-file limit.
+
+## Blocked
+
+(none yet)
+
+## Data coverage
+
+- **G12:** month (`?dates=202612`) and dateless scoreboards checked for all eight competitions on 9 Dec. All returned the normal shape.
+  - Raw month sizes: from 199 KB (Ligue 1, 18 matches) to 602 KB (Premier League, 60 matches).
+  - Next match day: present for all eight.
+  - `calendarType`: `day` for the five leagues; `list` with six rounds for the three UEFA competitions.
+

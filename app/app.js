@@ -13,6 +13,7 @@ import { setTimeFormat, setLocale } from './lib/day.js';
 import { setImages } from './views/dom.js';
 import { showInstallHint } from './views/alerts.js';
 import { syncFilter } from './views/push.js';
+import { updateAction } from './lib/update.js';
 
 const view = document.getElementById('view');
 const title = document.getElementById('title');
@@ -97,4 +98,15 @@ showInstallHint();
 // Service workers need https or localhost; on other origins the app simply runs uncached.
 if ('serviceWorker' in navigator && isSecureContext) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
+  // A new version finished downloading: reload if the app was only just opened, else offer a refresh.
+  const startedAt = Date.now();
+  let interacted = false;
+  for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { interacted = true; }, { once: true });
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data?.type !== 'updated') return;
+    if (updateAction({ startedAt, interacted }) === 'reload') return location.reload();
+    if (!document.querySelector('.toast-update')) {
+      document.getElementById('toasts').append(h('button', { type: 'button', className: 'toast toast-update', onclick: () => location.reload() }, t('Updated · Tap to refresh')));
+    }
+  });
 }

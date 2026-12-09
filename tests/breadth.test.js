@@ -24,7 +24,7 @@ test('A4: added competitions join the defaults once; junk entries are dropped', 
 });
 
 test('A4: competition pages accept any well-formed slug', () => {
-  assert.deepEqual(parseRoute('#/competition/usa.1'), { name: 'competition', slug: 'usa.1', tab: 'table' });
+  assert.deepEqual(parseRoute('#/competition/usa.1'), { name: 'competition', slug: 'usa.1', tab: 'matches', month: null });
   assert.deepEqual(parseRoute('#/competition/<x>'), { name: 'notfound' });
 });
 

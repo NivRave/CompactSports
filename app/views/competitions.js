@@ -2,8 +2,9 @@ import { t } from '../lib/i18n.js';
 import { zoneFor } from '../config.js';
 import { fetchStandings, fetchStatistics, fetchSeasons, fetchLeagues, fetchMonth, fetchStandingsGroups } from '../providers/espn.js';
 import { liveTable, buildBracket, freshLive } from '../lib/pitch.js';
-import { dayKey } from '../lib/day.js';
-import { cached, TTL, keysWithData } from '../lib/cache.js';
+import { cached, TTL } from '../lib/cache.js';
+import { dayKey, monthTtl } from '../lib/day.js';
+import { renderSchedule } from './schedule.js';
 import { href } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton } from './dom.js';
 import { getPrefs, updatePrefs, toggleComp, allCompetitions, orderedCompetitions, findCompetition } from '../lib/prefs.js';
@@ -76,7 +77,7 @@ function leadersView(list, what, slug) {
 // Knockout rounds of the season that starts in `year`: matches from February to June of the next year.
 async function seasonKnockouts(slug, year) {
   const months = ['02', '03', '04', '05', '06'].map(m => `${year + 1}${m}`);
-  const results = await Promise.allSettled(months.map(m => cached(`month:${slug}:${m}`, TTL.day, () => fetchMonth(slug, m))));
+  const results = await Promise.allSettled(months.map(m => cached(`month:${slug}:${m}`, monthTtl(m), () => fetchMonth(slug, m))));
   return buildBracket(results.flatMap(r => (r.status === 'fulfilled' ? r.value.data : [])));
 }
 
@@ -117,8 +118,8 @@ export function renderCompetition(el, route, shell) {
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
   const knockout = route.slug.startsWith('uefa.');
   const basket = comp.sport === 'basketball';
-  el.append(...[basket ? null : tabs([['table', t('Table')], ['scorers', t('Scorers')], ['assists', t('Assists')], ...(knockout ? [['bracket', t('Bracket')]] : [])]
-    .map(([k, label]) => [k, label, href.competition(route.slug, k)]), route.tab), body].filter(Boolean));
+  const tabList = [['matches', t('Matches')], ['table', t('Table')], ...(basket ? [] : [['scorers', t('Scorers')], ['assists', t('Assists')]]), ...(knockout ? [['bracket', t('Bracket')]] : [])];
+  el.append(tabs(tabList.map(([k, label]) => [k, label, href.competition(route.slug, k)]), route.tab), body);
 
   let live = true, season = null; // null = current season
   const show = (r, view, toolbar) => {
@@ -156,6 +157,10 @@ export function renderCompetition(el, route, shell) {
     }, fail);
   }
 
+  if (route.tab === 'matches') {
+    const stop = renderSchedule(body, route);
+    return () => { live = false; stop(); };
+  }
   if (basket) {
     // Basketball: one table per conference, ranked by seed.
     cached('tblg:' + route.slug, TTL.table, () => fetchStandingsGroups(route.slug)).then(r => show(r, r.data.length ? r.data.flatMap(g => [

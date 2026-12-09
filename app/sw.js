@@ -1,7 +1,7 @@
 // Caches the app's own files so it opens instantly and installs. ESPN data and logos are never intercepted.
-// shortcut: stale-while-revalidate per file, so the first load after a deploy runs the previous version
-// (rarely, a mix of old and new files). Upgrade to versioned precaching if a release ever changes module interfaces.
-const CACHE = 'cs-shell-v12'; // bump when SHELL changes so old caches are dropped
+// Stale-while-revalidate per file: the first load after a deploy runs the previous version, so when a refreshed
+// file differs from the cached one the worker waits for every pending write and tells open pages (X2).
+const CACHE = 'cs-shell-v13'; // bump when SHELL changes so old caches are dropped
 const SHELL = [
   './',
   './app.js',
@@ -35,6 +35,9 @@ const SHELL = [
   './views/competitions.js',
   './styles/tokens.css',
   './styles/app.css',
+  './styles/more.css',
+  './lib/update.js',
+  './views/schedule.js',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
@@ -56,12 +59,26 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   const cache = caches.open(CACHE);
+  const hit = cache.then(c => c.match(req, { ignoreSearch: true }));
   const fresh = fetch(req);
   const copy = fresh.then(res => (res.ok ? res.clone() : null)); // clone before the page starts reading the body
+  pending++;
   // The worker stays alive until the refreshed copy is stored, so the next load really gets it.
-  event.waitUntil(Promise.all([cache, copy]).then(([c, res]) => res && c.put(req, res)).catch(() => {}));
-  event.respondWith(cache.then(c => c.match(req, { ignoreSearch: true })).then(hit => hit || fresh));
+  event.waitUntil(Promise.all([cache, copy, hit]).then(([c, res, old]) => {
+    if (res && old && version(old) !== version(res)) changed = true;
+    return res && c.put(req, res);
+  }).catch(() => {}).finally(settle));
+  event.respondWith(hit.then(h => h || fresh));
 });
+
+const version = res => ['etag', 'last-modified', 'content-length'].map(k => res.headers?.get?.(k) ?? '').join('|');
+let pending = 0, changed = false;
+// Once nothing is still being stored, announce a changed app to every open page (it offers a refresh).
+async function settle() {
+  if (--pending > 0 || !changed) return;
+  changed = false;
+  for (const c of await clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ type: 'updated' });
+}
 
 // Push alerts from the owner's relay: show the notification and update the icon badge.
 self.addEventListener('push', event => {

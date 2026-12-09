@@ -313,10 +313,9 @@ export function parseTeamSchedule(json) {
   return { team, matches };
 }
 
+// ESPN's roster also carries a coach, but it is stale (Arsenal's showed Arsene Wenger), so it is not read.
 export function parseRoster(json) {
-  const c = json?.coach?.[0];
   return {
-    coach: c ? (`${c.firstName ?? ''} ${c.lastName ?? ''}`.trim() || null) : null,
     players: (json?.athletes ?? []).map(a => ({
       id: String(a.id ?? ''), name: a.displayName ?? '', jersey: String(a.jersey ?? ''),
       position: a.position?.abbreviation ?? '', age: typeof a.age === 'number' ? a.age : null,
@@ -383,6 +382,14 @@ export function parseCalendar(json) {
 }
 
 const currentUrl = slug => `${site(slug)}scoreboard`;
+// The dateless scoreboard: the next match day, and round names with dates for round-based calendars (UEFA).
+export function parseCurrent(json) {
+  const d = json?.day?.date, lg = json?.leagues?.[0];
+  const rounds = lg?.calendarType === 'list' ? (lg.calendar?.[0]?.entries ?? []).filter(r => r.label && r.startDate && r.endDate)
+    .map(r => ({ label: r.label, start: r.startDate, end: r.endDate })) : [];
+  return { day: /^\d{4}-\d{2}-\d{2}$/.test(d ?? '') ? d.replaceAll('-', '') : null, rounds };
+}
+export const fetchCurrent = async slug => parseCurrent(await getJson(currentUrl(slug)));
 export const fetchCalendar = async slug => parseCalendar(await getJson(currentUrl(slug)));
 export const fetchScoreboard = async (slug, day) => parseScoreboard(await getJson(scoreboardUrl(slug, day)), slug);
 // Standings split into groups (NBA conferences), each sorted by seed.

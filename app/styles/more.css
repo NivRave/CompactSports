@@ -1,0 +1,9 @@
+/* Roadmap 2 screens. Tokens only; app.css holds the base components. */
+
+/* X2: a new version is ready */
+.toast-update { border-inline-start-color: var(--color-primary); width: 100%; text-align: start; font: inherit; cursor: pointer; }
+
+/* G12: a competition's schedule */
+.day-title .round { color: var(--color-text-muted); font-weight: 400; }
+.day-title .round::before { content: " · "; }
+.group[id] { scroll-margin-top: 56px; }

@@ -9,7 +9,7 @@ import { keepPolling } from '../lib/alerts.js';
 import { pipSupported, openPip, updatePip, iconButton, pipOpen } from './extras.js';
 import { updateBadge } from './push.js';
 import { startPoll } from '../lib/poll.js';
-import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay, onLocalDay } from '../lib/day.js';
+import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay, onLocalDay, monthTtl } from '../lib/day.js';
 import { href } from '../lib/router.js';
 import { h, crest, staleNote, errorRow, emptyNote } from './dom.js';
 
@@ -96,7 +96,7 @@ export async function matchDays(comps, month = null) {
     else roundBased.push(comps[i]);
   });
   if (month) {
-    const months = await Promise.allSettled(roundBased.map(c => cached(`month:${c.slug}:${month}`, TTL.day, () => fetchMonth(c.slug, month))));
+    const months = await Promise.allSettled(roundBased.map(c => cached(`month:${c.slug}:${month}`, monthTtl(month), () => fetchMonth(c.slug, month))));
     for (const r of months) if (r.status === 'fulfilled') r.value.data.forEach(m => days.add(m.date.slice(0, 10).replaceAll('-', '')));
   }
   return days;

@@ -1,4 +1,5 @@
 import { t } from './i18n.js';
+import { TTL } from './cache.js';
 // Days are local-time "YYYYMMDD" keys, the same format ESPN's ?dates= takes.
 // shortcut: ESPN's day bucket is used as-is; a user far from Europe may see a late match under the wrong local day.
 // Upgrade by fetching the neighbouring day and filtering on kickoff time if non-European leagues are added.
@@ -84,3 +85,25 @@ export function formatDate(iso, opts) {
   const d = new Date(iso ?? '');
   return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat(currentLocale, opts).format(d);
 }
+
+// Months are "YYYYMM" keys, the other format ESPN's ?dates= takes.
+export const addMonths = (yyyymm, n) => {
+  const d = new Date(+yyyymm.slice(0, 4), +yyyymm.slice(4, 6) - 1 + n, 1);
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}`;
+};
+// A past month never changes, the current one changes during matches, a future one only when fixtures move.
+export function monthTtl(yyyymm, now = new Date()) {
+  const cur = dayKey(now).slice(0, 6);
+  return yyyymm < cur ? TTL.day : yyyymm === cur ? TTL.table : TTL.stats;
+}
+// Matches grouped by local day, in kick-off order.
+export function groupByDay(matches) {
+  const days = new Map();
+  for (const m of [...matches].sort((a, b) => a.date.localeCompare(b.date))) {
+    const k = dayKey(new Date(m.date));
+    if (k) (days.get(k) ?? days.set(k, []).get(k)).push(m);
+  }
+  return [...days].map(([day, list]) => ({ day, matches: list }));
+}
+// The round (UEFA "League Phase", "Rd of 16") a kick-off falls in.
+export const roundOf = (iso, rounds) => rounds.find(r => iso >= r.start && iso < r.end)?.label ?? null;

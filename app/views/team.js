@@ -44,11 +44,10 @@ function matchesView(results, fixtures, team) {
     played.map(row));
 }
 
-function squadView({ coach, players }, slug) {
+function squadView({ players }, slug) {
   if (!players.length) return emptyNote(t('Squad not available.'));
   const sections = POSITIONS.map(([pos, title]) => [title, players.filter(p => p.position === pos)]).filter(([, list]) => list.length);
   return h('div', {},
-    coach && h('p', { className: 'preview-line' }, h('span', { className: 'muted' }, t('Coach ')), coach),
     sections.map(([title, list]) => [
       h('h2', { className: 'group-title' }, t(title)),
       h('ul', { className: 'players' }, list.sort((a, b) => (+a.jersey || 99) - (+b.jersey || 99)).map(p => h('li', { className: 'player' },

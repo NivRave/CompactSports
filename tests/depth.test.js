@@ -52,15 +52,16 @@ test('B6: team schedule across competitions, scores given as objects', () => {
   assert.deepEqual(parseTeamSchedule({}), { team: null, matches: [] });
 });
 
-test('B6: squad by position with coach', () => {
-  const { coach, players } = parseRoster(fx('team-eng.1-359-roster.json'));
-  assert.equal(coach, 'Arsene Wenger');
+test('B6 + X1: squad by position, and no coach (the ESPN coach field is stale)', () => {
+  const r = parseRoster(fx('team-eng.1-359-roster.json'));
+  const { players } = r;
+  assert.equal('coach' in r, false);
   assert.equal(players.length, 33);
   const raya = players.find(p => p.jersey === '1');
   assert.equal(raya.name, 'David Raya'); assert.equal(raya.position, 'G'); assert.equal(typeof raya.age, 'number');
   assert.ok(players.every(p => ['G', 'D', 'M', 'F', ''].includes(p.position)));
   assert.ok(players.every(p => p.injury === null || typeof p.injury === 'string'));
-  assert.deepEqual(parseRoster({}), { coach: null, players: [] });
+  assert.deepEqual(parseRoster({}).players, []);
 });
 
 test('B6: team routes; match and team routes accept any well-formed slug', () => {
