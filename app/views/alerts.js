@@ -1,0 +1,100 @@
+import { detectChanges, installHint } from '../lib/alerts.js';
+import { getPrefs, updatePrefs, isFollowed } from '../lib/prefs.js';
+import { href } from '../lib/router.js';
+import { h } from './dom.js';
+
+let seen = new Map(); // shared by every screen, so moving between screens never re-announces anything
+const LABEL = { goal: 'Goal', red: 'Red card', kickoff: 'Kick-off', 'full-time': 'Full time' };
+const toasts = () => document.getElementById('toasts');
+
+// Feed every refresh's matches in. `own` is the id of the match whose page is open: it always alerts.
+export function watch(matches, own = null) {
+  const r = detectChanges(seen, matches);
+  seen = r.next;
+  const p = getPrefs();
+  for (const c of r.changes) {
+    const m = c.match;
+    const followed = isFollowed(p, m.home.id) || isFollowed(p, m.away.id);
+    const wanted = m.id === own || (p.alerts === 'all' && (c.kind === 'goal' || c.kind === 'red')) || (p.alerts === 'followed' && followed);
+    if (wanted) announce(c, p);
+  }
+}
+
+function announce({ kind, side, match: m }, p) {
+  const scorer = kind === 'goal' && [...(m.events ?? [])].reverse().find(e => ['goal', 'penalty'].includes(e.kind) && e.teamId === m[side].id)?.players?.[0];
+  const text = [LABEL[kind] + (scorer ? ` · ${scorer}` : ''),
+    `${m.home.short || m.home.name} ${m.home.score ?? 0}–${m.away.score ?? 0} ${m.away.short || m.away.name}`,
+    (kind === 'goal' || kind === 'red') && m.clock].filter(Boolean).join(' · ');
+  const el = h('a', { className: 'toast toast-' + kind, href: href.match(m.slug, m.id), onclick: () => el.remove() }, text);
+  const box = toasts();
+  if (!box) return;
+  while (box.children.length >= 3) box.firstChild.remove();
+  box.append(el);
+  setTimeout(() => el.remove(), 8000);
+  // Browsers refuse (and log an error) before the user has interacted with the page.
+  if (p.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(kind === 'goal' ? [120, 60, 120] : 120);
+  if (p.sound) tone(kind === 'goal' ? 2 : 1);
+}
+
+// A short tone made in the browser: no sound files, nothing downloaded.
+let audio = null;
+function tone(beeps) {
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+    for (let i = 0; i < beeps; i++) {
+      const t = audio.currentTime + i * 0.22, osc = audio.createOscillator(), gain = audio.createGain();
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t); osc.stop(t + 0.2);
+    }
+  } catch { /* audio unavailable: the toast is enough */ }
+}
+
+export const liveTitle = m => `${m.home.short || m.home.name} ${m.home.score ?? 0}–${m.away.score ?? 0} ${m.away.short || m.away.name}${m.clock ? ' ' + m.clock : ''} · CompactSports`;
+
+// Match mode: keep the screen awake while a live match page is open. Returns a cleanup function.
+export function wakeLockButton(shell) {
+  if (!('wakeLock' in navigator)) return () => {};
+  let lock = null, wanted = false;
+  const btn = h('button', { type: 'button', className: 'icon-btn', 'aria-pressed': 'false', 'aria-label': 'Keep screen on', title: 'Keep screen on' });
+  btn.append(h('span', { className: 'wake-icon', 'aria-hidden': 'true' }));
+  const acquire = async () => { try { lock = await navigator.wakeLock.request('screen'); } catch { wanted = false; sync(); } };
+  const sync = () => btn.setAttribute('aria-pressed', String(wanted));
+  btn.addEventListener('click', async () => {
+    wanted = !wanted; sync();
+    if (wanted) await acquire(); else { await lock?.release(); lock = null; }
+  });
+  // The browser drops the lock when the page is hidden; take it back on return.
+  const onVisible = () => { if (wanted && !document.hidden) acquire(); };
+  document.addEventListener('visibilitychange', onVisible);
+  shell.action(btn);
+  return () => { document.removeEventListener('visibilitychange', onVisible); lock?.release(); };
+}
+
+// Installation: the browser's own prompt where offered, otherwise instructions.
+let deferred = null;
+globalThis.addEventListener?.('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+export const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const canPrompt = () => !!deferred;
+export async function promptInstall() {
+  if (!deferred) return false;
+  deferred.prompt();
+  const { outcome } = await deferred.userChoice;
+  deferred = null;
+  return outcome === 'accepted';
+}
+export const iosHint = () => installHint(navigator.userAgent, standalone(), navigator.maxTouchPoints ?? 0);
+
+// One-time hint on iPhone/iPad Safari. It floats over the page, so the Matches list never grows.
+export function showInstallHint() {
+  if (getPrefs().hintSeen || !iosHint()) return;
+  const done = () => { updatePrefs(p => ({ ...p, hintSeen: true })); el.remove(); };
+  const el = h('div', { className: 'install-hint', role: 'note' },
+    h('p', {}, h('strong', {}, 'Install CompactSports. '), 'Tap Share, then "Add to Home Screen". It opens full screen and is needed for alerts on iPhone.'),
+    h('button', { type: 'button', className: 'btn', onclick: done }, 'Got it'));
+  document.body.append(el);
+}

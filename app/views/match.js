@@ -8,6 +8,7 @@ import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './d
 import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs } from '../lib/prefs.js';
 import { statusLines, statusLong } from './matches.js';
 import { shotMap, lineupPitch, openPlayerSheet } from './pitchview.js';
+import { watch, liveTitle, wakeLockButton } from './alerts.js';
 
 const KIND_LABEL = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', yellow: 'Yellow card', red: 'Red card', sub: 'Substitution' };
 
@@ -152,6 +153,7 @@ export function render(el, route, shell) {
     body);
 
   let lastOk = null; // savedAt of the data on screen, if any
+  let releaseWake = null; // match mode, offered while the match is live
   const ui = { lineup: 'pitch', shots: 'all' }; // view options survive the 30 s refresh
   let lastData = null;
   const draw = () => {
@@ -180,9 +182,13 @@ export function render(el, route, shell) {
     head.replaceChildren(header(m, route.slug), ...(r.stale ? [staleNote(r.savedAt)] : []));
     lastData = d;
     draw();
+    watch([m], m.id);
+    if (m.state === 'in') document.title = liveTitle(m);
+    if (m.state === 'in' && !releaseWake) releaseWake = wakeLockButton(shell);
     return m.state === 'in';
   }
 
   const every = refreshMs(getPrefs());
-  return startPoll(every ? load : async ctx => { await load(ctx); return false; }, every || 30_000);
+  const stop = startPoll(every ? load : async ctx => { await load(ctx); return false; }, every || 30_000);
+  return () => { stop(); releaseWake?.(); };
 }

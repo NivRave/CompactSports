@@ -10,7 +10,7 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 | 1 | A1 Favourites, A2 Settings, A3 day navigation | `roadmap/1-personal` | done |
 | 2 | B1 match preview, B5 commentary, B6 team pages | `roadmap/2-depth` | done |
 | 3 | B3 shot map, B2 pitch lineups and player sheet, B8 better tables | `roadmap/3-pitch` | done (B8 partly) |
-| 4 | C1 live alerts while open, C5 install guidance and shortcuts | `roadmap/4-app-feel` | todo |
+| 4 | C1 live alerts while open, C5 install guidance and shortcuts | `roadmap/4-app-feel` | done |
 | 5 | A4 choose competitions, B7 player pages, B9 brackets, B4 momentum | `roadmap/5-breadth` | todo |
 | 6 | C2 floating scoreboard, C3 share card, C4 calendar, C7 export/import | `roadmap/6-extras` | todo |
 | 7 | E2 change detector, E4 budget, E1 second provider | `roadmap/7-staying-power` | todo |
@@ -39,6 +39,10 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 - **B2 pitch lineups:** players are placed by formation line using their position code (depth, then left to right), which handles 4-3-3 and 4-2-3-1 correctly; if a formation and the starters don't add up, the Lineups tab falls back to the list. Pitch is the default; the choice survives refreshes. Tapping a player on the pitch or in the list opens a sheet with their match stats.
 - **B8 zones** now come from ESPN's `note` for every league, grouped into three kinds (top, Europe, relegation) with ESPN's own wording in the legend; the hand-written UEFA zones remain the fallback. **Past seasons** via a season picker (past tables cached a day). **Live table** ("as it stands") appears while a match in that competition is live, using the Matches screen's cached scoreboard; it ranks by points, goal difference, goals, which can differ from UEFA's real tie-breakers, and it refreshes when the page is opened or refreshed, not on a timer.
 - **B8 form column: not built.** ESPN's standings carry no form for any of the eight competitions, and building it from team schedules would cost 18–36 extra requests per table. Form is shown on team pages and match previews instead.
+
+- **C1 alerts** compare each refresh with the previous one, across all screens, so the first load and moving between screens never announce old events. Defaults: followed teams only (goals, red cards, kick-off, full time), sound off, vibration on. "All on screen" adds goals and red cards for every visible match. The open match page always alerts for its own match. Vibration is attempted only after the user has interacted with the page, because browsers otherwise refuse it with a console error.
+- **C1 match mode** is a top-bar button on live match pages (Screen Wake Lock), offered only where the browser supports it, re-acquired when the page becomes visible again and released on leaving.
+- **C5:** the one-time iPhone/iPad hint floats above the bottom navigation, so it never adds height to the Matches list. Chrome iOS is excluded from the hint. Settings has an Install section using the browser's own install prompt where offered.
 
 ## Blocked
 

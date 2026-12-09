@@ -8,6 +8,7 @@ import * as team from './views/team.js';
 import { getPrefs } from './lib/prefs.js';
 import { setTimeFormat } from './lib/day.js';
 import { setImages } from './views/dom.js';
+import { showInstallHint } from './views/alerts.js';
 
 const view = document.getElementById('view');
 const title = document.getElementById('title');
@@ -77,6 +78,7 @@ addEventListener('prefs', applyPrefs);
 applyPrefs();
 if (!location.hash && getPrefs().start === 'competitions') history.replaceState(null, '', '#/competitions');
 render();
+showInstallHint();
 
 // Service workers need https or localhost; on other origins the app simply runs uncached.
 if ('serviceWorker' in navigator && isSecureContext) {

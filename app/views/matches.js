@@ -3,6 +3,7 @@ import { fetchScoreboard, fetchCalendar } from '../providers/espn.js';
 import { cached, TTL, keysWithData } from '../lib/cache.js';
 import { getPrefs, orderedCompetitions, refreshMs } from '../lib/prefs.js';
 import { openPicker } from './picker.js';
+import { watch, liveTitle } from './alerts.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay } from '../lib/day.js';
 import { href } from '../lib/router.js';
@@ -129,6 +130,11 @@ export function render(el, route, shell) {
         h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, 'Retry')));
       throw new Error('all competitions failed'); // poller retries with backoff
     }
+    const all = groups.flatMap(g => g.matches ?? []);
+    watch(all);
+    // A followed team playing live puts its score in the tab title.
+    const mine = all.find(m => m.state === 'in' && (favourites.teams.includes(m.home.id) || favourites.teams.includes(m.away.id)));
+    document.title = mine ? liveTitle(mine) : 'CompactSports';
     body.replaceChildren(...groupsView(groups, favourites));
     if (!body.querySelector('.group')) offerMatchDays();
     const next = pollAgain(groups);

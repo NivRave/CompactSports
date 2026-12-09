@@ -1,6 +1,7 @@
 import { COMPETITIONS } from '../config.js';
 import { getPrefs, updatePrefs, toggleTeam, toggleComp, toggleHidden, moveComp, orderedCompetitions } from '../lib/prefs.js';
 import { h, emptyNote, svg, starButton } from './dom.js';
+import { canPrompt, promptInstall, standalone, iosHint } from './alerts.js';
 
 // A row of radio buttons styled as a segmented control.
 function choice(legend, name, options, value, onPick) {
@@ -36,6 +37,24 @@ export function render(el, route, shell) {
         h('label', { className: 'setting toggle' },
           h('span', {}, h('strong', {}, 'Data saver'), h('small', {}, 'Refresh every 60 s and skip team crests')),
           h('input', { type: 'checkbox', checked: p.dataSaver, onchange: e => set(q => ({ ...q, dataSaver: e.target.checked })) }))),
+
+      h('h2', { className: 'group-title' }, 'Alerts while open'),
+      h('div', { className: 'settings' },
+        choice('Alert me about', 'alerts', [['followed', 'Followed teams'], ['all', 'All on screen'], ['off', 'Off']], p.alerts, v => set(q => ({ ...q, alerts: v }))),
+        h('label', { className: 'setting toggle' },
+          h('span', {}, h('strong', {}, 'Sound'), h('small', {}, 'A short tone with each alert')),
+          h('input', { type: 'checkbox', checked: p.sound, onchange: e => set(q => ({ ...q, sound: e.target.checked })) })),
+        h('label', { className: 'setting toggle' },
+          h('span', {}, h('strong', {}, 'Vibrate'), h('small', {}, 'Where the device supports it')),
+          h('input', { type: 'checkbox', checked: p.vibrate, onchange: e => set(q => ({ ...q, vibrate: e.target.checked })) }))),
+      h('p', { className: 'empty' }, 'Alerts appear while CompactSports is open: goals and red cards, plus kick-off and full time for followed teams. The match you are viewing always alerts.'),
+
+      h('h2', { className: 'group-title' }, 'Install'),
+      standalone() ? h('p', { className: 'empty' }, 'CompactSports is installed on this device.')
+        : canPrompt() ? h('p', { className: 'empty' }, h('button', { type: 'button', className: 'btn', onclick: () => promptInstall().then(draw) }, 'Install CompactSports'))
+          : h('p', { className: 'empty' }, iosHint()
+            ? 'On iPhone and iPad: tap Share, then "Add to Home Screen".'
+            : 'Use your browser menu to install, for example "Install app" or "Add to Home screen".'),
 
       h('h2', { className: 'group-title' }, 'Followed teams'),
       p.teams.length

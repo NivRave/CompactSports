@@ -1,0 +1,30 @@
+// Pure helpers for in-app alerts and the install hint.
+
+const reds = (m, teamId) => (m.events ?? []).filter(e => e.kind === 'red' && e.teamId === teamId).length;
+const snapshot = m => ({ state: m.state, home: m.home.score ?? 0, away: m.away.score ?? 0, homeReds: reds(m, m.home.id), awayReds: reds(m, m.away.id) });
+const FINISHED = new Set(['ft', 'aet', 'pens']);
+
+// Compare this refresh with the previous one. A match seen for the first time is only a baseline,
+// so opening the app never fires alerts for things that already happened.
+export function detectChanges(prev, matches) {
+  const next = new Map(prev);
+  const changes = [];
+  for (const m of matches) {
+    const now = snapshot(m), was = prev.get(m.id);
+    next.set(m.id, now);
+    if (!was) continue;
+    if (was.state === 'pre' && m.state === 'in') changes.push({ kind: 'kickoff', side: null, match: m });
+    for (const side of ['home', 'away']) for (let i = was[side]; i < now[side]; i++) changes.push({ kind: 'goal', side, match: m });
+    for (const side of ['home', 'away']) for (let i = was[side + 'Reds']; i < now[side + 'Reds']; i++) changes.push({ kind: 'red', side, match: m });
+    if (was.state === 'in' && m.state === 'post' && FINISHED.has(m.phase)) changes.push({ kind: 'full-time', side: null, match: m });
+  }
+  return { changes, next };
+}
+
+// iPhone and iPad Safari outside the installed app need the manual "Add to Home Screen" step.
+// iPadOS reports itself as a Mac, so a Mac with a touch screen counts as an iPad.
+export function installHint(ua, standalone, maxTouchPoints) {
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1);
+  const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  return ios && safari && !standalone;
+}

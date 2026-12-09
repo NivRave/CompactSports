@@ -11,6 +11,10 @@ export const DEFAULTS = Object.freeze({
   refresh: 30,       // seconds between live refreshes; 0 = manual
   dataSaver: false,  // 60 s refresh and no crest images
   start: 'matches',  // 'matches' | 'competitions'
+  alerts: 'followed', // in-app alerts for: 'followed' | 'all' | 'off'
+  sound: false,      // a short tone with each alert
+  vibrate: true,     // vibrate with each alert, where supported
+  hintSeen: false,   // the one-time install hint was shown
 });
 
 // Each field keeps its stored value only if valid, so a bad value never breaks the app.
@@ -24,6 +28,10 @@ const VALID = {
   refresh: v => [0, 15, 30, 60].includes(v),
   dataSaver: v => typeof v === 'boolean',
   start: v => v === 'matches' || v === 'competitions',
+  alerts: v => ['followed', 'all', 'off'].includes(v),
+  sound: v => typeof v === 'boolean',
+  vibrate: v => typeof v === 'boolean',
+  hintSeen: v => typeof v === 'boolean',
 };
 
 export function sanitize(raw) {

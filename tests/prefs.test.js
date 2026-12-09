@@ -52,3 +52,10 @@ test('A1: order, move, hide; followed competitions first', () => {
   assert.deepEqual(orderedCompetitions(ALL, p).map(c => c.slug), ['d', 'a', 'c']);
   assert.deepEqual(orderedCompetitions(ALL, { ...p, order: ['zzz', 'c'] }).map(c => c.slug), ['d', 'c', 'a'], 'unknown slugs in order are ignored');
 });
+
+test('C1/C5: alert and install preferences', () => {
+  assert.equal(DEFAULTS.alerts, 'followed'); assert.equal(DEFAULTS.sound, false); assert.equal(DEFAULTS.vibrate, true); assert.equal(DEFAULTS.hintSeen, false);
+  const p = loadPrefs(mem({ 'csp:prefs': JSON.stringify({ alerts: 'all', sound: true, vibrate: false, hintSeen: true }) }));
+  assert.deepEqual([p.alerts, p.sound, p.vibrate, p.hintSeen], ['all', true, false, true]);
+  assert.equal(loadPrefs(mem({ 'csp:prefs': JSON.stringify({ alerts: 'loud' }) })).alerts, 'followed');
+});
