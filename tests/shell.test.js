@@ -23,6 +23,11 @@ test('every SHELL path exists, so cache.addAll cannot fail the install', () => {
   }
 });
 
+test('SHELL has no ./index.html: Cloudflare Pages 308-redirects it to ./, and a cached redirect breaks navigations', () => {
+  assert.ok(!shellList().includes('./index.html'));
+  assert.ok(shellList().includes('./'));
+});
+
 test('every app .js and .css file except sw.js is in SHELL', () => {
   const listed = new Set(shellList());
   for (const f of walk().filter(f => /\.(js|css)$/.test(f) && f !== 'sw.js')) {
