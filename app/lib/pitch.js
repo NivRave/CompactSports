@@ -61,3 +61,45 @@ export function liveTable(rows, matches) {
       return { ...r, rank: i + 1, gd: (gd > 0 ? '+' : '') + gd, move: r.rank - (i + 1) };
     });
 }
+
+// Knockout bracket from a season's matches (each carries its round slug), as rounds of ties.
+const ROUNDS = [['knockout-round-playoffs', 'Knockout play-offs'], ['round-of-16', 'Round of 16'],
+  ['quarterfinals', 'Quarter-finals'], ['semifinals', 'Semi-finals'], ['final', 'Final']];
+
+export function buildBracket(matches) {
+  return ROUNDS.map(([slug, title]) => {
+    const ties = new Map();
+    for (const m of matches.filter(x => x.round === slug).sort((a, b) => a.date.localeCompare(b.date))) {
+      const key = [m.home.id, m.away.id].sort().join('-');
+      if (!ties.has(key)) ties.set(key, []);
+      ties.get(key).push(m);
+    }
+    return {
+      title,
+      ties: [...ties.values()].map(legs => {
+        const last = legs.at(-1);
+        return {
+          teams: [last.home, last.away], legs,
+          aggregate: last.ko?.aggregate ?? null,
+          winner: last.winnerId, note: last.ko?.note ?? last.note,
+        };
+      }),
+    };
+  }).filter(r => r.ties.length);
+}
+
+// Momentum: attacking pressure per 5 minutes from play positions, home positive and away negative,
+// scaled to -1..1. CompactSports' own rough measure: only plays in the attacking half count, weighted
+// by how dangerous they are and how close to goal they happen.
+const WEIGHT = { goal: 4, shot: 2.5, corner: 1.2, offside: 0.4, foul: 0.3, other: 0.3 };
+
+export function momentum(plays, minutes = 90) {
+  const buckets = Array(Math.ceil(minutes / 5)).fill(0);
+  for (const p of plays) {
+    const threat = (WEIGHT[p.type] ?? WEIGHT.other) * Math.max(0, (p.x - 50) / 50);
+    const i = Math.min(buckets.length - 1, Math.max(0, Math.floor(p.minute / 5)));
+    buckets[i] += p.team === 'home' ? threat : -threat;
+  }
+  const peak = Math.max(...buckets.map(Math.abs));
+  return peak ? buckets.map(v => Math.round((v / peak) * 100) / 100) : buckets;
+}

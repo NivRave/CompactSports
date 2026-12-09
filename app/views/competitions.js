@@ -1,16 +1,18 @@
-import { COMPETITIONS, competitionBySlug, zoneFor } from '../config.js';
-import { fetchStandings, fetchStatistics, fetchSeasons } from '../providers/espn.js';
-import { liveTable } from '../lib/pitch.js';
+import { zoneFor } from '../config.js';
+import { fetchStandings, fetchStatistics, fetchSeasons, fetchLeagues, fetchMonth } from '../providers/espn.js';
+import { liveTable, buildBracket } from '../lib/pitch.js';
 import { dayKey } from '../lib/day.js';
 import { cached, TTL, keysWithData } from '../lib/cache.js';
 import { href } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton } from './dom.js';
-import { getPrefs, updatePrefs, toggleComp } from '../lib/prefs.js';
+import { getPrefs, updatePrefs, toggleComp, allCompetitions, orderedCompetitions, findCompetition } from '../lib/prefs.js';
 
 export function renderList(el, route, shell) {
   shell.header({ title: 'Competitions' });
-  el.append(h('ul', { className: 'comp-list' }, COMPETITIONS.map(c =>
-    h('li', {}, h('a', { className: 'comp-row chev-right', href: href.competition(c.slug) }, c.name)))));
+  const p = getPrefs();
+  el.append(h('ul', { className: 'comp-list' }, orderedCompetitions(allCompetitions(p), p).map(c =>
+    h('li', {}, h('a', { className: 'comp-row chev-right', href: href.competition(c.slug) }, c.name)))),
+  h('p', { className: 'empty' }, h('a', { href: href.settings() }, 'Add or hide competitions in Settings')));
 }
 
 const th = (text, cls = '', title) => h('th', { scope: 'col', className: cls, title }, text);
@@ -58,24 +60,62 @@ function tableView(rows, zones, slug) {
   legend(rows, zones)];
 }
 
-function leadersView(list, what) {
+function leadersView(list, what, slug) {
   if (!list.length) return emptyNote(`No ${what.toLowerCase()} yet.`);
   return h('table', { className: 'standings' },
     h('thead', {}, h('tr', {}, th('#', 'num'), th('Player', 'team-col'), th('Team'), th('MP', 'num', 'Matches played'), th(what, 'num'))),
     h('tbody', {}, list.map(l => h('tr', {},
       h('td', { className: 'num muted' }, l.rank),
-      h('td', { className: 'team-col' }, h('span', { className: 'name' }, l.name)),
+      h('td', { className: 'team-col' }, l.id && slug ? h('a', { className: 'name', href: href.player(slug, l.id) }, l.name) : h('span', { className: 'name' }, l.name)),
       h('td', { className: 'muted' }, l.team),
       h('td', { className: 'num' }, l.matches),
       h('td', { className: 'num pts' }, l.value)))));
 }
 
+// Knockout rounds of the season that starts in `year`: matches from February to June of the next year.
+async function seasonKnockouts(slug, year) {
+  const months = ['02', '03', '04', '05', '06'].map(m => `${year + 1}${m}`);
+  const results = await Promise.allSettled(months.map(m => cached(`month:${slug}:${m}`, TTL.day, () => fetchMonth(slug, m))));
+  return buildBracket(results.flatMap(r => (r.status === 'fulfilled' ? r.value.data : [])));
+}
+
+function bracketView(rounds, label, note) {
+  if (!rounds.length) return emptyNote('No knockout matches available.');
+  const team = (t, tie, i) => h('div', { className: 'tie-team' + (tie.winner === t.id ? ' winner' : '') },
+    crest(t), h('span', { className: 'name' }, t.name),
+    tie.legs.map(leg => h('span', { className: 'leg-score' }, leg.home.id === t.id ? (leg.home.score ?? '–') : (leg.away.score ?? '–'))),
+    tie.aggregate && h('span', { className: 'agg' }, tie.aggregate[i]));
+  return [
+    h('p', { className: 'preview-line' }, h('strong', {}, label), note && h('span', { className: 'muted block' }, note)),
+    ...rounds.flatMap(r => [
+      h('h2', { className: 'group-title' }, r.title),
+      h('ul', { className: 'plain-list bracket' }, r.ties.map(t => h('li', { className: 'tie' },
+        h('a', { href: href.match(t.legs.at(-1).slug, t.legs.at(-1).id), 'aria-label': `${t.teams[0].name} v ${t.teams[1].name}${t.note ? ', ' + t.note : ''}` },
+          t.teams.map((x, i) => team(x, t, i)),
+          t.note && h('small', { className: 'muted block tie-note' }, t.note))))),
+    ]),
+  ];
+}
+
 export function renderCompetition(el, route, shell) {
-  const comp = competitionBySlug(route.slug);
+  // Any competition can be opened (cups from team schedules, catalogue entries); name from the list or ESPN's catalogue.
+  const comp = findCompetition(route.slug) ?? { slug: route.slug, name: route.slug };
   shell.header({ title: comp.name, back: href.competitions() });
-  shell.action(starButton(comp.name, () => getPrefs().comps.includes(comp.slug), () => updatePrefs(p => toggleComp(p, comp.slug))));
+  if (!findCompetition(route.slug)) {
+    cached('leagues', TTL.day, fetchLeagues).then(r => {
+      const l = r.data.find(x => x.slug === route.slug);
+      if (l) { comp.name = l.name; shell.header({ title: l.name, back: href.competitions() }); }
+    }, () => {});
+  }
+  // Following a competition that isn't in the list yet also adds it.
+  shell.action(starButton(comp.name, () => getPrefs().comps.includes(comp.slug), () => updatePrefs(p => {
+    const q = toggleComp(p, comp.slug);
+    const listed = allCompetitions(p).some(c => c.slug === comp.slug);
+    return listed || !q.comps.includes(comp.slug) ? q : { ...q, extra: [...q.extra, { slug: comp.slug, name: comp.name }] };
+  })));
   const body = h('div', { 'aria-busy': 'true' }, emptyNote('Loading…'));
-  el.append(tabs([['table', 'Table'], ['scorers', 'Scorers'], ['assists', 'Assists']]
+  const knockout = route.slug.startsWith('uefa.');
+  el.append(tabs([['table', 'Table'], ['scorers', 'Scorers'], ['assists', 'Assists'], ...(knockout ? [['bracket', 'Bracket']] : [])]
     .map(([k, label]) => [k, label, href.competition(route.slug, k)]), route.tab), body);
 
   let live = true, season = null; // null = current season
@@ -116,9 +156,21 @@ export function renderCompetition(el, route, shell) {
   }
 
   if (route.tab === 'table') loadTable();
-  else {
+  else if (route.tab === 'bracket') {
+    // This season's bracket once its knockout rounds begin; until then the previous season's.
+    cached('seasons:' + route.slug, TTL.day, () => fetchSeasons(route.slug)).then(async r => {
+      const now = r.data[0]?.year ?? new Date().getFullYear();
+      let rounds = await seasonKnockouts(route.slug, now), label = r.data[0]?.label ?? '', note = null;
+      if (!rounds.length && r.data[1]) {
+        rounds = await seasonKnockouts(route.slug, r.data[1].year);
+        note = `This season's knockout rounds start in February ${now + 1}. Showing ${r.data[1].label}.`;
+        label = r.data[1].label;
+      }
+      show({ stale: false }, bracketView(rounds, `${label} knockout rounds`, note));
+    }, fail);
+  } else {
     cached('lead:' + route.slug, TTL.stats, () => fetchStatistics(route.slug)).then(r =>
-      show(r, route.tab === 'scorers' ? leadersView(r.data.scorers, 'Goals') : leadersView(r.data.assists, 'Assists')), fail);
+      show(r, route.tab === 'scorers' ? leadersView(r.data.scorers, 'Goals', route.slug) : leadersView(r.data.assists, 'Assists', route.slug)), fail);
   }
   return () => { live = false; };
 }

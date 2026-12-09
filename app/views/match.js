@@ -1,11 +1,12 @@
-import { competitionBySlug } from '../config.js';
 import { fetchSummary, fetchStandings } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
 import { href, parseRoute } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
-import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs } from '../lib/prefs.js';
+import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs, findCompetition } from '../lib/prefs.js';
+import { momentum } from '../lib/pitch.js';
+import { svg } from './dom.js';
 import { statusLines, statusLong } from './matches.js';
 import { shotMap, lineupPitch, openPlayerSheet } from './pitchview.js';
 import { watch, liveTitle, wakeLockButton } from './alerts.js';
@@ -32,7 +33,7 @@ function header(m, slug) {
   const date = new Date(m.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const follow = side => side.id && starButton(side.name, () => isFollowed(getPrefs(), side.id), () => updatePrefs(p => toggleTeam(p, side)));
   // Competitions outside the configured list (cups, friendlies) show ESPN's name, without a link.
-  const known = competitionBySlug(slug);
+  const known = findCompetition(slug);
   const comp = known ? h('a', { className: 'mh-comp', href: href.competition(slug) }, known.name)
     : h('span', { className: 'mh-comp' }, m.compName || '');
   const team = side => h('span', { className: 'mh-team' }, crest(side),
@@ -43,6 +44,25 @@ function header(m, slug) {
     h('p', { className: 'mh-status' }, m.phase === 'scheduled' ? date : `${statusLong(m)} · ${date}`),
     m.ko && h('p', { className: 'mh-ko' }, [m.ko.round, m.ko.leg].filter(Boolean).join(' · '),
       m.ko.aggregate && m.ko.note && h('span', {}, m.ko.note.replace(/^\d\w+ Leg - /, ''))));
+}
+
+// Momentum: CompactSports' own rough measure of attacking pressure per 5 minutes, from play positions.
+function momentumChart(match, plays) {
+  if (plays.length < 20) return null;
+  const last = Math.max(90, ...plays.map(p => p.minute));
+  const values = momentum(plays, Math.min(last, 120));
+  const w = 100 / values.length;
+  const homeShare = values.filter(v => v > 0).length;
+  return h('section', {},
+    h('h2', { className: 'group-title' }, 'Momentum ', h('span', { className: 'tag' }, 'experimental')),
+    h('div', { className: 'pitch-wrap' },
+      svg('svg', { viewBox: '0 0 100 40', class: 'momentum', role: 'img', preserveAspectRatio: 'none',
+        'aria-label': `Momentum: ${match.home.name} on top in ${homeShare} of ${values.length} five-minute spells, ${match.away.name} in ${values.filter(v => v < 0).length}.` },
+      svg('line', { x1: 0, y1: 20, x2: 100, y2: 20, class: 'mo-axis' }),
+      svg('line', { x1: 50, y1: 0, x2: 50, y2: 40, class: 'mo-half' }),
+      values.map((v, i) => svg('rect', { x: i * w + 0.4, width: w - 0.8, y: v > 0 ? 20 - v * 19 : 20, height: Math.abs(v) * 19, class: v > 0 ? 'mo-home' : 'mo-away' }))),
+      h('p', { className: 'mo-legend' }, h('span', { className: 'mo-key home' }), match.home.short || match.home.name, h('span', { className: 'mo-key away' }), match.away.short || match.away.name,
+        h('small', { className: 'muted block' }, 'Calculated by CompactSports from where play happened; not an official statistic.'))));
 }
 
 // Before kickoff the Events tab is a preview: form, table positions, venue.
@@ -98,7 +118,7 @@ function eventsView({ match, events }) {
 
 function lineupsView({ lineups }, slug, ui, redraw) {
   if (!lineups.length) return emptyNote('Lineups not announced yet.');
-  const sheet = l => p => openPlayerSheet(p, l, null);
+  const sheet = l => p => openPlayerSheet(p, l, p.id ? href.player(slug, p.id) : null);
   const pitch = ui.lineup === 'pitch' ? lineupPitch(lineups, (p, l) => sheet(l)(p)) : null;
   const player = (p, l) => h('li', { className: 'player tappable', tabindex: '0', role: 'button', 'aria-label': `${p.jersey} ${p.name}. Show match stats`,
     onclick: () => sheet(l)(p), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet(l)(p); } } },
@@ -119,13 +139,14 @@ function lineupsView({ lineups }, slug, ui, redraw) {
     lists);
 }
 
-function statsView({ stats, shots, match }, slug, ui, redraw) {
+function statsView({ stats, shots, match, plays = [] }, slug, ui, redraw) {
   if (!stats.length && !shots.length) return emptyNote('No stats yet.');
   const map = shots.length > 0 && h('section', {},
     h('h2', { className: 'group-title' }, 'Shot map'),
     h('div', { className: 'view-switch' }, switcher('Shots by team', [['all', 'Both'], ['home', match.home.short || 'Home'], ['away', match.away.short || 'Away']], ui.shots, v => { ui.shots = v; redraw(); })),
     h('div', { className: 'pitch-wrap' }, shotMap(match, shots, ui.shots)));
-  return h('div', {}, map, stats.length > 0 && h('h2', { className: 'group-title' }, 'Match stats'), stats.length > 0 && h('ul', { className: 'stats' }, stats.map(s => {
+  const flow = momentumChart(match, plays);
+  return h('div', {}, map, flow, stats.length > 0 && h('h2', { className: 'group-title' }, 'Match stats'), stats.length > 0 && h('ul', { className: 'stats' }, stats.map(s => {
     const a = parseFloat(s.home) || 0, b = parseFloat(s.away) || 0;
     const share = a + b > 0 ? (a / (a + b)) * 100 : 50;
     const fmt = v => (s.key === 'possessionPct' && v !== '' ? v + '%' : v);

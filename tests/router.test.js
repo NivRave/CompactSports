@@ -12,7 +12,7 @@ test('parseRoute', () => {
   assert.deepEqual(parseRoute('#/competitions'), { name: 'competitions' });
   assert.deepEqual(parseRoute('#/competition/eng.1'), { name: 'competition', slug: 'eng.1', tab: 'table' });
   assert.deepEqual(parseRoute('#/competition/eng.1/assists'), { name: 'competition', slug: 'eng.1', tab: 'assists' });
-  assert.deepEqual(parseRoute('#/competition/xxx.9'), { name: 'notfound' });
+  assert.deepEqual(parseRoute('#/competition/xxx.9'), { name: 'competition', slug: 'xxx.9', tab: 'table' }); // A4: any competition
   assert.deepEqual(parseRoute('#/match/eng.1/1/odds'), { name: 'notfound' });
   assert.deepEqual(parseRoute('#/matches/2026-12-09'), { name: 'notfound' });
   assert.deepEqual(parseRoute('#/nope'), { name: 'notfound' });

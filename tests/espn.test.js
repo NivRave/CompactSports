@@ -123,8 +123,10 @@ test('parseSummary: before lineups are announced', () => { // Review Focus 2
 test('parseStatistics: scorers and assists', () => {
   const { scorers, assists } = parseStatistics(fx('statistics-eng.1.json'));
   assert.equal(scorers.length, 50); assert.equal(assists.length, 50);
-  assert.deepEqual(scorers[0], { rank: 1, name: 'Erling Haaland', team: 'MNC', matches: 14, value: 12 });
-  assert.deepEqual(assists[0], { rank: 1, name: 'Declan Rice', team: 'ARS', matches: 13, value: 6 });
+  const { id: sid, ...scorer } = scorers[0], { id: aid, ...assister } = assists[0];
+  assert.deepEqual(scorer, { rank: 1, name: 'Erling Haaland', team: 'MNC', matches: 14, value: 12 });
+  assert.deepEqual(assister, { rank: 1, name: 'Declan Rice', team: 'ARS', matches: 13, value: 6 });
+  assert.match(sid, /^\d+$/); assert.match(aid, /^\d+$/);
   assert.deepEqual(parseStatistics({}), { scorers: [], assists: [] });
 });
 

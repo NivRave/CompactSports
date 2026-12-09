@@ -1,7 +1,6 @@
-import { COMPETITIONS } from '../config.js';
-import { fetchScoreboard, fetchCalendar } from '../providers/espn.js';
+import { fetchScoreboard, fetchCalendar, fetchMonth } from '../providers/espn.js';
 import { cached, TTL, keysWithData } from '../lib/cache.js';
-import { getPrefs, orderedCompetitions, refreshMs } from '../lib/prefs.js';
+import { getPrefs, orderedCompetitions, refreshMs, allCompetitions } from '../lib/prefs.js';
 import { openPicker } from './picker.js';
 import { watch, liveTitle } from './alerts.js';
 import { startPoll } from '../lib/poll.js';
@@ -80,11 +79,20 @@ export function pollAgain(groups) {
   return groups.some(g => g.error) ? 'retry' : 'stop';
 }
 
-// Days with matches in the shown competitions: league calendars (cached a day) plus days already cached.
-export async function matchDays(comps) {
+// Days with matches in the shown competitions: league calendars (cached a day), days already cached, and,
+// for competitions whose calendar lists rounds instead of days (UEFA), that month's matches.
+export async function matchDays(comps, month = null) {
   const days = new Set(keysWithData('sb:').filter(k => comps.some(c => k.startsWith(`sb:${c.slug}:`))).map(k => k.slice(-8)));
   const calendars = await Promise.allSettled(comps.map(c => cached('cal:' + c.slug, TTL.day, () => fetchCalendar(c.slug))));
-  for (const r of calendars) if (r.status === 'fulfilled') r.value.data.forEach(d => days.add(d));
+  const roundBased = [];
+  calendars.forEach((r, i) => {
+    if (r.status === 'fulfilled' && r.value.data.length) r.value.data.forEach(d => days.add(d));
+    else roundBased.push(comps[i]);
+  });
+  if (month) {
+    const months = await Promise.allSettled(roundBased.map(c => cached(`month:${c.slug}:${month}`, TTL.day, () => fetchMonth(c.slug, month))));
+    for (const r of months) if (r.status === 'fulfilled') r.value.data.forEach(m => days.add(m.date.slice(0, 10).replaceAll('-', '')));
+  }
   return days;
 }
 
@@ -92,12 +100,12 @@ export function render(el, route, shell) {
   const today = dayKey();
   const day = route.day ?? today;
   const prefs = getPrefs();
-  const comps = orderedCompetitions(COMPETITIONS, prefs);
+  const comps = orderedCompetitions(allCompetitions(prefs), prefs);
   const favourites = { teams: prefs.teams.map(t => t.id), comps: prefs.comps };
   shell.header({ title: 'CompactSports' });
 
   const dayLink = (d, label, cls) => h('a', { className: 'icon-btn ' + cls, href: href.matches(d === today ? null : d), 'aria-label': label });
-  const days = () => matchDays(comps);
+  const days = month => matchDays(comps, month);
   const body = h('div', { className: 'groups', 'aria-busy': 'true' }, emptyNote('Loading…'));
   el.append(
     h('div', { className: 'daybar' },

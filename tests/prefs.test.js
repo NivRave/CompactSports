@@ -17,9 +17,9 @@ test('A2: defaults for empty, junk and blocked storage', () => {
 });
 
 test('A2: invalid stored values fall back per field; unknown fields are dropped', () => {
-  const p = loadPrefs(mem({ 'csp:prefs': JSON.stringify({ time: '12', theme: 'purple', refresh: 7, teams: 'x', extra: 1 }) }));
+  const p = loadPrefs(mem({ 'csp:prefs': JSON.stringify({ time: '12', theme: 'purple', refresh: 7, teams: 'x', bogus: 1 }) }));
   assert.equal(p.time, '12'); assert.equal(p.theme, 'auto'); assert.equal(p.refresh, 30); assert.deepEqual(p.teams, []);
-  assert.equal('extra' in p, false);
+  assert.equal('bogus' in p, false);
 });
 
 test('A1/A2: save and load round trip', () => {

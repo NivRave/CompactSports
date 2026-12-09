@@ -1,5 +1,6 @@
-import { COMPETITIONS } from '../config.js';
-import { getPrefs, updatePrefs, toggleTeam, toggleComp, toggleHidden, moveComp, orderedCompetitions } from '../lib/prefs.js';
+import { getPrefs, updatePrefs, toggleTeam, toggleComp, toggleHidden, moveComp, orderedCompetitions, allCompetitions } from '../lib/prefs.js';
+import { fetchLeagues } from '../providers/espn.js';
+import { cached, TTL } from '../lib/cache.js';
 import { h, emptyNote, svg, starButton } from './dom.js';
 import { canPrompt, promptInstall, standalone, iosHint } from './alerts.js';
 
@@ -21,8 +22,9 @@ export function render(el, route, shell) {
   const draw = () => {
     const p = getPrefs();
     const set = fn => { updatePrefs(fn); draw(); };
-    const slugs = COMPETITIONS.map(c => c.slug);
-    const ordered = [...orderedCompetitions(COMPETITIONS, { ...p, hidden: [] })];
+    const all = allCompetitions(p);
+    const slugs = all.map(c => c.slug);
+    const ordered = [...orderedCompetitions(all, { ...p, hidden: [] })];
 
     el.replaceChildren(
       h('h2', { className: 'group-title' }, 'Display'),
@@ -73,9 +75,41 @@ export function render(el, route, shell) {
             h('input', { type: 'checkbox', checked: shown, onchange: () => set(q => toggleHidden(q, c.slug)) }),
             h('span', {}, 'Show')),
           iconBtn(`Move ${c.name} up`, chevron(UP), () => set(q => moveComp(q, c.slug, -1, slugs)), { disabled: i === 0 }),
-          iconBtn(`Move ${c.name} down`, chevron(DOWN), () => set(q => moveComp(q, c.slug, 1, slugs)), { disabled: i === ordered.length - 1 }));
+          iconBtn(`Move ${c.name} down`, chevron(DOWN), () => set(q => moveComp(q, c.slug, 1, slugs)), { disabled: i === ordered.length - 1 }),
+          c.added && iconBtn(`Remove ${c.name}`, 'Remove', () => set(q => ({ ...q, extra: q.extra.filter(e => e.slug !== c.slug), comps: q.comps.filter(s => s !== c.slug) }))));
       })),
-      h('p', { className: 'empty' }, 'Followed competitions are listed first on the Matches screen. Hidden ones are not loaded at all. Everything here is stored on this device only.'));
+      h('p', { className: 'empty' }, h('button', { type: 'button', className: 'btn', onclick: () => addCompetitions(draw) }, 'Add competitions')),
+      h('p', { className: 'empty' }, 'Followed competitions are listed first on the Matches screen. Hidden ones are not loaded at all. Each shown competition adds one request per refresh. Everything here is stored on this device only.'));
   };
   draw();
+}
+
+// Search ESPN's football catalogue (about 220 competitions) and add or remove any of them.
+function addCompetitions(onDone) {
+  const list = h('ul', { className: 'plain-list catalogue' }, h('li', { className: 'empty' }, 'Loading…'));
+  const search = h('input', { type: 'search', className: 'search', placeholder: 'Search competitions', 'aria-label': 'Search competitions', autocomplete: 'off' });
+  const dialog = h('dialog', { className: 'picker sheet', 'aria-label': 'Add competitions' },
+    h('h2', { className: 'cal-month' }, 'Add competitions'), search, list,
+    h('div', { className: 'cal-foot' }, h('span'), h('button', { type: 'button', className: 'btn', onclick: () => dialog.close() }, 'Done')));
+  let leagues = [];
+  const draw = () => {
+    const q = search.value.trim().toLowerCase();
+    const p = getPrefs(), have = new Set(allCompetitions(p).map(c => c.slug));
+    const shown = leagues.filter(l => !q || l.name.toLowerCase().includes(q) || l.slug.includes(q)).slice(0, 60);
+    list.replaceChildren(...(shown.length ? shown.map(l => {
+      const added = have.has(l.slug), isDefault = added && !p.extra.some(e => e.slug === l.slug);
+      return h('li', { className: 'list-row' }, h('span', { className: 'grow' }, l.name, !l.standings && h('small', { className: 'muted block' }, 'No table available')),
+        isDefault ? h('span', { className: 'muted' }, 'Default')
+          : h('button', { type: 'button', className: 'mini-btn', 'aria-pressed': String(added), onclick: () => {
+            updatePrefs(x => (added ? { ...x, extra: x.extra.filter(e => e.slug !== l.slug) } : { ...x, extra: [...x.extra, { slug: l.slug, name: l.name }] }));
+            draw();
+          } }, added ? 'Remove' : 'Add'));
+    }) : [h('li', { className: 'empty' }, 'No competition matches that search.')]));
+  };
+  search.addEventListener('input', draw);
+  dialog.addEventListener('close', () => { dialog.remove(); onDone(); });
+  document.body.append(dialog);
+  dialog.showModal();
+  cached('leagues', TTL.day, fetchLeagues).then(r => { leagues = r.data; draw(); },
+    () => list.replaceChildren(h('li', { className: 'empty' }, "Can't load the catalogue right now.")));
 }

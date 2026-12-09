@@ -1,5 +1,8 @@
+import { COMPETITIONS } from '../config.js';
+
 // Personal settings and favourites. Stored on this device only, under a key the offline cache never prunes.
 const KEY = 'csp:prefs';
+const SLUG = /^[a-z0-9_.]+$/;
 
 export const DEFAULTS = Object.freeze({
   teams: [],         // followed teams: {id, name, short, logo}
@@ -15,6 +18,7 @@ export const DEFAULTS = Object.freeze({
   sound: false,      // a short tone with each alert
   vibrate: true,     // vibrate with each alert, where supported
   hintSeen: false,   // the one-time install hint was shown
+  extra: [],         // competitions added from ESPN's catalogue: {slug, name}
 });
 
 // Each field keeps its stored value only if valid, so a bad value never breaks the app.
@@ -32,11 +36,17 @@ const VALID = {
   sound: v => typeof v === 'boolean',
   vibrate: v => typeof v === 'boolean',
   hintSeen: v => typeof v === 'boolean',
+  extra: v => Array.isArray(v),
+};
+
+// Fields cleaned entry by entry, so one bad entry doesn't wipe the rest.
+const CLEAN = {
+  extra: v => v.filter(e => e && typeof e === 'object' && SLUG.test(e.slug ?? '') && typeof e.name === 'string').map(e => ({ slug: e.slug, name: e.name })),
 };
 
 export function sanitize(raw) {
   const p = {};
-  for (const k of Object.keys(DEFAULTS)) p[k] = raw && VALID[k](raw[k]) ? raw[k] : DEFAULTS[k];
+  for (const k of Object.keys(DEFAULTS)) p[k] = raw && VALID[k](raw[k]) ? (CLEAN[k]?.(raw[k]) ?? raw[k]) : DEFAULTS[k];
   return p;
 }
 
@@ -61,6 +71,12 @@ export function updatePrefs(fn) {
   globalThis.dispatchEvent?.(new Event('prefs'));
   return current;
 }
+
+// The default competitions plus any added from the catalogue.
+export const allCompetitions = p => [...COMPETITIONS,
+  ...p.extra.filter(e => !COMPETITIONS.some(c => c.slug === e.slug)).map(e => ({ ...e, added: true }))];
+
+export const findCompetition = slug => allCompetitions(getPrefs()).find(c => c.slug === slug);
 
 // Milliseconds between live refreshes; 0 means manual only.
 export const refreshMs = p => (p.dataSaver ? 60_000 : p.refresh * 1000);

@@ -437,3 +437,32 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 .wake-icon::after { content: ""; position: absolute; inset: 3px; border-radius: 1px; background: currentColor; opacity: 0.35; }
 .icon-btn[aria-pressed="true"] { color: var(--color-accent); }
 .icon-btn[aria-pressed="true"] .wake-icon::after { opacity: 1; }
+
+/* Step 5: catalogue, player pages, brackets, momentum */
+.block { display: block; }
+.search { width: 100%; min-height: 44px; margin: var(--space-md) 0; padding: 0 var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; }
+.catalogue { max-height: 55vh; overflow-y: auto; }
+.sheet { max-height: 85vh; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+.stat-grid div { padding: var(--space-md) var(--space-sm); text-align: center; }
+.stat-grid dt { font-size: var(--fs-xs); color: var(--color-text-muted); }
+.stat-grid dd { margin: 0; font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.bracket .tie a { display: block; padding: var(--space-sm) var(--space-xl); }
+.bracket .tie { border-bottom: 1px solid var(--color-border); }
+.bracket .tie a:hover { background: var(--color-surface-alt); }
+.tie-team { display: flex; align-items: center; gap: var(--space-md); min-height: 28px; }
+.tie-team .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tie-team.winner .name { font-weight: 700; }
+.leg-score { width: 2ch; text-align: right; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.agg { width: 2.5ch; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tie-note { padding-top: var(--space-xs); }
+.momentum { display: block; width: 100%; height: 120px; }
+.mo-axis { stroke: var(--color-border); stroke-width: 0.3; }
+.mo-half { stroke: var(--color-border); stroke-width: 0.3; stroke-dasharray: 1 1; }
+.mo-home { fill: var(--color-primary); }
+.mo-away { fill: var(--color-accent); }
+.mo-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: var(--space-sm) 0 0; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.mo-legend small { flex-basis: 100%; }
+.mo-key { width: 10px; height: 10px; border-radius: 2px; }
+.mo-key.home { background: var(--color-primary); }
+.mo-key.away { background: var(--color-accent); margin-left: var(--space-md); }

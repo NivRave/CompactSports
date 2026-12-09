@@ -7,9 +7,10 @@ const dayName = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeri
 const toDate = key => new Date(+key.slice(0, 4), +key.slice(4, 6) - 1, +key.slice(6, 8));
 const shiftMonth = (yyyymm, n) => dayKey(new Date(+yyyymm.slice(0, 4), +yyyymm.slice(4, 6) - 1 + n, 1)).slice(0, 6);
 
-// Month picker with dots on match days. matchDays() resolves to a Set of day keys (it may load lazily).
+// Month picker with dots on match days. matchDays(month) resolves to a Set of day keys (loaded per month).
 export function openPicker({ day, today, matchDays }) {
   let month = day.slice(0, 6), days = new Set();
+  const loaded = new Map();
   const grid = h('div', { className: 'cal-grid', role: 'grid' });
   const label = h('h2', { className: 'cal-month', 'aria-live': 'polite' });
   const close = () => dialog.close();
@@ -26,6 +27,10 @@ export function openPicker({ day, today, matchDays }) {
 
   function draw() {
     label.textContent = monthName.format(toDate(month + '01'));
+    if (!loaded.has(month)) {
+      const m = month;
+      loaded.set(m, matchDays(m).then(set => { set.forEach(d => days.add(d)); if (dialog.open && month === m) draw(); }, () => {}));
+    }
     grid.replaceChildren(...monthGrid(month).map(week => h('div', { className: 'cal-week', role: 'row' }, week.map(d => d
       ? h('a', {
         href: href.matches(d === today ? null : d), role: 'gridcell', onclick: close,
@@ -41,5 +46,4 @@ export function openPicker({ day, today, matchDays }) {
   document.body.append(dialog);
   draw();
   dialog.showModal();
-  matchDays().then(set => { days = set; if (dialog.open) draw(); }, () => {});
 }

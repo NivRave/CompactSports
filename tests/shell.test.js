@@ -46,7 +46,8 @@ test('manifest is installable', () => {
 test('_headers sets a CSP that only allows ESPN hosts', () => {
   const h = read('_headers');
   // 'self' is required: the service worker's cache.addAll() runs under connect-src.
-  assert.match(h, /connect-src 'self' https:\/\/site\.api\.espn\.com;/);
+  const connect = /connect-src ([^;]+);/.exec(h)[1].split(' ').sort();
+  assert.deepEqual(connect, ["'self'", 'https://site.api.espn.com', 'https://site.web.api.espn.com', 'https://sports.core.api.espn.com'].sort());
   assert.match(h, /img-src 'self' https:\/\/a\.espncdn\.com/);
   assert.match(h, /script-src 'self';/);
 });

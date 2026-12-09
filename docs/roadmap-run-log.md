@@ -11,7 +11,7 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 | 2 | B1 match preview, B5 commentary, B6 team pages | `roadmap/2-depth` | done |
 | 3 | B3 shot map, B2 pitch lineups and player sheet, B8 better tables | `roadmap/3-pitch` | done (B8 partly) |
 | 4 | C1 live alerts while open, C5 install guidance and shortcuts | `roadmap/4-app-feel` | done |
-| 5 | A4 choose competitions, B7 player pages, B9 brackets, B4 momentum | `roadmap/5-breadth` | todo |
+| 5 | A4 choose competitions, B7 player pages, B9 brackets, B4 momentum | `roadmap/5-breadth` | done |
 | 6 | C2 floating scoreboard, C3 share card, C4 calendar, C7 export/import | `roadmap/6-extras` | todo |
 | 7 | E2 change detector, E4 budget, E1 second provider | `roadmap/7-staying-power` | todo |
 | 8 | D0 spike, D1 alert controls, D2 badge | `roadmap/8-push` | todo |
@@ -44,6 +44,12 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 - **C1 match mode** is a top-bar button on live match pages (Screen Wake Lock), offered only where the browser supports it, re-acquired when the page becomes visible again and released on leaving.
 - **C5:** the one-time iPhone/iPad hint floats above the bottom navigation, so it never adds height to the Matches list. Chrome iOS is excluded from the hint. Settings has an Install section using the browser's own install prompt where offered.
 
+- **A4 catalogue:** ESPN's `leagues/dropdown?sport=soccer` lists 220 competitions on the already-allowed host. Added competitions are stored as `{slug, name}`; the eight defaults stay and can still be hidden. Competition pages now accept any well-formed slug (cups opened from team schedules work), named from the user's list or ESPN's catalogue. Following an unlisted competition also adds it. Settings warns that each shown competition costs one request per refresh. 153 of the 220 report no standings; their Table tab says so.
+- **A3 follow-up:** a whole month can be fetched with `?dates=YYYYMM`, so the day picker now shows dots for UEFA match days too (one request per UEFA competition per month shown, cached a day). This closes the UEFA gap noted in step 1.
+- **B7 player pages** combine two hosts the roadmap names (`sports.core.api.espn.com` profile, `site.web.api.espn.com` overview), added to the CSP `connect-src` and nothing else. Either can be missing; the page shows what it has. Linked from the player sheet, squad lists and scorer/assist tables. Game-log matches are not links because ESPN's game log carries no competition slug.
+- **B9 brackets** use each match's `season.slug` round (`knockout-round-playoffs` … `final`), so the final, which has no `series`, is still placed. The Bracket tab shows this season's knockout rounds once they exist and the previous season's until then (five month requests, cached a day). Rounds are stacked vertically so it reads on a phone.
+- **B4 momentum** is CompactSports' own measure, labelled "experimental" with a caption: plays in the attacking half weighted by type (goal 4, shot 2.5, corner 1.2, others less) and by closeness to goal, summed per five minutes and scaled to the largest spell.
+
 ## Blocked
 
 (none yet)
@@ -60,6 +66,8 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 | Play coordinates (shots) / formation places / player stats | 95 xy / 22 / 40 | 94 / 22 / 46 | 85 / 22 / 40 | 72 / 22 / 49 | 120 / 22 / 40 | 111 / 22 / 46 | not checked | not checked |
 | Standings zone notes / seasons | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 | yes / 2021–26 |
 | Standings form | no | no | no | no | no | no | no | no |
+| Player profile / overview (seasons, games) | 200 / 4 seasons, 5 | 200 / 6, 5 | 200 / 2, 5 | 200 / 3, 5 | 200 / 7, 5 | via eng.1 | 200 / 0, 5 | 200 / 2, 5 |
+| Knockout `season.slug` rounds, `leg`, `aggregateScore` | n/a | n/a | n/a | n/a | n/a | 2025-26: all rounds | not checked | not checked |
 | Squad `injuries` | empty for every team checked (8 teams) | | | | | | | |
 
 ## Live test

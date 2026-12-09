@@ -13,6 +13,9 @@
 
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
 const V2 = 'https://site.api.espn.com/apis/v2/sports/soccer/';
+const LEAGUES = 'https://site.api.espn.com/apis/site/v2/leagues/dropdown?sport=soccer&limit=400';
+const CORE = 'https://sports.core.api.espn.com/v2/sports/soccer/leagues/';
+const WEB = 'https://site.web.api.espn.com/apis/common/v3/sports/soccer/';
 
 export const scoreboardUrl = (slug, day) => `${SITE}${slug}/scoreboard?dates=${day}`;
 export const standingsUrl = (slug, season) => `${V2}${slug}/standings` + (season ? `?season=${season}` : '');
@@ -103,6 +106,9 @@ function toMatch(id, slug, date, status, competitors, comp) {
     id: String(id ?? ''), slug, date: date ?? '', state, phase,
     status: type.shortDetail ?? '', clock: status?.displayClock ?? '',
     home: side('home'), away: side('away'), events: [], ko: knockout(comp, competitors),
+    // Who went through (two-legged ties) or won (single matches); null after a first leg.
+    winnerId: String((competitors?.find(c => c.advance === true) ?? (comp?.leg ? null : competitors?.find(c => c.winner === true)))?.team?.id ?? '') || null,
+    note: comp?.notes?.[0]?.headline ?? null,
   };
 }
 
@@ -111,6 +117,7 @@ export function parseScoreboard(json, slug) {
   return (json?.events ?? []).map(e => {
     const c = e.competitions?.[0] ?? {};
     const m = toMatch(e.id, slug, e.date, e.status ?? c.status, c.competitors, c);
+    m.round = e.season?.slug ?? null; // e.g. 'round-of-16', 'final', 'league-phase'
     m.events = (c.details ?? []).flatMap(d => {
       const kind = eventKind(d.type?.text);
       return kind ? [{
@@ -236,14 +243,22 @@ export function parseSummary(json, slug) {
     return [{ team, x: Number(p.fieldPositionX), y: Number(p.fieldPositionY), outcome,
       minute: p.clock?.displayValue ?? '', player: p.participants?.[0]?.athlete?.displayName ?? '' }];
   });
+  const PLAY = { 'corner awarded': 'corner', foul: 'foul', offside: 'offside' };
+  const plays = (json?.commentary ?? []).flatMap(({ play: p }) => {
+    const team = sideOf[p?.team?.displayName];
+    if (!team || p.fieldPositionX == null) return [];
+    const outcome = shotOutcome(p.type?.text);
+    const type = outcome === 'goal' ? 'goal' : outcome ? 'shot' : PLAY[(p.type?.text ?? '').toLowerCase()] ?? 'other';
+    return [{ team, x: Number(p.fieldPositionX), type, minute: Math.floor((p.clock?.value ?? 0) / 60) }];
+  });
   match.compName = json?.header?.league?.name ?? '';
-  return { match, events, lineups, stats, form, venue, commentary, shots };
+  return { match, events, lineups, stats, form, venue, commentary, shots, plays };
 }
 
 /** @returns {{scorers: Leader[], assists: Leader[]}} */
 export function parseStatistics(json) {
   const list = name => (json?.stats?.find(s => s.name === name)?.leaders ?? []).map((l, i) => ({
-    rank: i + 1, name: l.athlete?.displayName ?? '', team: l.athlete?.team?.abbreviation ?? '',
+    rank: i + 1, id: String(l.athlete?.id ?? ''), name: l.athlete?.displayName ?? '', team: l.athlete?.team?.abbreviation ?? '',
     matches: Number(/Matches: (\d+)/.exec(l.displayValue ?? '')?.[1] ?? 0), value: Number(l.value ?? 0),
   }));
   return { scorers: list('goalsLeaders'), assists: list('assistsLeaders') };
@@ -283,6 +298,44 @@ export async function fetchTeamSchedule(id, fixtures = false, slug = null) {
   return parseTeamSchedule(await getJson(teamUrl(slug, id, path)));
 }
 export const fetchRoster = async (slug, id) => parseRoster(await getJson(teamUrl(slug, id, 'roster')));
+
+export const parseLeagues = json => (json?.leagues ?? []).filter(l => l.slug)
+  .map(l => ({ slug: l.slug, name: l.name ?? l.abbreviation ?? l.slug, standings: !!l.season?.type?.hasStandings }));
+export const fetchLeagues = async () => parseLeagues(await getJson(LEAGUES));
+
+export function parseAthlete(json) {
+  if (!json?.id) return null;
+  return {
+    id: String(json.id), name: json.displayName ?? '', position: json.position?.displayName ?? '',
+    jersey: String(json.jersey ?? ''), age: typeof json.age === 'number' ? json.age : null,
+    height: json.displayHeight ?? '', nationality: json.citizenship ?? '',
+    teamId: /teams\/(\d+)/.exec(json.team?.$ref ?? '')?.[1] ?? null,
+  };
+}
+
+// Season stats per competition, the last matches with the player's numbers, and the next match.
+export function parsePlayerOverview(json) {
+  const st = json?.statistics, labels = st?.displayNames ?? [];
+  const seasons = (st?.splits ?? []).map(s => ({
+    name: s.displayName ?? '', stats: (s.stats ?? []).map((v, i) => ({ label: labels[i] ?? '', value: String(v) })),
+  }));
+  const log = json?.gameLog, logStats = log?.statistics?.[0], logLabels = logStats?.displayNames ?? [];
+  const games = (logStats?.events ?? []).map(ev => {
+    const e = log?.events?.[ev.eventId] ?? {};
+    return {
+      id: String(ev.eventId), date: e.gameDate ?? '', opponent: e.opponent?.displayName ?? '', home: e.atVs === 'vs',
+      result: e.gameResult ?? '', score: e.score ?? '', comp: e.leagueName ?? '',
+      stats: Object.fromEntries((ev.stats ?? []).map((v, i) => [logLabels[i] ?? String(i), v])),
+    };
+  });
+  const league = json?.nextGame?.league, n = league?.events?.[0];
+  return { seasons, games, next: n ? { id: String(n.id), slug: league.slug ?? '', date: n.date ?? '', name: n.name ?? '' } : null };
+}
+
+export const fetchAthlete = async (slug, id) => parseAthlete(await getJson(`${CORE}${slug}/athletes/${encodeURIComponent(id)}`));
+export const fetchPlayerOverview = async (slug, id) => parsePlayerOverview(await getJson(`${WEB}${slug}/athletes/${encodeURIComponent(id)}/overview`));
+// A whole month of one competition's matches (?dates=YYYYMM), used for brackets and calendar dots.
+export const fetchMonth = async (slug, yyyymm) => parseScoreboard(await getJson(scoreboardUrl(slug, yyyymm)), slug);
 
 export const fetchSummary = async (slug, id) => parseSummary(await getJson(summaryUrl(slug, id)), slug);
 export const fetchStatistics = async slug => parseStatistics(await getJson(statisticsUrl(slug)));
