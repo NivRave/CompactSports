@@ -10,6 +10,7 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
 
 - **Competitions:** Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League and Conference League. You can add more from ESPN's catalogue of about 220 (Settings → Competitions → Add competitions), and switch on basketball (NBA) under Settings → Other sports.
 - **My team:** a tab for your primary team (the first team you follow, or any team you pick) with its next match and countdown, last result, the table around it in every competition it plays in, a season summary, and its top scorer.
+- **Search:** teams, players and competitions from the search button in the top bar. On the very first open, the app offers a team picker with search.
 - **Matches:** matches by day with live scores, a day picker with match-day dots, and a "My matches" group for followed teams.
 - **Match pages:** events, a preview before kick-off, lineups on a pitch with player stats, a shot map, a momentum chart (CompactSports' own experimental measure), team stats and commentary.
 - **Competition pages:** every fixture and result by month, opening at the next match day (UEFA rounds named), tables with ESPN's qualification and relegation zones, past seasons, a live table while matches are in play, top scorers and assists, and brackets for UEFA knockout rounds.
@@ -41,7 +42,7 @@ The run log ([docs/roadmap-run-log.md](docs/roadmap-run-log.md)) has the details
 Enforced by the Content-Security-Policy in `app/_headers`:
 
 - `site.api.espn.com`: scores, tables, teams, match details and the competition catalogue.
-- `site.web.api.espn.com`: player season stats.
+- `site.web.api.espn.com`: player season stats and search.
 - `sports.core.api.espn.com`: player profiles.
 - `a.espncdn.com`: team crests.
 - Your own relay, only if you add it to `connect-src` and turn on push alerts.

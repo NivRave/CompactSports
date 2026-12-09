@@ -24,6 +24,7 @@ export function parseRoute(hash = '') {
   if (page === 'competitions' && !a) return { name: 'competitions' };
   if (page === 'settings' && !a) return { name: 'settings' };
   if (page === 'my' && !a) return { name: 'my' };
+  if (page === 'search' && !a) return { name: 'search' };
   if (page === 'my' && a === 'pick' && !b) return { name: 'my', pick: true };
   if (page === 'about' && !a) return { name: 'about' };
   if (page === 'competition' && SLUG.test(a ?? '') && COMP_TABS.includes(b ?? 'matches') && (!c || (b === 'matches' && /^\d{6}$/.test(c)))) {
@@ -40,6 +41,7 @@ export const href = {
   player: (slug, id) => `#/player/${slug}/${id}`,
   competitions: () => '#/competitions',
   settings: () => '#/settings',
+  search: () => '#/search',
   my: pick => (pick ? '#/my/pick' : '#/my'),
   about: () => '#/about',
 };

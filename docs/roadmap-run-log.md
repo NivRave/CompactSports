@@ -166,6 +166,7 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 | 0 | README audit; README rule in `CLAUDE.md` | `roadmap2/0-readme` | done |
 | 1 | X1, X2, G12 | `roadmap2/1-fixes-schedule` | done |
 | 2 | T2, T1, T7, T4 | `roadmap2/2-my-team` | done |
+| 3 | G1, T16 | `roadmap2/3-search` | done |
 
 ## Calls made
 
@@ -184,6 +185,13 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 - **T4 scope:** the season summary counts every competitive match in ESPN's team schedule (league, cups, UEFA, Community Shield) and leaves out friendlies (slugs containing "friendly"). A shoot-out counts as a draw. It also sits at the top of a team page's Matches tab, which roadmap 2 says lacks a summary.
 - **T7 gaps:** "the next zone above and below" is the nearest row whose zone differs from the team's. Outside every zone, that place shows as a position. For example, a team in the relegation places sees "0 pts behind 17th".
 - **Size budget raised** from 240 KB / 80 KB gzipped to 360 KB / 120 KB, because roadmap 2 adds about 30 features and step 2 crossed 80 KB gzipped. The 40 KB per-file limit stays; new screens are separate modules.
+- **G1 search:**
+  - Players appear only in typed searches (`type=player`), so teams and players are two requests per search.
+  - Competitions are matched locally in the cached catalogue, with no request per keystroke.
+  - Results are kept in memory, not stored on the device.
+  - The search button sits in the top bar on every screen.
+- **T16:** the picker is offered once, on an open with no followed team and no link in the address, and has "Skip for now". The flag (`welcomed`) is set as soon as it is offered, so a user who leaves never sees it again; My team still shows the picker whenever no team is chosen.
+- **Deploy check:** the step 2 check failed once, about 20 s after the new `app.js` appeared, while other files were still propagating. Two rechecks a minute later rendered normally. The check now waits 20 s and retries once.
 - **Styles:** Roadmap 2 styles live in `app/styles/more.css`, because `app.css` was at 31 of its 40 KB per-file limit.
 
 ## Blocked
@@ -201,4 +209,5 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
   - `alternateColor` was missing for all eight.
   - Every roster had season stats for most players: 24/34 to 30/36.
   - `coach` was present for three of eight and is not used (X1).
+- **G1:** searches for "arsenal" (teams), "saka" (players) and "premier" (leagues) returned the expected shape. An untyped search for "saka" returned only teams.
 

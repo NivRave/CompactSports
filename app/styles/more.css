@@ -20,3 +20,10 @@
 .pick-row { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--color-border); color: inherit; font: inherit; text-align: start; cursor: pointer; display: flex; align-items: center; gap: var(--space-md); }
 .pick-row:hover { background: var(--color-surface-alt); }
 .team-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); }
+
+/* G1: search */
+.search-bar { padding: var(--space-md) var(--space-xl); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+.search-input { width: 100%; min-height: 44px; padding: 0 var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 16px; }
+.search-input:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.search-results .list-row { text-decoration: none; color: inherit; }
+.search-results small { font-size: var(--fs-xs); }

@@ -11,6 +11,7 @@ import { matchRow } from './matches.js';
 import { teamForm } from './team.js';
 import { seasonView, sliceView } from './teamparts.js';
 import { zoneOf } from './competitions.js';
+import { searchBox } from './search.js';
 
 const schedules = id => Promise.allSettled([
   cached('tsch:' + id, TTL.stats, () => fetchTeamSchedule(id, false)),
@@ -83,7 +84,12 @@ const changeLink = () => h('p', { className: 'empty' }, h('a', { href: href.my(t
 // Pick a team: followed teams first, then any team from a competition's table.
 export function picker(el, shell, { onPick } = {}) {
   const p = getPrefs();
-  const done = team => { updatePrefs(q => setPrimary(q, team)); onPick ? onPick(team) : location.hash = href.my(); };
+  const done = team => {
+    updatePrefs(q => setPrimary(q, team));
+    if (onPick) onPick(team);
+    else if (location.hash === href.my()) shell.rerender();
+    else location.hash = href.my();
+  };
   const row = team => h('li', {}, h('button', { type: 'button', className: 'list-row pick-row', onclick: () => done(team) },
     crest(team), h('span', { className: 'grow' }, team.name), team.id === p.primary && h('span', { className: 'tag' }, t('My team'))));
   const teams = h('div', {});
@@ -97,8 +103,10 @@ export function picker(el, shell, { onPick } = {}) {
   };
   el.append(
     h('p', { className: 'intro' }, t('Pick your team. CompactSports then shows its next match, results, tables and season here.')),
+    searchBox({ onTeam: done }),
     p.teams.length > 0 && [h('h2', { className: 'group-title' }, t('Followed teams')), h('ul', { className: 'plain-list' }, p.teams.map(row))],
     h('h2', { className: 'group-title' }, t('Or choose from a competition')),
     h('ul', { className: 'chip-list' }, comps.map(c => h('li', {}, h('button', { type: 'button', className: 'btn', onclick: () => open(c) }, c.name)))),
-    teams);
+    teams,
+    !p.teams.length && h('p', { className: 'empty' }, h('a', { href: '#/' }, t('Skip for now'))));
 }

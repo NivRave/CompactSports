@@ -17,8 +17,10 @@ Updated by the unattended run; details are in `docs/roadmap-run-log.md` under "R
 | T1 My team hub | done |
 | T7 table around us | done |
 | T4 season at a glance | done |
-| T3, T5, T6, T8–T16 | todo |
-| G1–G11 | todo |
+| G1 search | done |
+| T16 first-run picker | done |
+| T3, T5, T6, T8–T15 | todo |
+| G2–G11 | todo |
 
 ## What I looked at
 

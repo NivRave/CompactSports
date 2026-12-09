@@ -9,7 +9,8 @@ import * as team from './views/team.js';
 import * as player from './views/player.js';
 import * as about from './views/about.js';
 import * as myteam from './views/myteam.js';
-import { getPrefs } from './lib/prefs.js';
+import * as search from './views/search.js';
+import { getPrefs, updatePrefs, firstRun } from './lib/prefs.js';
 import { setTimeFormat, setLocale } from './lib/day.js';
 import { setImages } from './views/dom.js';
 import { showInstallHint } from './views/alerts.js';
@@ -33,7 +34,7 @@ const notFound = el => {
 const VIEWS = {
   matches: matches.render, match: match.render,
   competitions: competitions.renderList, competition: competitions.renderCompetition,
-  settings: settings.render, my: myteam.render, team: team.render, player: player.render, about: about.render,
+  settings: settings.render, my: myteam.render, search: search.render, team: team.render, player: player.render, about: about.render,
   notfound: notFound,
 };
 
@@ -92,7 +93,10 @@ addEventListener('prefs', applyPrefs);
 addEventListener('prefs', syncFilter); // keep the relay's copy of the filter current
 applyPrefs();
 rendered = true;
-if (!location.hash && getPrefs().start === 'competitions') history.replaceState(null, '', '#/competitions');
+if (firstRun(getPrefs(), location.hash)) {
+  updatePrefs(p => ({ ...p, welcomed: true })); // offered once; "Skip for now" or any tab moves on
+  history.replaceState(null, '', '#/my');
+} else if (!location.hash && getPrefs().start === 'competitions') history.replaceState(null, '', '#/competitions');
 render();
 showInstallHint();
 

@@ -342,4 +342,12 @@ export default {
   "1 pt behind {place}": "נקודה אחת מאחורי {place}",
   "1 pt clear of {place}": "נקודה אחת לפני {place}",
   "{comp} top scorers": "מובילי {comp}",
+  "Search for a team": "חיפוש קבוצה",
+  "Teams, players, competitions": "קבוצות, שחקנים, מסגרות",
+  "Search": "חיפוש",
+  "Searching…": "מחפש…",
+  "Teams": "קבוצות",
+  "Players": "שחקנים",
+  "Nothing found for \"{q}\".": "לא נמצא דבר עבור \"{q}\".",
+  "Skip for now": "דילוג בינתיים",
 };

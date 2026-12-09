@@ -21,6 +21,7 @@ const v2 = slug => `${V2_ROOT}${sportOf(slug)}/${slug}/`;
 const LEAGUES = 'https://site.api.espn.com/apis/site/v2/leagues/dropdown?sport=soccer&limit=400';
 const CORE = 'https://sports.core.api.espn.com/v2/sports/soccer/leagues/';
 const WEB = 'https://site.web.api.espn.com/apis/common/v3/sports/soccer/';
+const SEARCH = 'https://site.web.api.espn.com/apis/common/v3/search';
 
 export const scoreboardUrl = (slug, day) => `${site(slug)}scoreboard?dates=${day}`;
 export const standingsUrl = (slug, season) => `${v2(slug)}standings` + (season ? `?season=${season}` : '');
@@ -415,3 +416,14 @@ export function parseStandingsGroups(json) {
 export const fetchStandingsGroups = async slug => parseStandingsGroups(await getJson(standingsUrl(slug)));
 export const fetchStandings = async (slug, season) => parseStandings(await getJson(standingsUrl(slug, season)));
 export const fetchSeasons = async slug => parseSeasons(await getJson(standingsUrl(slug)));
+
+// Search results: football teams and players (basketball too, for the NBA), each with the league to open it in.
+export function parseSearch(json) {
+  const hex = c => (/^[0-9a-f]{6}$/i.test(c ?? '') ? '#' + c.toLowerCase() : null);
+  return (json?.items ?? []).filter(i => ['team', 'player'].includes(i.type) && (i.sport === 'soccer' || (i.sport === 'basketball' && i.league === 'nba'))
+    && /^[a-z0-9_.]+$/.test(i.league ?? '') && /^\d+$/.test(i.id ?? '')).map(i => (i.type === 'team'
+    ? { type: 'team', id: i.id, name: i.displayName ?? '', short: i.abbreviation ?? '', slug: i.league,
+      logo: i.logos?.find(l => l.rel?.includes('default'))?.href ?? i.logos?.[0]?.href ?? null, color: hex(i.color), altColor: hex(i.alternateColor) }
+    : { type: 'player', id: i.id, name: i.displayName ?? '', slug: i.league }));
+}
+export const fetchSearch = async (query, type) => parseSearch(await getJson(`${SEARCH}?query=${encodeURIComponent(query)}&limit=8&type=${type}`));
