@@ -54,3 +54,15 @@ test('live: the suspended Rayo v Athletic was later abandoned; it shows as aband
   assert.deepEqual([m.home.score, m.away.score], [0, 0]);
   assert.deepEqual(statusLines(m), ["Aband. 33'"]);
 });
+
+test('live: half time (STATUS_HALFTIME, still "in") shows HT, keeps polling, and is announced once', async () => {
+  const { keepPolling } = await import('../app/lib/alerts.js');
+  const ht = parseScoreboard(fx('scoreboard-uefa.champions-20261209-halftime.json'), 'uefa.champions').filter(m => m.state === 'in');
+  assert.equal(ht.length, 2);
+  assert.ok(ht.every(m => m.phase === 'halftime'));
+  assert.deepEqual(ht.map(m => statusLines(m)), [['HT'], ['HT']]);
+  assert.ok(ht.every(m => keepPolling(m)), 'half time keeps refreshing');
+  const { next } = detectChanges(new Map(), parseScoreboard(fx('scoreboard-uefa.champions-20261209-live-1827.json'), 'uefa.champions'));
+  const { changes } = detectChanges(next, parseScoreboard(fx('scoreboard-uefa.champions-20261209-halftime.json'), 'uefa.champions'));
+  assert.deepEqual(changes.map(c => c.kind).sort(), ['half-time', 'half-time']);
+});
