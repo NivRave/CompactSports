@@ -92,8 +92,15 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 | Knockout `season.slug` rounds, `leg`, `aggregateScore` | n/a | n/a | n/a | n/a | n/a | 2025-26: all rounds | not checked | not checked |
 | Squad `injuries` | empty for every team checked (8 teams) | | | | | | | |
 
-## Live test
+## Live test (9 Dec 2026, Champions League 17:45 UTC kick-offs)
 
-(filled in when the captured data is analysed)
+Captured by a background script polling all eight scoreboards once a minute; saved as fixtures `scoreboard-uefa.champions-20261209-live-1746.json`, `-live-1756.json` and `summary-uefa.champions-401915282-live.json`, pinned by `tests/live.test.js`. Checked against the findings' live-test checklist:
+
+1. **Live matches sort above scheduled and finished ones:** yes (unit test on the real response, and on screen: Real Betis–Como and Slovan Bratislava–Shakhtar above the 22:00 kick-offs).
+2. **The clock advances and the row shows the minute:** yes. ESPN's `displayClock` went 1' → 2' → 3' → 4' → 6' … 15' in consecutive one-minute polls. The live state is `state: "in"` as assumed; the status name alternates between `STATUS_FIRST_HALF` and `STATUS_IN_PROGRESS` for the same match, which the app treats identically (both "live").
+3. **A goal appears within about a minute:** Shakhtar's goal (Alisson Santana, 4') first appeared in ESPN's scoreboard at the 17:50 UTC poll (ESPN clock 6'): ESPN published it about 1–2 minutes after the match minute. The app polls every 30 s, so users see it at most ~30 s after ESPN. **Not measured against a broadcast** (none available here).
+4. **Half time and full time:** not yet observed when this section was written; the capture keeps running and the final section says what it saw.
+5. **Refresh stops when hidden and resumes on return:** covered by unit tests (`tests/poll.test.js`); not observable in a headless run.
+6. **Events, lineups and stats update while open:** the summary grew between polls (commentary 2 → 11 lines, key events 1 → 2, plays with coordinates 0 → 9; lineups and 28 team stats present from kick-off).
 - **D0 spike — needs a deployed Worker.** Creating cloud resources is outside this run's limits. **What you can do:** follow "D0 spike" in `relay/README.md` (five minutes in the Cloudflare dashboard), then delete the Worker. Until then, use the home relay.
 - **Push relay — built, not deployed, by design.** **What you can do:** the checklist in the final section.
