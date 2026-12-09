@@ -496,7 +496,8 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 [dir="rtl"] .chev-right::before { transform: translateX(2px) rotate(45deg); }
 [dir="rtl"] .standings td.zone { box-shadow: inset -3px 0 0 var(--zone); }
 [dir="rtl"] .stat-bar { background: linear-gradient(to left, var(--color-primary) var(--share), var(--color-surface-alt) var(--share)); }
-.pitch, .momentum, .pitch-wrap { direction: ltr; }
+.pitch, .momentum { direction: ltr; }
+[dir="rtl"] #back svg { transform: scaleX(-1); }
 /* Minutes and clocks ("13'", "90'+4'") read left to right inside Hebrew text. */
 .ev-min, .status span, .cm-min, .pip-clock, .mh-status, .mh-score { unicode-bidi: isolate; }
 .ev-min, .status span, .cm-min, .pip-clock { direction: ltr; }

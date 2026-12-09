@@ -1,3 +1,4 @@
+import { formatDate } from '../lib/day.js';
 import { locale, t } from '../lib/i18n.js';
 import { fetchTeamSchedule, fetchRoster, fetchStandings } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
@@ -10,7 +11,7 @@ import { ordinal } from './match.js';
 import { addToCalendar } from './extras.js';
 
 const POSITIONS = [['G', 'Goalkeepers'], ['D', 'Defenders'], ['M', 'Midfielders'], ['F', 'Forwards'], ['', 'Squad']];
-const shortDate = { format: d => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(d) };
+const shortDate = { format: d => formatDate(d, { day: 'numeric', month: 'short' }) };
 
 // Results from this team's point of view, newest last, for the form chips.
 export function teamForm(matches, teamId, n = 5) {
@@ -76,7 +77,7 @@ export function render(el, route, shell) {
     const fixtures = fix.status === 'fulfilled' ? fix.value.data : { team: null, matches: [] };
     const team = results.team ?? fixtures.team;
     if (!team) {
-      head.replaceChildren(emptyNote("Can't load this team right now."));
+      head.replaceChildren(emptyNote(t("Can't load this team right now.")));
       if (route.tab === 'matches') body.replaceChildren();
       return;
     }

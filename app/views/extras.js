@@ -77,12 +77,15 @@ export async function shareCard(m) {
 // C2: a small always-on-top window with live matches (Document Picture-in-Picture, desktop Chrome/Edge/Firefox).
 let pip = null;
 export const pipSupported = () => 'documentPictureInPicture' in window;
+export const pipOpen = () => !!pip && !pip.closed;
 
 function drawPip(matches) {
   if (!pip || pip.closed) return;
   const doc = pip.document;
   const picked = pipMatches(matches, getPrefs().teams.map(x => x.id));
   doc.documentElement.dataset.theme = document.documentElement.dataset.theme ?? '';
+  doc.documentElement.lang = document.documentElement.lang;
+  doc.documentElement.dir = document.documentElement.dir;
   doc.title = 'CompactSports live';
   const body = doc.createElement('div');
   body.className = 'pip';
@@ -96,6 +99,10 @@ function drawPip(matches) {
     }
     return row;
   }) : [Object.assign(doc.createElement('p'), { className: 'pip-empty', textContent: t('No live matches right now.') })]));
+  const updated = doc.createElement('p');
+  updated.className = 'pip-empty';
+  updated.textContent = new Date().toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
+  body.append(updated); // when it was last refreshed
   doc.body.replaceChildren(body);
 }
 

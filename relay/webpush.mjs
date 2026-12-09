@@ -9,7 +9,8 @@ const hkdf = (salt, ikm, info, length) => Buffer.from(crypto.hkdfSync('sha256', 
 export function generateVapidKeys() {
   const ecdh = crypto.createECDH('prime256v1');
   ecdh.generateKeys();
-  return { publicKey: b64url(ecdh.getPublicKey()), privateKey: b64url(ecdh.getPrivateKey()) };
+  // getPrivateKey() drops leading zero bytes; JWK needs exactly 32.
+  return { publicKey: b64url(ecdh.getPublicKey()), privateKey: b64url(Buffer.concat([Buffer.alloc(32), ecdh.getPrivateKey()]).subarray(-32)) };
 }
 
 function signingKey({ publicKey, privateKey }) {
@@ -56,6 +57,7 @@ export async function sendPush(subscription, payload, { vapid, subject, ttl = 36
       TTL: String(ttl), Urgency: 'high', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream',
     },
     body: encrypt(subscription, JSON.stringify(payload)),
+    signal: AbortSignal.timeout(10_000),
   });
   return res.status;
 }

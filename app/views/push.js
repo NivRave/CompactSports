@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n.js';
-import { buildFilter, liveFollowed } from '../lib/push.js';
+import { buildFilter, liveFollowed, sameKey } from '../lib/push.js';
 import { getPrefs, allCompetitions } from '../lib/prefs.js';
 
 // Push alerts need the owner's relay (relay/README.md), a service worker and, on iPhone, the installed app.
@@ -38,7 +38,9 @@ export async function enablePush() {
     throw new Error(t("Can't reach the relay. Check the address, that the relay is running, and that it is listed in app/_headers (relay/README.md)."));
   }
   const reg = await navigator.serviceWorker.ready;
-  const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64url(key) });
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameKey(sub.options?.applicationServerKey, key)) { await sub.unsubscribe(); sub = null; } // made for another relay
+  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64url(key) });
   await post('/subscribe', { subscription: sub.toJSON(), filter: filterNow() });
 }
 

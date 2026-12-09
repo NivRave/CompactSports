@@ -1,10 +1,11 @@
+import { formatDate } from '../lib/day.js';
 import { locale, t } from '../lib/i18n.js';
 import { fetchAthlete, fetchPlayerOverview } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { href } from '../lib/router.js';
 import { h, staleNote, emptyNote, formChips } from './dom.js';
 
-const shortDate = { format: d => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' }).format(d) };
+const shortDate = { format: d => formatDate(d, { day: 'numeric', month: 'short' }) };
 const KEY_STATS = ['Starts', 'Appearances', 'Total Goals', 'Assists', 'Shots', 'Shots On Goal', 'Yellow Cards', 'Red Cards'];
 
 export function render(el, route, shell) {

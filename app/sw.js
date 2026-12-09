@@ -80,10 +80,14 @@ self.addEventListener('push', event => {
 // Tapping a notification opens (or focuses) the app on that match.
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url || './', self.registration.scope).href;
-  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    const open = list.find(w => w.url.startsWith(self.registration.scope));
-    if (open) { open.navigate?.(url); return open.focus(); }
+  const scope = self.registration.scope;
+  let url = new URL(event.notification.data?.url || './', scope).href;
+  if (!url.startsWith(scope)) url = scope; // only ever open the app itself
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async list => {
+    const open = list.find(w => w.url.startsWith(scope));
+    if (open) {
+      try { await open.navigate(url); return open.focus(); } catch { /* not controlled by this worker */ }
+    }
     return clients.openWindow(url);
   }));
 });

@@ -18,8 +18,9 @@ export function addDays(key, n) {
   return dayKey(d);
 }
 
+let currentLocale = 'en-GB';
 let dayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-export const setLocale = loc => { dayFormat = new Intl.DateTimeFormat(loc, { weekday: 'short', day: 'numeric', month: 'short' }); };
+export const setLocale = loc => { currentLocale = loc; dayFormat = new Intl.DateTimeFormat(loc, { weekday: 'short', day: 'numeric', month: 'short' }); };
 
 export function dayLabel(key, todayKey) {
   const diff = utcDay(key) - utcDay(todayKey);
@@ -73,4 +74,13 @@ export function orderGroups(groups, { teams = [], comps = [] } = {}) {
   if (!mine.length) return rest;
   return [{ comp: { slug: '', name: 'My matches' }, mine: true, matches: mine.sort(byLiveThenTime),
     stale: groups.some(g => g.stale && g.matches?.some(isMine)), savedAt: Math.min(...groups.map(g => g.savedAt ?? Infinity)) }, ...rest];
+}
+
+// Matches whose kick-off falls on this local day (ESPN's day for US leagues is US time).
+export const onLocalDay = (matches, day) => matches.filter(m => dayKey(new Date(m.date)) === day);
+
+// Dates in the current language; an invalid date formats as '' instead of throwing.
+export function formatDate(iso, opts) {
+  const d = new Date(iso ?? '');
+  return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat(currentLocale, opts).format(d);
 }

@@ -1,7 +1,7 @@
 import { t } from '../lib/i18n.js';
 import { zoneFor } from '../config.js';
 import { fetchStandings, fetchStatistics, fetchSeasons, fetchLeagues, fetchMonth, fetchStandingsGroups } from '../providers/espn.js';
-import { liveTable, buildBracket } from '../lib/pitch.js';
+import { liveTable, buildBracket, freshLive } from '../lib/pitch.js';
 import { dayKey } from '../lib/day.js';
 import { cached, TTL, keysWithData } from '../lib/cache.js';
 import { href } from '../lib/router.js';
@@ -47,7 +47,7 @@ function tableView(rows, zones, slug) {
   return [h('table', { className: 'standings' },
     h('thead', {}, h('tr', {},
       th('#', 'num'), th(t('Team'), 'team-col'), th(t('P'), 'num', t('Played')),
-      th(t('W'), 'num wide', t('Won')), th(t('D'), 'num wide', 'Drawn'), th(t('L'), 'num wide', t('Lost')),
+      th(t('W'), 'num wide', t('Won')), th(t('D'), 'num wide', t('Drawn')), th(t('L'), 'num wide', t('Lost')),
       th(t('GF'), 'num wide', t('Goals for')), th(t('GA'), 'num wide', t('Goals against')),
       th(t('GD'), 'num', t('Goal difference')), th(t('Pts'), 'num', t('Points')))),
     h('tbody', {}, rows.map(r => h('tr', { className: r.live ? 'is-live-row' : '' },
@@ -129,15 +129,14 @@ export function renderCompetition(el, route, shell) {
   const fail = () => {
     if (!live) return;
     body.removeAttribute('aria-busy');
-    body.replaceChildren(emptyNote("Can't reach ESPN right now."),
+    body.replaceChildren(emptyNote(t("Can't reach ESPN right now.")),
       h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, t('Retry'))));
   };
 
   // Today's live matches in this competition, from the scoreboard the Matches screen already cached.
   const liveMatches = () => {
     const key = `sb:${route.slug}:${dayKey()}`;
-    if (!keysWithData(key).length) return [];
-    try { return JSON.parse(localStorage.getItem('cs1:' + key)).data.filter(m => m.state === 'in'); } catch { return []; }
+    try { return freshLive(JSON.parse(localStorage.getItem('cs1:' + key))); } catch { return []; }
   };
 
   function loadTable() {
@@ -183,7 +182,7 @@ export function renderCompetition(el, route, shell) {
     }, fail);
   } else {
     cached('lead:' + route.slug, TTL.stats, () => fetchStatistics(route.slug)).then(r =>
-      show(r, route.tab === 'scorers' ? leadersView(r.data.scorers, t('Goals'), route.slug) : leadersView(r.data.assists, t('Assists'), route.slug)), fail);
+      show(r, route.tab === 'scorers' ? leadersView(r.data.scorers, 'Goals', route.slug) : leadersView(r.data.assists, 'Assists', route.slug)), fail);
   }
   return () => { live = false; };
 }

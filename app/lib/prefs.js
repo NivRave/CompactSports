@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { COMPETITIONS, OTHER_SPORTS } from '../config.js';
 
 // Personal settings and favourites. Stored on this device only, under a key the offline cache never prunes.
@@ -31,10 +32,10 @@ export const DEFAULTS = Object.freeze({
 
 // Each field keeps its stored value only if valid, so a bad value never breaks the app.
 const VALID = {
-  teams: v => Array.isArray(v) && v.every(t => t && typeof t.id === 'string'),
-  comps: v => Array.isArray(v) && v.every(s => typeof s === 'string'),
-  order: v => Array.isArray(v) && v.every(s => typeof s === 'string'),
-  hidden: v => Array.isArray(v) && v.every(s => typeof s === 'string'),
+  teams: v => Array.isArray(v),
+  comps: v => Array.isArray(v),
+  order: v => Array.isArray(v),
+  hidden: v => Array.isArray(v),
   time: v => v === '24' || v === '12',
   theme: v => ['auto', 'light', 'dark'].includes(v),
   refresh: v => [0, 15, 30, 60].includes(v),
@@ -46,8 +47,8 @@ const VALID = {
   hintSeen: v => typeof v === 'boolean',
   extra: v => Array.isArray(v),
   relay: v => typeof v === 'string' && (v === '' || /^https:\/\/[^\s/]+(\/\S*)?$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\S*)?$/.test(v)),
-  alertMatches: v => Array.isArray(v) && v.every(s => typeof s === 'string'),
-  muted: v => Array.isArray(v) && v.every(s => typeof s === 'string'),
+  alertMatches: v => Array.isArray(v),
+  muted: v => Array.isArray(v),
   pushEvents: v => v && typeof v === 'object' && !Array.isArray(v),
   quietFrom: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
   quietTo: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
@@ -56,7 +57,11 @@ const VALID = {
 };
 
 // Fields cleaned entry by entry, so one bad entry doesn't wipe the rest.
+const strings = v => v.filter(s => typeof s === 'string');
 const CLEAN = {
+  teams: v => v.filter(x => x && typeof x === 'object' && typeof x.id === 'string')
+    .map(x => ({ id: x.id, name: String(x.name ?? ''), short: String(x.short ?? ''), logo: typeof x.logo === 'string' ? x.logo : null })),
+  comps: strings, order: strings, hidden: strings, alertMatches: strings, muted: strings,
   extra: v => v.filter(e => e && typeof e === 'object' && SLUG.test(e.slug ?? '') && typeof e.name === 'string').map(e => ({ slug: e.slug, name: e.name })),
   sports: v => ({ nba: v.nba === true }),
   pushEvents: v => Object.fromEntries(Object.entries(DEFAULTS.pushEvents).map(([k, d]) => [k, typeof v[k] === 'boolean' ? v[k] : d])),
@@ -140,7 +145,7 @@ export function importPrefs(text) {
   let d;
   try { d = JSON.parse(text); } catch { d = null; }
   if (!d || d.app !== 'CompactSports' || typeof d.prefs !== 'object' || d.prefs === null) {
-    throw new Error('This is not a CompactSports settings file.');
+    throw new Error(t('This is not a CompactSports settings file.'));
   }
   return sanitize(d.prefs);
 }

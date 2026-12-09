@@ -36,7 +36,7 @@ Check it with `https://<your relay>/health`, which returns the number of subscri
 - Sends kick-off, goal, red card, half time and full time, each only to subscribers whose filter asks for it (followed team or match, competition not muted, event type on, outside their quiet hours).
 - Uses the app's own parser and change detection (`app/providers/espn.js`, `app/lib/alerts.js`, `app/lib/push.js`), so the relay and the app agree.
 - Drops subscriptions the push service reports as gone (HTTP 404 or 410).
-- Accepts browser requests only from `APP_ORIGIN` (default `https://compactsports.pages.dev`).
+- Accepts browser requests only from `APP_ORIGIN` (default `https://compactsports.pages.dev`). That stops other websites, not other programs: anyone who knows the address can call it. So the relay only sends to the real push services (Google, Mozilla, Apple, Microsoft), validates every competition id, keeps at most 1,000 subscribers and 60 competitions, and gives each push 10 seconds.
 
 ## D0 spike: could a Cloudflare Worker do this instead?
 

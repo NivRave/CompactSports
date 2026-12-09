@@ -103,3 +103,7 @@ export function momentum(plays, minutes = 90) {
   const peak = Math.max(...buckets.map(Math.abs));
   return peak ? buckets.map(v => Math.round((v / peak) * 100) / 100) : buckets;
 }
+
+// Live matches from a cached scoreboard entry, only if it was saved in the last two minutes.
+export const freshLive = (entry, now = Date.now(), maxAge = 120_000) =>
+  entry && now - entry.savedAt <= maxAge ? (entry.data ?? []).filter(m => m.state === 'in') : [];

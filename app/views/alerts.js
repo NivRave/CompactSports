@@ -5,7 +5,7 @@ import { href } from '../lib/router.js';
 import { h } from './dom.js';
 
 let seen = new Map(); // shared by every screen, so moving between screens never re-announces anything
-const LABEL = { goal: 'Goal', red: 'Red card', kickoff: 'Kick-off', 'full-time': 'Full time' };
+export const LABEL = { goal: 'Goal', red: 'Red card', kickoff: 'Kick-off', 'half-time': 'Half time', 'full-time': 'Full time' };
 const toasts = () => document.getElementById('toasts');
 
 // Feed every refresh's matches in. `own` is the id of the match whose page is open: it always alerts.

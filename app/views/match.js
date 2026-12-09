@@ -1,3 +1,4 @@
+import { keepPolling } from '../lib/alerts.js';
 import { getLang, locale, t } from '../lib/i18n.js';
 import { fetchSummary, fetchStandings } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
@@ -138,7 +139,7 @@ function eventsView({ match, events }) {
       ? [h('span', { className: 'ev-in' }, h('span', { className: 'sr-only' }, t('In: ')), first),
          second && h('span', { className: 'ev-out' }, h('span', { className: 'sr-only' }, t('Out: ')), second)]
       : [h('span', { className: 'ev-main' }, first),
-         second && (e.kind === 'goal' || e.kind === 'penalty') && h('span', { className: 'ev-sub' }, `Assist: ${second}`)];
+         second && (e.kind === 'goal' || e.kind === 'penalty') && h('span', { className: 'ev-sub' }, t('Assist: {name}', { name: second }))];
     const side = e.teamId === match.away.id ? 'away' : 'home';
     const detail = h('span', { className: 'ev-detail' },
       h('span', { className: `ev-marker kind-${e.kind}`, title: t(KIND_LABEL[e.kind]) }, h('span', { className: 'sr-only' }, t(KIND_LABEL[e.kind]) + ': ')),
@@ -154,12 +155,12 @@ function lineupsView({ lineups }, slug, ui, redraw) {
   if (!lineups.length) return emptyNote(t('Lineups not announced yet.'));
   const sheet = l => p => openPlayerSheet(p, l, p.id ? href.player(slug, p.id) : null);
   const pitch = ui.lineup === 'pitch' ? lineupPitch(lineups, (p, l) => sheet(l)(p)) : null;
-  const player = (p, l) => h('li', { className: 'player tappable', tabindex: '0', role: 'button', 'aria-label': `${p.jersey} ${p.name}. Show match stats`,
+  const player = (p, l) => h('li', { className: 'player tappable', tabindex: '0', role: 'button', 'aria-label': t('{player}. Show match stats', { player: `${p.jersey} ${p.name}` }),
     onclick: () => sheet(l)(p), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet(l)(p); } } },
     h('span', { className: 'jersey' }, p.jersey),
     h('span', { className: 'pname' }, p.name),
-    p.subbedOut && h('span', { className: 'tag' }, 'off'),
-    p.subbedIn && h('span', { className: 'tag' }, 'on'),
+    p.subbedOut && h('span', { className: 'tag' }, t('off')),
+    p.subbedIn && h('span', { className: 'tag' }, t('on')),
     h('span', { className: 'pos' }, p.position));
   const lists = h('div', { className: 'lineups' }, lineups.map(l => h('section', { className: 'lineup' },
     h('h2', { className: 'group-title' }, l.teamId ? h('a', { href: href.team(slug, l.teamId) }, l.team) : l.team, l.formation && h('span', { className: 'formation' }, l.formation)),
@@ -226,7 +227,7 @@ export function render(el, route, shell) {
     } catch (err) {
       if (!active()) return false;
       body.removeAttribute('aria-busy');
-      if (lastOk === null) body.replaceChildren(emptyNote("Can't load this match right now."));
+      if (lastOk === null) body.replaceChildren(emptyNote(t("Can't load this match right now.")));
       else if (!head.querySelector('.stale')) head.append(staleNote(lastOk)); // keep what's shown, mark it old
       throw err; // poller retries with backoff
     }
@@ -248,7 +249,7 @@ export function render(el, route, shell) {
     }
     if (m.state === 'in') document.title = liveTitle(m);
     if (m.state === 'in' && !releaseWake) releaseWake = wakeLockButton(shell);
-    return m.state === 'in';
+    return keepPolling(m);
   }
 
   const every = refreshMs(getPrefs());

@@ -26,6 +26,7 @@ test('C6: every UI string has a Hebrew translation', () => {
   for (const f of files().filter(f => f.endsWith('.js') && !f.startsWith('i18n/'))) {
     const src = readFileSync(new URL(f, dir), 'utf8');
     for (const m of src.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) keys.add(m[1].replace(/\\'/g, "'"));
+    for (const m of src.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)) keys.add(m[1]);
   }
   assert.ok(keys.size > 150, `only ${keys.size} translatable strings found`);
   const missing = [...keys].filter(k => !(k in he));

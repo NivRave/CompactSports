@@ -29,3 +29,8 @@ export function installHint(ua, standalone, maxTouchPoints) {
   const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
   return ios && safari && !standalone;
 }
+
+// Refresh while a match is live or kicks off within 15 minutes, so kick-off and first goals are seen.
+const SOON = 15 * 60_000;
+export const keepPolling = (m, now = Date.now()) =>
+  m.state === 'in' || (m.state === 'pre' && Math.abs(Date.parse(m.date) - now) < SOON);

@@ -3,11 +3,11 @@ export const backoffDelay = (fails, everyMs) => Math.min(everyMs * 2 ** fails, 3
 // run({active}) resolves true to poll again, false to stop; a rejection retries with backoff.
 // active() turns false once stopped, so a run still in flight can skip writing to a page the user left.
 // Nothing is scheduled while the page is hidden; becoming visible runs at once.
-export function startPoll(run, everyMs, { doc = document, setT = setTimeout, clearT = clearTimeout } = {}) {
+export function startPoll(run, everyMs, { doc = document, setT = setTimeout, clearT = clearTimeout, whileHidden = () => false } = {}) {
   let timer = null, fails = 0, stopped = false, running = false;
   const ctx = { active: () => !stopped };
 
-  const schedule = ms => { if (!stopped && !doc.hidden) timer = setT(tick, ms); };
+  const schedule = ms => { if (!stopped && (!doc.hidden || whileHidden())) timer = setT(tick, ms); };
   const cancel = () => { if (timer !== null) clearT(timer); timer = null; };
 
   async function tick() {
@@ -26,7 +26,7 @@ export function startPoll(run, everyMs, { doc = document, setT = setTimeout, cle
     }
   }
 
-  const onVisibility = () => (doc.hidden ? cancel() : (cancel(), tick()));
+  const onVisibility = () => (doc.hidden ? (whileHidden() ? null : cancel()) : (cancel(), tick()));
   doc.addEventListener('visibilitychange', onVisibility);
   tick();
 

@@ -11,6 +11,7 @@ export const locale = () => (lang === 'he' ? 'he-IL' : 'en-GB');
 
 // t('Updated {n} min ago', { n: 5 }); untranslated text falls back to English.
 export function t(text, vars = {}) {
+  if (text == null) return '';
   const s = DICTS[lang]?.[text] ?? text;
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 }

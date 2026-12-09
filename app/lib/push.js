@@ -51,3 +51,11 @@ export function pushPayload({ kind, match: m }, liveCount) {
 // D2: live matches involving followed teams, for the app icon badge.
 export const liveFollowed = (matches, teamIds) =>
   matches.filter(m => m.state === 'in' && (teamIds.includes(m.home?.id) || teamIds.includes(m.away?.id))).length;
+
+// Is this push subscription bound to the relay's current key? (A different relay or new keys need a new one.)
+export function sameKey(buffer, b64) {
+  if (!buffer) return false;
+  const a = new Uint8Array(buffer);
+  const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (b64.length % 4)) % 4));
+  return a.length === s.length && a.every((v, i) => v === s.charCodeAt(i));
+}

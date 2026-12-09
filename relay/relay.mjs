@@ -18,17 +18,26 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 // Keep only what the relay understands, whatever a client sends.
 function cleanFilter(f = {}) {
   return {
-    teams: strings(f.teams), matches: strings(f.matches), comps: strings(f.comps).slice(0, 40), muted: strings(f.muted),
+    teams: strings(f.teams), matches: strings(f.matches), comps: strings(f.comps).filter(s => SLUG.test(s)).slice(0, 40), muted: strings(f.muted),
     events: Object.fromEntries(PUSH_EVENTS.map(k => [k, f.events?.[k] === true])),
     quiet: HHMM.test(f.quiet?.from) && HHMM.test(f.quiet?.to) ? { from: f.quiet.from, to: f.quiet.to } : null,
     tz: typeof f.tz === 'string' && f.tz.length < 64 ? f.tz : 'UTC',
   };
 }
 
-const secureEndpoint = u => { try { return new URL(u).protocol === 'https:'; } catch { return false; } };
+// Only real browser push services: a subscriber can't make the relay call hosts on the owner's network.
+const PUSH_HOSTS = ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'push.services.mozilla.com', 'notify.windows.com', 'push.apple.com'];
+const secureEndpoint = u => {
+  try {
+    const url = new URL(u);
+    return url.protocol === 'https:' && PUSH_HOSTS.some(h => url.hostname === h || url.hostname.endsWith('.' + h));
+  } catch { return false; }
+};
+const SLUG = /^[a-z0-9_.]+$/;
 
 export function createRelay({ store, vapid, subject, origin, fetchScoreboard = espnScoreboard,
-  send = (sub, payload) => sendPush(sub, payload, { vapid, subject }), now = () => new Date() }) {
+  send = (sub, payload) => sendPush(sub, payload, { vapid, subject }), now = () => new Date(),
+  maxSubscribers = 1000, maxCompetitions = 60, sendTimeoutMs = 10_000 }) {
   let seen = new Map(), last = [];
 
   const reply = (res, status, body, headers = {}) => {
@@ -61,6 +70,8 @@ export function createRelay({ store, vapid, subject, origin, fetchScoreboard = e
         if (!s || !secureEndpoint(s.endpoint) || typeof s.keys?.p256dh !== 'string' || typeof s.keys?.auth !== 'string') {
           return reply(res, 400, { error: 'bad subscription' }, cors);
         }
+        const known = store.subs.some(x => x.subscription.endpoint === s.endpoint);
+        if (!known && store.subs.length >= maxSubscribers) return reply(res, 503, { error: 'relay is full' }, cors);
         store.subs = store.subs.filter(x => x.subscription.endpoint !== s.endpoint);
         store.subs.push({ subscription: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, filter: cleanFilter(filter) });
         store.save();
@@ -80,23 +91,29 @@ export function createRelay({ store, vapid, subject, origin, fetchScoreboard = e
 
   // One polling round: today's scoreboards for every watched competition, then pushes for what changed.
   async function tick() {
-    const comps = [...new Set(store.subs.flatMap(s => s.filter.comps))];
+    // Polite and bounded: at most maxCompetitions distinct competitions, however many subscribers ask.
+    const comps = [...new Set(store.subs.flatMap(s => s.filter.comps))].slice(0, maxCompetitions);
     if (!comps.length) { last = []; return; }
-    const day = dayKey(now());
-    const results = await Promise.allSettled(comps.map(slug => fetchScoreboard(slug, day)));
-    const matches = results.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
+    const today = dayKey(now()), yesterday = dayKey(new Date(now().getTime() - 86_400_000));
+    // Basketball's ESPN day is US time, so last night's games can still be live: check both days.
+    const jobs = comps.flatMap(slug => (slug === 'nba' ? [[slug, yesterday], [slug, today]] : [[slug, today]]));
+    const results = await Promise.allSettled(jobs.map(([slug, day]) => fetchScoreboard(slug, day)));
+    const byId = new Map(results.flatMap(r => (r.status === 'fulfilled' ? r.value : [])).map(m => [m.id, m]));
+    const matches = [...byId.values()];
     last = matches;
     const { changes, next } = detectChanges(seen, matches);
-    seen = next;
+    seen = new Map([...next].filter(([id]) => byId.has(id))); // only today's matches are remembered
     const gone = new Set();
+    // Each push has a time limit and they run in parallel, so one slow push service can't delay the others.
+    const withTimeout = p => Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), sendTimeoutMs))]);
     for (const change of changes) {
-      for (const s of store.subs) {
-        if (gone.has(s.subscription.endpoint) || !shouldNotify(change, s.filter, now())) continue;
-        try {
-          const status = await send(s.subscription, pushPayload(change, liveFollowed(matches, s.filter.teams)));
-          if (status === 404 || status === 410) gone.add(s.subscription.endpoint);
-        } catch { /* push service unreachable: try again on the next event */ }
-      }
+      const targets = store.subs.filter(s => !gone.has(s.subscription.endpoint) && shouldNotify(change, s.filter, now()));
+      const results = await Promise.allSettled(targets.map(s => withTimeout(send(s.subscription, pushPayload(change, liveFollowed(matches, s.filter.teams))))));
+      results.forEach((r, i) => {
+        const endpoint = targets[i].subscription.endpoint;
+        if (r.status === 'fulfilled' && (r.value === 404 || r.value === 410)) gone.add(endpoint);
+        else if (r.status === 'rejected' || r.value >= 400) console.warn(`push to ${new URL(endpoint).hostname} failed: ${r.status === 'rejected' ? r.reason.message : 'HTTP ' + r.value}`);
+      });
     }
     if (gone.size) { store.subs = store.subs.filter(s => !gone.has(s.subscription.endpoint)); store.save(); }
   }

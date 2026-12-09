@@ -2,7 +2,7 @@
 // fails to link and the page stays blank. On that specific error, drop the app's cache and reload once.
 addEventListener('error', e => {
   const msg = String(e.message || e.error?.message || '');
-  if (!/does not provide an export named|Failed to fetch dynamically imported module|error loading dynamically imported module/i.test(msg)) return;
+  if (!/(does not|doesn't) provide an export named|import not found|Importing binding name .* is not found|Failed to fetch dynamically imported module|error loading dynamically imported module/i.test(msg)) return;
   try {
     if (sessionStorage.getItem('cs-healed')) return; // one try per tab session, never a reload loop
     sessionStorage.setItem('cs-healed', String(Date.now()));

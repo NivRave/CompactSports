@@ -285,6 +285,7 @@ export function parseSummary(json, slug) {
     return [{ team, x: Number(p.fieldPositionX), type, minute: Math.floor((p.clock?.value ?? 0) / 60) }];
   });
   match.compName = json?.header?.league?.name ?? '';
+  match.events = events; // so in-app alerts count red cards the same way as on the Matches list
   match.sport = sportOf(slug);
   if (basket) basketball(match, c.competitors, c.status);
   return { match, events, lineups, stats, form, venue, commentary, shots, plays };

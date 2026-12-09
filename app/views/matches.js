@@ -5,10 +5,11 @@ import { cached, TTL, keysWithData } from '../lib/cache.js';
 import { getPrefs, orderedCompetitions, refreshMs, allCompetitions } from '../lib/prefs.js';
 import { openPicker } from './picker.js';
 import { watch, liveTitle } from './alerts.js';
-import { pipSupported, openPip, updatePip, iconButton } from './extras.js';
+import { keepPolling } from '../lib/alerts.js';
+import { pipSupported, openPip, updatePip, iconButton, pipOpen } from './extras.js';
 import { updateBadge } from './push.js';
 import { startPoll } from '../lib/poll.js';
-import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay } from '../lib/day.js';
+import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay, onLocalDay } from '../lib/day.js';
 import { href } from '../lib/router.js';
 import { h, crest, staleNote, errorRow, emptyNote } from './dom.js';
 
@@ -79,8 +80,8 @@ export function groupsView(groups, favourites = {}) {
 }
 
 // After a load: keep polling while live; retry with backoff if a competition failed; else stop.
-export function pollAgain(groups) {
-  if (groups.some(g => g.matches?.some(m => m.state === 'in'))) return 'live';
+export function pollAgain(groups, now = Date.now()) {
+  if (groups.some(g => g.matches?.some(m => keepPolling(m, now)))) return 'live';
   return groups.some(g => g.error) ? 'retry' : 'stop';
 }
 
@@ -136,14 +137,18 @@ export function render(el, route, shell) {
     // A second data source, when one exists and is switched on, answers only if ESPN fails; its credit is shown.
     const sources = {};
     const results = await Promise.allSettled(comps.map(c =>
-      cached(`sb:${c.slug}:${day}`, TTL.live, () => scoreboardWithFallback(c.slug, day).then(r => { sources[c.slug] = r.source; return r.matches; }))));
+      cached(`sb:${c.slug}:${day}`, TTL.live, () => (c.sport === 'basketball'
+        // ESPN files US games under the US day; a local day spans two of them.
+        ? Promise.all([addDays(day, -1), day].map(d => scoreboardWithFallback(c.slug, d)))
+          .then(rs => onLocalDay([...new Map(rs.flatMap(r => r.matches).map(m => [m.id, m])).values()], day))
+        : scoreboardWithFallback(c.slug, day).then(r => { sources[c.slug] = r.source; return r.matches; })))));
     const groups = comps.map((comp, i) => {
       const r = results[i];
       return r.status === 'fulfilled' ? { comp, matches: r.value.data, stale: r.value.stale, savedAt: r.value.savedAt, source: sources[comp.slug] } : { comp, error: r.reason };
     });
     body.removeAttribute('aria-busy');
     if (groups.every(g => g.error)) {
-      body.replaceChildren(emptyNote("Can't reach ESPN right now."),
+      body.replaceChildren(emptyNote(t("Can't reach ESPN right now.")),
         h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, t('Retry'))));
       throw new Error('all competitions failed'); // poller retries with backoff
     }
@@ -163,7 +168,7 @@ export function render(el, route, shell) {
   }
 
   const every = refreshMs(prefs);
-  const stop = startPoll(every ? load : async ctx => { await load(ctx); return false; }, every || 30_000);
+  const stop = startPoll(every ? load : async ctx => { await load(ctx); return false; }, every || 30_000, { whileHidden: pipOpen });
   // "Today" rolls over when the app comes back after midnight.
   const onVisible = () => { if (!document.hidden && !route.day && dayKey() !== today) shell.rerender(); };
   document.addEventListener('visibilitychange', onVisible);

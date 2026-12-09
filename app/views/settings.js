@@ -144,7 +144,7 @@ function addCompetitions(onDone) {
   document.body.append(dialog);
   dialog.showModal();
   cached('leagues', TTL.day, fetchLeagues).then(r => { leagues = r.data; draw(); },
-    () => list.replaceChildren(h('li', { className: 'empty' }, "Can't load the catalogue right now.")));
+    () => list.replaceChildren(h('li', { className: 'empty' }, t("Can't load the catalogue right now."))));
 }
 
 const EVENT_LABEL = { kickoff: 'Kick-off', goal: 'Goals', red: 'Red cards', 'half-time': 'Half time', 'full-time': 'Full time' };
@@ -167,9 +167,11 @@ function pushSection(p, set, redraw) {
     };
   }, () => { toggle.textContent = t('Turn on push alerts'); });
   const relay = h('input', { type: 'url', className: 'search', value: p.relay, placeholder: 'https://your-relay.example', 'aria-label': t('Relay address'), autocomplete: 'off',
-    onchange: e => {
+    onchange: async e => {
       const v = e.target.value.trim();
       const before = getPrefs().relay;
+      // Leave the old relay first, so it stops sending to this device.
+      if (v !== before && await currentSubscription().catch(() => null)) { await disablePush(); say(t('Push alerts are off on this device.')); }
       set(q => ({ ...q, relay: v }));
       if (v && getPrefs().relay === before && v !== before) say(t('That address is not valid: it must start with https://.'));
     } });
