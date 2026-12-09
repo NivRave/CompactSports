@@ -13,6 +13,9 @@ import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prev
 import { href } from '../lib/router.js';
 import { fetchTeamSchedule } from '../providers/espn.js';
 import { awayResults, rivalIds } from '../lib/team.js';
+import { kickoffMoves } from '../lib/alerts.js';
+import { formatDate } from '../lib/day.js';
+import { notice } from './alerts.js';
 import { fetchStandings } from '../providers/espn.js';
 import { primaryTeam } from '../lib/prefs.js';
 import { lastVisit } from '../lib/visit.js';
@@ -155,6 +158,22 @@ export async function fetchDay(comps, day) {
   });
 }
 
+// T14: followed teams' fixtures are compared with the kick-off times saved on this device; a change is shown once.
+let movesChecked = false;
+async function checkMoves(teams) {
+  if (movesChecked || !teams.length) return;
+  movesChecked = true;
+  const lists = await Promise.allSettled(teams.slice(0, 5).map(x => cached('tfix:' + x.id, TTL.stats, () => fetchTeamSchedule(x.id, true))));
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('csp:kickoffs')) ?? {}; } catch { /* none yet */ }
+  const { moves, next } = kickoffMoves(saved, lists.flatMap(r => (r.status === 'fulfilled' ? r.value.data.matches : [])), teams.map(x => x.id));
+  try { localStorage.setItem('csp:kickoffs', JSON.stringify(next)); } catch { /* storage off */ }
+  for (const { match: m, to } of moves) {
+    notice(t('Kick-off moved: {match} now {when}', { match: `${m.home.short || m.home.name} v ${m.away.short || m.away.name}`,
+      when: `${formatDate(to, { weekday: 'short', day: 'numeric', month: 'short' })} ${kickoffTime(to)}` }), href.match(m.slug, m.id));
+  }
+}
+
 export function render(el, route, shell) {
   const today = dayKey();
   const day = route.day ?? today;
@@ -177,6 +196,7 @@ export function render(el, route, shell) {
       dayLink(addDays(day, 1), t('Next day'), 'chev-right')),
     body);
   awayStrip(el, prefs.teams);
+  checkMoves(prefs.teams);
 
   // An empty day offers the nearest match days instead of a dead end.
   async function offerMatchDays() {

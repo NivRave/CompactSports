@@ -42,8 +42,8 @@ const loadImage = src => new Promise(resolve => {
   img.src = src;
 });
 
-export async function shareCard(m) {
-  const W = 1200, H = 630, c = h('canvas', { width: W, height: H }), g = c.getContext('2d');
+export async function shareCard(m, recap = null) {
+  const W = 1200, H = recap ? 900 : 630, c = h('canvas', { width: W, height: H }), g = c.getContext('2d');
   const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
   const font = (size, weight = 400) => `${weight} ${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
   const card = cardLines(m);
@@ -63,7 +63,15 @@ export async function shareCard(m) {
   side(awayImg, m.away, W - 260);
   g.fillStyle = v('--color-text'); g.font = font(120, 800); g.fillText(card.score, W / 2, 285);
   g.fillStyle = m.phase === 'live' ? v('--color-live') : v('--color-text-muted'); g.font = font(36, 600); g.fillText(card.status, W / 2, 470);
-  g.fillStyle = v('--color-text-muted'); g.font = font(28); g.fillText('CompactSports · ad-free football scores', W / 2, 580);
+  if (recap) {
+    // Scorers under each team, then the key stats, centre-aligned.
+    g.font = font(28); g.fillStyle = v('--color-text');
+    recap.home.slice(0, 5).forEach((s, i) => g.fillText(s, 260, 540 + i * 38));
+    recap.away.slice(0, 5).forEach((s, i) => g.fillText(s, W - 260, 540 + i * 38));
+    g.fillStyle = v('--color-text-muted');
+    recap.stats.forEach(([label, a, b], i) => g.fillText(`${a}   ${t(label)}   ${b}`, W / 2, 740 + i * 36));
+  }
+  g.fillStyle = v('--color-text-muted'); g.font = font(28); g.fillText('CompactSports · ad-free football scores', W / 2, H - 50);
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   if (!blob) return;
   const file = new File([blob], `${m.home.short || 'home'}-${m.away.short || 'away'}.png`, { type: 'image/png' });

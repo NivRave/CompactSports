@@ -27,7 +27,9 @@ Updated by the unattended run; details are in `docs/roadmap-run-log.md` under "R
 | T8 run-in | done |
 | T10 results that matter | done |
 | T12 season archive | done |
-| T13–T15 | todo |
+| T13 follow players | done |
+| T14 more team alerts | done (relay side built and tested, not deployed) |
+| T15 recap card | done |
 | G2 spoiler-free mode | done |
 | G3 goal ticker | done |
 | G4 big-screen mode | done |

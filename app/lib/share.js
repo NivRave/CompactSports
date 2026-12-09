@@ -59,3 +59,15 @@ export function pipMatches(matches, teamIds) {
   const mine = m => teamIds.includes(m.home.id) || teamIds.includes(m.away.id);
   return [...live.filter(mine), ...live.filter(m => !mine(m))].slice(0, 6);
 }
+
+// T15: the post-match recap: scorers per side ("Saka 23'") and up to four key stats.
+const RECAP_STATS = ['possessionPct', 'totalShots', 'shotsOnTarget', 'wonCorners'];
+export function recapLines({ match: m, events, stats }) {
+  const goals = side => events.filter(e => ['goal', 'penalty', 'own-goal'].includes(e.kind) && e.teamId === m[side].id)
+    .map(e => `${e.players[0] ?? ''}${e.kind === 'penalty' ? ' (pen)' : e.kind === 'own-goal' ? ' (og)' : ''} ${e.minute}`.trim());
+  return {
+    home: goals('home'), away: goals('away'),
+    stats: RECAP_STATS.map(k => stats.find(s => s.key === k)).filter(Boolean)
+      .map(s => [s.label, s.key === 'possessionPct' ? s.home + '%' : s.home, s.key === 'possessionPct' ? s.away + '%' : s.away]),
+  };
+}

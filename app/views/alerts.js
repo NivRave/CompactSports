@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n.js';
-import { detectChanges, installHint } from '../lib/alerts.js';
+import { detectChanges, installHint, scorer } from '../lib/alerts.js';
 import { getPrefs, updatePrefs, isFollowed } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
 import { h } from './dom.js';
@@ -17,7 +17,8 @@ export function watch(matches, own = null) {
   for (const c of r.changes) {
     const m = c.match;
     const followed = isFollowed(p, m.home.id) || isFollowed(p, m.away.id);
-    const wanted = m.id === own || (p.alerts === 'all' && (c.kind === 'goal' || c.kind === 'red')) || (p.alerts === 'followed' && followed);
+    const player = c.kind === 'goal' && p.players.some(x => x.name === scorer(m, c.side));
+    const wanted = m.id === own || (p.alerts === 'all' && (c.kind === 'goal' || c.kind === 'red')) || (p.alerts !== 'off' && (followed || player));
     if (wanted && !spoilerHidden(m, p)) announce(c, p);
   }
 }
@@ -36,6 +37,15 @@ function announce({ kind, side, match: m }, p) {
   // Browsers refuse (and log an error) before the user has interacted with the page.
   if (p.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate?.(kind === 'goal' ? [120, 60, 120] : 120);
   if (p.sound) tone(kind === 'goal' ? 2 : 1);
+}
+
+// A notice that isn't a match event (T14 kick-off moved), shown like an alert.
+export function notice(text, link) {
+  const box = toasts();
+  if (!box) return;
+  const el = h('a', { className: 'toast', href: link, onclick: () => el.remove() }, text);
+  box.append(el);
+  setTimeout(() => el.remove(), 12000);
 }
 
 // A short tone made in the browser: no sound files, nothing downloaded.

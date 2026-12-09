@@ -6,9 +6,9 @@ import http from 'node:http';
 import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { detectChanges } from '../app/lib/alerts.js';
-import { shouldNotify, pushPayload, liveFollowed, PUSH_EVENTS } from '../app/lib/push.js';
+import { shouldNotify, pushPayload, liveFollowed, PUSH_EVENTS, preMatchChanges } from '../app/lib/push.js';
 import { dayKey } from '../app/lib/day.js';
-import { fetchScoreboard as espnScoreboard } from '../app/providers/espn.js';
+import { fetchScoreboard as espnScoreboard, fetchSummary as espnSummary } from '../app/providers/espn.js';
 import { sendPush } from './webpush.mjs';
 
 const LIVE_MS = 30_000, IDLE_MS = 300_000, SOON_MS = 15 * 60_000;
@@ -18,7 +18,7 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 // Keep only what the relay understands, whatever a client sends.
 function cleanFilter(f = {}) {
   return {
-    teams: strings(f.teams), matches: strings(f.matches), comps: strings(f.comps).filter(s => SLUG.test(s)).slice(0, 40), muted: strings(f.muted),
+    teams: strings(f.teams), players: strings(f.players).slice(0, 50), matches: strings(f.matches), comps: strings(f.comps).filter(s => SLUG.test(s)).slice(0, 40), muted: strings(f.muted),
     events: Object.fromEntries(PUSH_EVENTS.map(k => [k, f.events?.[k] === true])),
     quiet: HHMM.test(f.quiet?.from) && HHMM.test(f.quiet?.to) ? { from: f.quiet.from, to: f.quiet.to } : null,
     tz: typeof f.tz === 'string' && f.tz.length < 64 ? f.tz : 'UTC',
@@ -35,10 +35,11 @@ const secureEndpoint = u => {
 };
 const SLUG = /^[a-z0-9_.]+$/;
 
-export function createRelay({ store, vapid, subject, origin, fetchScoreboard = espnScoreboard,
+export function createRelay({ store, vapid, subject, origin, fetchScoreboard = espnScoreboard, fetchSummary = espnSummary,
   send = (sub, payload) => sendPush(sub, payload, { vapid, subject }), now = () => new Date(),
   maxSubscribers = 1000, maxCompetitions = 60, sendTimeoutMs = 10_000 }) {
-  let seen = new Map(), last = [];
+  let seen = new Map(), last = [], dates = {};
+  const hourSent = new Set(), lineupsSent = new Set();
 
   const reply = (res, status, body, headers = {}) => {
     res.writeHead(status, { 'Content-Type': 'application/json', ...headers });
@@ -103,12 +104,23 @@ export function createRelay({ store, vapid, subject, origin, fetchScoreboard = e
     last = matches;
     const { changes, next } = detectChanges(seen, matches);
     seen = new Map([...next].filter(([id]) => byId.has(id))); // only today's matches are remembered
+    // T14: one hour to go, kick-off moved, and lineups for followed teams' matches starting within 75 minutes.
+    const pre = preMatchChanges(dates, matches, now(), hourSent);
+    dates = pre.dates;
+    changes.push(...pre.changes);
+    const followed = new Set(store.subs.filter(s => s.filter.events.lineups).flatMap(s => s.filter.teams));
+    const soon = matches.filter(m => m.state === 'pre' && !lineupsSent.has(m.id) && (followed.has(m.home.id) || followed.has(m.away.id))
+      && Date.parse(m.date) - now().getTime() < 75 * 60_000).slice(0, 10);
+    for (const m of soon) {
+      const d = await fetchSummary(m.slug, m.id).catch(() => null);
+      if (d?.lineups?.length === 2 && d.lineups.every(l => l.starters.length)) { lineupsSent.add(m.id); changes.push({ kind: 'lineups', side: null, match: m }); }
+    }
     const gone = new Set();
     // Each push has a time limit and they run in parallel, so one slow push service can't delay the others.
     const withTimeout = p => Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), sendTimeoutMs))]);
     for (const change of changes) {
       const targets = store.subs.filter(s => !gone.has(s.subscription.endpoint) && shouldNotify(change, s.filter, now()));
-      const results = await Promise.allSettled(targets.map(s => withTimeout(send(s.subscription, pushPayload(change, liveFollowed(matches, s.filter.teams))))));
+      const results = await Promise.allSettled(targets.map(s => withTimeout(send(s.subscription, pushPayload(change, liveFollowed(matches, s.filter.teams), s.filter.tz)))));
       results.forEach((r, i) => {
         const endpoint = targets[i].subscription.endpoint;
         if (r.status === 'fulfilled' && (r.value === 404 || r.value === 410)) gone.add(endpoint);

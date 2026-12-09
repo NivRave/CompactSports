@@ -398,4 +398,13 @@ export default {
   "Seasons": "עונות",
   "Within three points of your team": "בטווח שלוש נקודות מהקבוצה שלכם",
   "{played} meetings in {n} seasons: won {won}, drew {drawn}, lost {lost} · goals {gf}–{ga}": "{played} מפגשים ב-{n} עונות: {won} ניצחונות, {drawn} תיקו, {lost} הפסדים · שערים {gf}–{ga}",
+  "Following": "במעקב",
+  "Kick-off moved: {match} now {when}": "שעת הפתיחה השתנתה: {match} עכשיו {when}",
+  "Players you follow": "שחקנים במעקב",
+  "Recap": "סיכום",
+  "Share recap": "שיתוף הסיכום",
+  "{g} goals, {a} assists in {n} apps": "{g} שערים, {a} בישולים ב-{n} הופעות",
+  "Lineups announced": "ההרכבים פורסמו",
+  "One hour to kick-off": "שעה לפתיחה",
+  "Kick-off time changed": "שעת הפתיחה השתנתה",
 };

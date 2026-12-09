@@ -1,6 +1,6 @@
 // T1 "My team": one page for the primary team. With no primary team it shows the team picker (T2, T16).
 import { t } from '../lib/i18n.js';
-import { fetchTeamSchedule, fetchStandings, fetchRoster, fetchLeagues } from '../providers/espn.js';
+import { fetchTeamSchedule, fetchStandings, fetchRoster, fetchLeagues, fetchPlayerOverview } from '../providers/espn.js';
 import { headToHead, runIn } from '../lib/team.js';
 import { cached, TTL } from '../lib/cache.js';
 import { getPrefs, updatePrefs, primaryTeam, setPrimary, refreshTeam, findCompetition, allCompetitions, orderedCompetitions } from '../lib/prefs.js';
@@ -43,7 +43,7 @@ export function render(el, route, shell) {
     const note = (m, extra) => h('p', { className: 'season-line' }, [m.comp, dayLabel(dayKey(new Date(m.date)), today), extra].filter(Boolean).join(' · '));
     const form = teamForm(results?.matches ?? [], info.id);
     const stale = [res, fix].find(r => r.status === 'fulfilled' && r.value.stale);
-    const tables = h('div', {}), scorer = h('div', {}), h2h = h('div', {}), run = h('div', {});
+    const tables = h('div', {}), scorer = h('div', {}), h2h = h('div', {}), run = h('div', {}), stars = h('div', {});
     body.replaceChildren(...[
       h('div', { className: 'team-head' },
         h('div', { className: 'team-id' }, crest(info), h('a', { href: href.team(mainLeague(all) ?? 'all', info.id) }, h('strong', {}, info.name))),
@@ -57,6 +57,7 @@ export function render(el, route, shell) {
       run,
       seasonView(seasonSummary(results?.matches ?? [], info.id), info.id),
       scorer,
+      stars,
       changeLink(),
     ].filter(Boolean));
 
@@ -85,6 +86,21 @@ export function render(el, route, shell) {
       const sched = await cached('tsch:' + them.id, TTL.stats, () => fetchTeamSchedule(them.id, false, m.slug)).then(r => r.data.matches, () => []);
       return { match: m, opponent: them, home, rank: standings[m.slug]?.find(r => r.teamId === them.id)?.rank ?? null, form: teamForm(sched, them.id) };
     })).then(rows => { if (live) run.replaceChildren(runInView(rows) ?? ''); });
+
+    // T13: followed players' numbers in their current competition (the first split ESPN lists).
+    const players = getPrefs().players.slice(0, 5);
+    if (players.length) {
+      Promise.all(players.map(x => cached(`pov:${x.slug}:${x.id}`, TTL.day, () => fetchPlayerOverview(x.slug, x.id)).then(r => [x, r.data], () => [x, null])))
+        .then(rows => {
+          if (!live) return;
+          const pick = (s, label) => s?.stats.find(v => v.label === label)?.value ?? '0';
+          stars.replaceChildren(h('h2', { className: 'group-title' }, t('Players you follow')), h('ul', { className: 'plain-list' }, rows.map(([x, ov]) => {
+            const s = ov?.seasons?.[0];
+            return h('li', {}, h('a', { className: 'away-row', href: href.player(x.slug, x.id) }, x.name,
+              h('small', { className: 'muted' }, s ? ` · ${s.name}: ${t('{g} goals, {a} assists in {n} apps', { g: pick(s, 'Total Goals'), a: pick(s, 'Assists'), n: pick(s, 'Appearances') })}` : '')));
+          })));
+        });
+    }
 
     // Top scorer and assists in the league, from the squad's season numbers.
     if (!league) return;

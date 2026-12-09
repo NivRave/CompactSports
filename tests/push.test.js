@@ -20,7 +20,7 @@ test('D1: the filter sent to the relay is built from the device settings', () =>
     pushEvents: { kickoff: false, goal: true, red: true, 'half-time': false, 'full-time': true }, quietFrom: '23:00', quietTo: '07:00' };
   const f = buildFilter(p, [{ slug: 'eng.1' }, { slug: 'ita.1' }, { slug: 'uefa.champions' }], 'Asia/Jerusalem');
   assert.deepEqual(f, {
-    teams: ['359'], matches: ['77'], comps: ['eng.1', 'uefa.champions'], muted: ['eng.1'],
+    teams: ['359'], players: [], matches: ['77'], comps: ['eng.1', 'uefa.champions'], muted: ['eng.1'],
     events: { kickoff: false, goal: true, red: true, 'half-time': false, 'full-time': true },
     quiet: { from: '23:00', to: '07:00' }, tz: 'Asia/Jerusalem',
   });

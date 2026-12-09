@@ -3,7 +3,8 @@ import { locale, t } from '../lib/i18n.js';
 import { fetchAthlete, fetchPlayerOverview } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { href } from '../lib/router.js';
-import { h, staleNote, emptyNote, formChips } from './dom.js';
+import { h, staleNote, emptyNote, formChips, starButton } from './dom.js';
+import { getPrefs, updatePrefs, togglePlayer, isFollowedPlayer } from '../lib/prefs.js';
 
 const shortDate = { format: d => formatDate(d, { day: 'numeric', month: 'short' }) };
 const KEY_STATS = ['Starts', 'Appearances', 'Total Goals', 'Assists', 'Shots', 'Shots On Goal', 'Yellow Cards', 'Red Cards'];
@@ -24,7 +25,10 @@ export function render(el, route, shell) {
     const p = a.status === 'fulfilled' ? a.value.data : null;
     const ov = o.status === 'fulfilled' ? o.value.data : { seasons: [], games: [], next: null };
     if (!p && !ov.seasons.length && !ov.games.length) { body.replaceChildren(emptyNote(t('Player not available.'))); return; }
-    if (p) shell.header({ title: p.name, back: shell.from?.() || '#/' });
+    if (p) {
+      shell.header({ title: p.name, back: shell.from?.() || '#/' });
+      shell.action(starButton(p.name, () => isFollowedPlayer(getPrefs(), p.id), () => updatePrefs(q => togglePlayer(q, { id: p.id, name: p.name, slug: route.slug }))));
+    }
     const stale = [a, o].find(r => r.status === 'fulfilled' && r.value.stale);
     const info = p ? [p.position, p.jersey && `#${p.jersey}`, p.age && t('{n} yrs', { n: p.age }), p.nationality, p.height].filter(Boolean).join(' · ') : '';
     body.replaceChildren(...[

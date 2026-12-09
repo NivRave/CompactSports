@@ -6,7 +6,8 @@ import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
 import { href, parseRoute } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton, formChips } from './dom.js';
-import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs, findCompetition } from '../lib/prefs.js';
+import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs, findCompetition, isFollowedPlayer } from '../lib/prefs.js';
+import { recapLines } from '../lib/share.js';
 import { momentum } from '../lib/pitch.js';
 import { svg } from './dom.js';
 import { statusLines, statusLong } from './matches.js';
@@ -133,9 +134,24 @@ function commentaryView({ commentary }) {
     h('span', { className: 'cm-min' }, c.minute), h('span', { className: 'cm-text' }, c.text))));
 }
 
-function eventsView({ match, events }) {
+// T15: after full time, a short recap of a followed team's match, shareable as an image.
+function recapView(d) {
+  const m = d.match, r = recapLines(d);
+  const col = (side, list) => h('div', { className: 'recap-col' }, h('strong', {}, m[side].short || m[side].name), list.map(x => h('span', { className: 'block muted' }, x)));
+  return h('section', { className: 'recap' },
+    h('h2', { className: 'group-title split' }, t('Recap'),
+      h('button', { type: 'button', className: 'mini-btn', onclick: () => shareCard(m, r) }, t('Share recap'))),
+    h('div', { className: 'recap-goals' }, col('home', r.home), col('away', r.away)),
+    r.stats.length > 0 && h('table', { className: 'standings recap-stats' }, h('tbody', {}, r.stats.map(([label, a, b]) =>
+      h('tr', {}, h('td', { className: 'num' }, a), h('th', { scope: 'row' }, t(label)), h('td', { className: 'num' }, b))))),
+    d.shots.length > 0 && h('div', { className: 'pitch-wrap recap-map' }, shotMap(m, d.shots)[0]));
+}
+const isRecap = m => ['ft', 'aet', 'pens'].includes(m.phase) && [m.home.id, m.away.id].some(id => isFollowed(getPrefs(), id));
+
+function eventsView(d) {
+  const { match, events } = d;
   if (!events.length) return emptyNote(t('No events yet.'));
-  return h('ol', { className: 'events' }, events.map(e => {
+  const list = h('ol', { className: 'events' }, events.map(e => {
     const [first = '', second] = e.players;
     const who = e.kind === 'sub'
       ? [h('span', { className: 'ev-in' }, h('span', { className: 'sr-only' }, t('In: ')), first),
@@ -151,6 +167,7 @@ function eventsView({ match, events }) {
       h('span', { className: 'ev-min' }, e.minute),
       side === 'away' ? detail : h('span'));
   }));
+  return isRecap(match) ? h('div', {}, recapView(d), list) : list;
 }
 
 function lineupsView({ lineups }, slug, ui, redraw) {
@@ -161,6 +178,7 @@ function lineupsView({ lineups }, slug, ui, redraw) {
     onclick: () => sheet(l)(p), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet(l)(p); } } },
     h('span', { className: 'jersey' }, p.jersey),
     h('span', { className: 'pname' }, p.name),
+    p.id && isFollowedPlayer(getPrefs(), p.id) && h('span', { className: 'tag followed-tag' }, t('Following')),
     p.subbedOut && h('span', { className: 'tag' }, t('off')),
     p.subbedIn && h('span', { className: 'tag' }, t('on')),
     h('span', { className: 'pos' }, p.position));

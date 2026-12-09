@@ -33,7 +33,11 @@ Check it with `https://<your relay>/health`, which returns the number of subscri
 ## How it behaves
 
 - Polls today's scoreboards for the competitions its subscribers watch: every 30 seconds while a watched match is live or kicks off within 15 minutes, every 5 minutes otherwise, not at all with no subscribers. Polls are jittered.
-- Sends kick-off, goal, red card, half time and full time, each only to subscribers whose filter asks for it (followed team or match, competition not muted, event type on, outside their quiet hours).
+- Sends kick-off, goal, red card, half time and full time, each only to subscribers whose filter asks for it (followed team or match, competition not muted, event type on, outside their quiet hours). Goals by followed players are sent too; the filter carries their names, because ESPN's goal events name the scorer and carry no id.
+- Before kick-off it sends:
+  - **Lineups announced**, once. It fetches the match summary for followed teams' matches within 75 minutes of kick-off, at most 10 per poll, until both lineups are there.
+  - **One hour to kick-off**, once, 55 to 65 minutes before.
+  - **Kick-off time changed**, when a match's time differs from the last poll (today's matches only). The time is shown in the subscriber's time zone.
 - Uses the app's own parser and change detection (`app/providers/espn.js`, `app/lib/alerts.js`, `app/lib/push.js`), so the relay and the app agree.
 - Drops subscriptions the push service reports as gone (HTTP 404 or 410).
 - Accepts browser requests only from `APP_ORIGIN` (default `https://compactsports.pages.dev`). That stops other websites, not other programs: anyone who knows the address can call it. So the relay only sends to the real push services (Google, Mozilla, Apple, Microsoft), validates every competition id, keeps at most 1,000 subscribers and 60 competitions, and gives each push 10 seconds.

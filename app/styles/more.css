@@ -74,3 +74,11 @@
 .rival-tag { margin-inline-start: var(--space-sm); color: var(--color-accent); border-color: currentColor; }
 .run-in { gap: var(--space-md); color: inherit; text-decoration: none; }
 .run-date { min-width: 52px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+
+/* T13, T15 */
+.followed-tag { color: var(--color-primary); border-color: currentColor; }
+.pl.is-followed circle { stroke: var(--color-accent); stroke-width: 0.6; }
+.recap-goals { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); padding: var(--space-md) var(--space-xl); background: var(--color-surface); font-size: var(--fs-sm); }
+.recap-col:last-child { text-align: end; }
+.recap-stats td, .recap-stats th { text-align: center; font-weight: 400; }
+.recap-map { max-width: 360px; margin: 0 auto; }

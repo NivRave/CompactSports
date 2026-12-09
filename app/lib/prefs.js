@@ -7,6 +7,7 @@ const SLUG = /^[a-z0-9_.]+$/;
 
 export const DEFAULTS = Object.freeze({
   teams: [],         // followed teams: {id, name, short, logo, color, altColor}
+  players: [],       // followed players: {id, name, slug}
   primary: '',       // id of "my team" (one of the followed teams): the hub, colours, default alerts
   comps: [],         // followed competition slugs (sorted first)
   order: [],         // user's competition order (slugs); others follow in config order
@@ -25,7 +26,7 @@ export const DEFAULTS = Object.freeze({
   relay: '',         // push relay address (the owner's own relay)
   alertMatches: [],  // match ids with the bell on
   muted: [],         // competitions with push alerts muted
-  pushEvents: { kickoff: true, goal: true, red: true, 'half-time': false, 'full-time': true },
+  pushEvents: { kickoff: true, goal: true, red: true, 'half-time': false, 'full-time': true, lineups: true, hour: false, moved: true },
   quietFrom: '',     // quiet hours, 'HH:MM' in the device time zone
   quietTo: '',
   lang: 'auto',      // 'auto' (from the browser) | 'en' | 'he'
@@ -38,6 +39,7 @@ export const DEFAULTS = Object.freeze({
 const VALID = {
   teams: v => Array.isArray(v),
   primary: v => typeof v === 'string',
+  players: v => Array.isArray(v),
   comps: v => Array.isArray(v),
   order: v => Array.isArray(v),
   hidden: v => Array.isArray(v),
@@ -72,6 +74,8 @@ const CLEAN = {
     .map(x => ({ id: x.id, name: String(x.name ?? ''), short: String(x.short ?? ''), logo: typeof x.logo === 'string' ? x.logo : null,
       color: HEX.test(x.color) ? x.color : null, altColor: HEX.test(x.altColor) ? x.altColor : null,
       league: SLUG.test(x.league ?? '') ? x.league : null })),
+  players: v => v.filter(x => x && typeof x === 'object' && /^\d+$/.test(x.id ?? '') && typeof x.name === 'string' && SLUG.test(x.slug ?? ''))
+    .map(x => ({ id: x.id, name: x.name, slug: x.slug })),
   comps: strings, order: strings, hidden: strings, alertMatches: strings, muted: strings,
   extra: v => v.filter(e => e && typeof e === 'object' && SLUG.test(e.slug ?? '') && typeof e.name === 'string').map(e => ({ slug: e.slug, name: e.name })),
   sports: v => ({ nba: v.nba === true }),
@@ -171,3 +175,8 @@ export const firstRun = (p, hash) => !p.welcomed && !p.teams.length && !hash;
 // Keep a followed team's stored details (crest, colours) current with what ESPN last said.
 export const refreshTeam = (p, team) => ({ ...p, teams: p.teams.map(x => (x.id === team.id
   ? { ...x, logo: team.logo ?? x.logo, color: team.color ?? x.color, altColor: team.altColor ?? x.altColor, league: team.league ?? x.league } : x)) });
+
+// T13: followed players (their goals alert like a followed team's; they are marked in lineups and listed on My team).
+export const isFollowedPlayer = (p, id) => p.players.some(x => x.id === id);
+export const togglePlayer = (p, player) => ({ ...p, players: isFollowedPlayer(p, player.id)
+  ? p.players.filter(x => x.id !== player.id) : [...p.players, { id: player.id, name: player.name, slug: player.slug }] });

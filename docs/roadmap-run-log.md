@@ -170,6 +170,7 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 | 4 | T3, T5, T6, T11 | `roadmap2/4-colours-stats` | done (T5 partly) |
 | 5 | G2, G3, G4 | `roadmap2/5-spoilers-ticker` | done |
 | 6 | T9, T8, T10, T12 | `roadmap2/6-rivals-archive` | done |
+| 7 | T13, T14, T15 | `roadmap2/7-players-alerts` | done (T14 push side dormant: relay not deployed) |
 
 ## Calls made
 
@@ -213,11 +214,21 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 - **T8:** opponent form costs one request per opponent (five at most), cached an hour and shared with team pages. Positions come from the tables the hub already loads, so cup opponents have none.
 - **T10:** "matchday" was read as the Matches screen. Rivals come from my team's league table only (stored with the team when the hub first loads), and the "Rival" tag sits next to the rival's name. It needs a primary team whose hub has been opened once.
 - **T12:** the archive offers the last eight seasons as a picker on a new team "Seasons" tab. It lists friendlies too (they are results), but its summary leaves them out like the current season's.
+- **T13:**
+  - Players are matched to goals by name, because ESPN's goal events carry names, not ids. Two players with the same name would both alert.
+  - In-app alerts for a followed player's goal follow the "Alert me about" setting (anything but Off).
+  - The hub shows the first competition ESPN lists in the player's overview.
+- **T14 in the app:** only kick-off time changes can be seen without a relay. They are checked once per open against the times saved on the device, for the first five followed teams; the first check just saves.
+- **T14 on the relay:**
+  - Lineups need a match summary request per followed match near kick-off, at most 10 per poll, stopping once announced.
+  - "Kick-off moved" there covers only today's scoreboard.
+  - Defaults: lineups on, one hour off (the morning digest, G11, is the pre-match alert most people want), moved on.
+- **T15:** the recap shows only for finished matches of followed teams, at the top of the Events tab. Shared, it is the existing share card made taller with scorers and four stats.
 - **Styles:** Roadmap 2 styles live in `app/styles/more.css`, because `app.css` was at 31 of its 40 KB per-file limit.
 
 ## Blocked
 
-(none yet)
+- **Push alerts, including T14's lineups, one hour to go and kick-off moved:** built and tested, but they need the relay running on a machine you own (`relay/README.md`). Nothing was deployed, by instruction.
 
 ## Data coverage
 

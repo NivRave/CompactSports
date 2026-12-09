@@ -1,6 +1,7 @@
 import { t } from '../lib/i18n.js';
 import { pitchRows } from '../lib/pitch.js';
 import { h, svg } from './dom.js';
+import { getPrefs, isFollowedPlayer } from '../lib/prefs.js';
 
 // Pitch markings in metres (105 x 68), horizontal: home attacks right.
 function markings(vertical) {
@@ -57,7 +58,7 @@ export function lineupPitch(lineups, onPick) {
         const x = (68 / (line.length + 1)) * (j + 1);
         const xx = side === 0 ? x : 68 - x; // away team faces the other way
         const short = p.name.split(' ').slice(-1)[0];
-        const btn = svg('g', { class: `pl ${side ? 'away' : 'home'}`, tabindex: '0', role: 'button', 'aria-label': t('{player}. Show match stats', { player: `${p.jersey} ${p.name}, ${p.position}` }) },
+        const btn = svg('g', { class: `pl ${side ? 'away' : 'home'}${p.id && isFollowedPlayer(getPrefs(), p.id) ? ' is-followed' : ''}`, tabindex: '0', role: 'button', 'aria-label': t('{player}. Show match stats', { player: `${p.jersey} ${p.name}, ${p.position}` }) },
           svg('circle', { cx: xx, cy: y, r: 3 }),
           // Sizes are pitch units: at phone width one unit is about 4.76 px, so 2.55 renders at about 12.1 px.
           svg('text', { x: xx, y: y + 1, class: 'pl-num', 'font-size': 2.8 }, p.jersey),

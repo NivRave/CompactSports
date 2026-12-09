@@ -153,7 +153,8 @@ function addCompetitions(onDone) {
     () => list.replaceChildren(h('li', { className: 'empty' }, t("Can't load the catalogue right now."))));
 }
 
-const EVENT_LABEL = { kickoff: 'Kick-off', goal: 'Goals', red: 'Red cards', 'half-time': 'Half time', 'full-time': 'Full time' };
+const EVENT_LABEL = { kickoff: 'Kick-off', goal: 'Goals', red: 'Red cards', 'half-time': 'Half time', 'full-time': 'Full time',
+  lineups: 'Lineups announced', hour: 'One hour to kick-off', moved: 'Kick-off time changed' };
 
 // D1: push alerts through the owner's relay, with per-event, per-competition and quiet-hour controls.
 let pushMessage = ''; // survives the section being redrawn after a change

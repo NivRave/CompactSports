@@ -17,7 +17,9 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
 - **Match pages:** events, a preview before kick-off, lineups on a pitch with player stats, a shot map, a momentum chart (CompactSports' own experimental measure), team stats and commentary.
 - **Competition pages:** every fixture and result by month, opening at the next match day (UEFA rounds named), tables with ESPN's qualification and relegation zones, past seasons, a live table while matches are in play, top scorers and assists, and brackets for UEFA knockout rounds.
 - **Team and player pages:** a season summary, season stats in the league (ESPN gives no league ranks, so none are shown), squad leaders with a sortable squad, earlier seasons' results, form, fixtures and results across competitions, squad, a calendar download, and player season stats.
-- **Alerts while the app is open:** goals, red cards, kick-off, half time and full time, with optional sound and vibration.
+- **Alerts while the app is open:** goals, red cards, kick-off, half time and full time, goals by players you follow, and a notice when a followed team's kick-off time changes, with optional sound and vibration.
+- **Players:** follow a player from their page; they are marked in lineups and listed on My team with their season numbers.
+- **Recap:** after full time, a followed team's match opens with a recap (scorers, key stats, shot map) that can be shared as an image.
 - **Sharing:** a share card for a match, calendar (`.ics`) files, and a floating scoreboard window on desktop Chrome and Edge.
 - **Languages:** English and Hebrew, with right-to-left layout.
 - **Settings:**
@@ -27,7 +29,7 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
   - push alerts, followed teams (and which one is "my team") and competitions (show, hide, reorder, add)
   - export and import of settings to move them to another device
 
-**Not working until you deploy something:** push alerts (alerts with the app closed) need the relay in `relay/` running on a machine you own with a public HTTPS address. No relay is deployed, so push alerts do nothing on the live site. See [relay/README.md](relay/README.md).
+**Not working until you deploy something:** push alerts (alerts with the app closed), including lineups announced, one hour to kick-off and kick-off time changes, need the relay in `relay/` running on a machine you own with a public HTTPS address. No relay is deployed, so push alerts do nothing on the live site. See [relay/README.md](relay/README.md).
 
 **Never checked on a real device:**
 - push notifications appearing on a phone, and the app badge

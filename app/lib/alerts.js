@@ -34,3 +34,19 @@ export function installHint(ua, standalone, maxTouchPoints) {
 const SOON = 15 * 60_000;
 export const keepPolling = (m, now = Date.now()) =>
   m.state === 'in' || (m.state === 'pre' && Math.abs(Date.parse(m.date) - now) < SOON);
+
+// The scorer of a side's latest goal (own goals excluded), from the match's events.
+export const scorer = (m, side) => [...(m.events ?? [])].reverse()
+  .find(e => ['goal', 'penalty'].includes(e.kind) && e.teamId === m[side]?.id)?.players?.[0] ?? null;
+
+// T14: kick-off times of followed teams' upcoming fixtures, compared with the times saved last time.
+// A fixture seen for the first time is only saved; returns the moves and what to save next.
+export function kickoffMoves(saved, fixtures, teamIds) {
+  const next = {}, moves = [];
+  for (const m of fixtures) {
+    if (m.state !== 'pre' || !(teamIds.includes(m.home.id) || teamIds.includes(m.away.id))) continue;
+    next[m.id] = m.date;
+    if (saved[m.id] && saved[m.id] !== m.date) moves.push({ match: m, from: saved[m.id], to: m.date });
+  }
+  return { moves, next };
+}
