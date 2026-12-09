@@ -361,6 +361,7 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
 | P6 My team broken | `phone/p6-my-team` | done |
 | P2 Scorers and Assists tables | `phone/p2-leaders` | done |
 | P5 Table first | `phone/p5-table-first` | done |
+| P1 Event icons, status line; N5 order check | `phone/p1-events` | done |
 
 ## Calls made
 - **P6 cause:** two problems together.
@@ -379,5 +380,15 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
   - A competition without a table loses Table, Insights and What if, and opens on Matches. That covers cups and tournaments ESPN's catalogue marks as having no standings, such as the World Cup.
   - ESPN's catalogue flag is off between seasons (it says MLS has no standings in December), so any league-style slug (`usa.1`, `eng.2`) always keeps its table.
   - The NBA follows the same rule: conference tables first, then Matches.
+- **P1 icons:** CompactSports' own inline SVG at 20 px (`--icon-event`):
+  - a football for a goal; a "P" badge for a penalty; red with an "OG" badge for an own goal; a struck-through ball for a missed penalty or disallowed goal
+  - rounded cards the same height as the ball, with a yellow-and-red pair for a second yellow
+  - a green up arrow and a red down arrow for a substitution, the player coming on first and the one going off underneath, muted
+  - Each icon is `aria-hidden`; the row's hidden "Goal: " label carries the meaning.
+  - First tried at 18 px with smaller cards; at 360 px the ball looked like a 14 px dot and the cards were smaller still, so both were enlarged.
+- **P1 rare events:** ESPN's wording for missed penalties ("Penalty - Missed/Saved"), disallowed goals ("Disallowed", "Overturned", "Ruled out") and second yellows ("Second Yellow") is assumed, because none of the saved responses contain them. A second yellow counts as a red card everywhere and shows both cards.
+- **P1 running score:** each goal row shows the score after it under the minute, counted in ESPN's event order. An own goal counts for the side ESPN files it under, which matches the final score in both saved own-goal matches.
+- **P1 status line:** while a match is on, or for a match finished today, the header shows only the status ("Half time", "67'", "Full time"). The date is added for another day; scheduled matches still show their date.
+- **N5 (check):** events keep ESPN's `keyEvents` order and are never re-sorted by the minute text. A test pins the order to ESPN's sequence, so a substitution at the break listed after 45'+3' is ESPN's order, not a bug.
 
 ## Not verified

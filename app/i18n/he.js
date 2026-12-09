@@ -434,4 +434,7 @@ export default {
   "{a} v {b}": "{a} נגד {b}",
   "Previous or next day": "היום הקודם או הבא",
   "Next or previous match in the list beside a match": "המשחק הבא או הקודם ברשימה שליד המשחק",
+  "Penalty missed": "פנדל מוחמץ",
+  "Goal disallowed": "שער נפסל",
+  "Second yellow card": "צהוב שני",
 };

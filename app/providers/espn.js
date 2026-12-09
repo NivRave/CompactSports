@@ -47,7 +47,10 @@ export function eventKind(typeText = '') {
   const t = typeText.toLowerCase();
   if (t.includes('own goal')) return 'own-goal';
   if (t.startsWith('penalty - scored')) return 'penalty';
+  if (/^penalty - (missed|saved)/.test(t)) return 'pen-missed';
+  if (/disallowed|overturned|ruled out/.test(t)) return 'no-goal';
   if (t.startsWith('goal')) return 'goal';
+  if (t.includes('second yellow')) return 'red'; // counted as a red card; marked `second` for its icon
   if (t.includes('yellow')) return 'yellow';
   if (t.includes('red card')) return 'red';
   if (t.startsWith('substitution')) return 'sub';
@@ -143,6 +146,7 @@ export function parseScoreboard(json, slug) {
       return kind ? [{
         minute: d.clock?.displayValue ?? '', kind, teamId: String(d.team?.id ?? ''),
         players: (d.athletesInvolved ?? []).map(a => a.displayName ?? ''),
+        ...(/second yellow/i.test(d.type?.text ?? '') ? { second: true } : {}),
       }] : [];
     });
     return m;
@@ -222,6 +226,7 @@ export function parseSummary(json, slug) {
     return kind ? [{
       minute: k.clock?.displayValue ?? '', kind, teamId: String(k.team?.id ?? ''),
       players: (k.participants ?? []).map(p => p.athlete?.displayName ?? ''),
+      ...(/second yellow/i.test(k.type?.text ?? '') ? { second: true } : {}),
     }] : [];
   });
 

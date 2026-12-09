@@ -123,3 +123,24 @@ kbd { min-width: 32px; padding: 2px var(--space-sm); border: 1px solid var(--col
 .standings .code-col { width: 1%; white-space: nowrap; }
 .standings .code-col .team { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .standings .code-col .crest { --crest: 16px; }
+
+/* P1: match event icons (inline SVG, --icon-event); they replace the CSS-drawn dots */
+.ev-marker { width: var(--icon-event); height: var(--icon-event); background: none; border: 0; border-radius: 0; box-shadow: none; }
+.ev-icon { display: block; width: 100%; height: 100%; overflow: visible; stroke: none; fill: none; }
+.ball-body { fill: var(--color-surface); stroke: var(--color-text); stroke-width: 1.6; }
+.ball-patch { fill: var(--color-text); }
+.ball-seam { fill: none; stroke: var(--color-text); stroke-width: 1.3; stroke-linecap: round; }
+.icon-ball-og .ball-body { stroke: var(--color-red-card); }
+.icon-ball-og .ball-patch, .icon-ball-og .ev-badge { fill: var(--color-red-card); }
+.icon-ball-og .ball-seam { stroke: var(--color-red-card); }
+.icon-ball-miss .ball-body, .icon-ball-miss .ball-patch, .icon-ball-miss .ball-seam { opacity: 0.5; }
+.ev-strike { stroke: var(--color-red-card); stroke-width: 2.4; stroke-linecap: round; }
+.ev-badge { fill: var(--color-text); stroke: var(--color-surface); stroke-width: 1; }
+.ev-badge-text { fill: var(--color-surface); font: 700 7px system-ui, sans-serif; }
+.ev-card { stroke: var(--color-surface); stroke-width: 1; }
+.ev-card.is-yellow { fill: var(--color-yellow-card); }
+.ev-card.is-red { fill: var(--color-red-card); }
+.ev-arrow { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ev-arrow.is-on { stroke: var(--color-live); }
+.ev-arrow.is-off { stroke: var(--color-red-card); }
+.ev-score { display: block; font-size: var(--fs-xs); font-weight: 700; color: var(--color-text); }

@@ -38,12 +38,12 @@ From the owner's phone review (`review/2026-12-09-phone-review-findings.md`). ui
 - Colour is never the only cue.
 - An icon beside visible text is `aria-hidden`; an icon standing alone carries its own text alternative.
 
-- **Match event icons** (`--icon-event`, 18 px; built with `svg()`, never emoji or remote images):
+- **Match event icons** (`--icon-event`, 20 px; built with `svg()`, never emoji or remote images):
   - **Goal:** a football (circle with a pentagon), in the text colour.
   - **Penalty goal:** the ball with a small "P" badge.
   - **Own goal:** the ball in `--color-red-card` with an "OG" badge.
   - **Missed penalty or disallowed goal:** the ball, struck through.
-  - **Yellow and red card:** 12 × 16 px rounded cards in the card colours. A second yellow shows a yellow card overlapping a red one.
+  - **Yellow and red card:** rounded cards filling the icon's height in the card colours. A second yellow shows a yellow card overlapping a red one.
   - **Substitution:** an up arrow in `--color-live` for the player coming on, then a down arrow in `--color-red-card` for the player going off. The "on" name comes first; the "off" name sits under it in muted text.
   - Goal rows show the score after the goal (e.g. "1–3") beside the minute.
 - **Table zones:** one token per zone kind. Each has a light and a dark value and is at least 3:1 against the background and surfaces in its theme (non-text UI).

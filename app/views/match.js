@@ -8,6 +8,8 @@ import { href, parseRoute } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill } from './dom.js';
 import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs, findCompetition, isFollowedPlayer } from '../lib/prefs.js';
 import { recapLines } from '../lib/share.js';
+import { runningScores, headerStatus } from '../lib/events.js';
+import { eventIcon } from './icons.js';
 import { momentum, chanceTotals, upTo } from '../lib/pitch.js';
 import { minuteOf } from '../lib/ticker.js';
 import { svg } from './dom.js';
@@ -18,7 +20,9 @@ import { iconButton, shareCard, addToCalendar } from './extras.js';
 import { svg as svgEl } from './dom.js';
 import { spoilerHidden, reveal } from '../lib/spoilers.js';
 
-const KIND_LABEL = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', yellow: 'Yellow card', red: 'Red card', sub: 'Substitution' };
+const KIND_LABEL = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', 'pen-missed': 'Penalty missed', 'no-goal': 'Goal disallowed',
+  yellow: 'Yellow card', red: 'Red card', sub: 'Substitution' };
+const label = e => (e.second ? 'Second yellow card' : KIND_LABEL[e.kind]);
 
 // A row of buttons that switches a view option; `pick` re-renders.
 function switcher(label, options, value, pick) {
@@ -69,7 +73,7 @@ function header(m, slug, hide = false) {
   return h('div', { className: 'match-head' + (m.state === 'in' ? ' is-live' : '') },
     comp,
     h('div', { className: 'mh-row' }, team(m.home), centre, team(m.away)),
-    h('p', { className: 'mh-status' }, m.phase === 'scheduled' ? date : `${statusLong(m)} · ${date}`),
+    h('p', { className: 'mh-status' }, headerStatus(m, new Date(), statusLong, () => date)),
     m.ko && !hide && h('p', { className: 'mh-ko' }, [m.ko.round, m.ko.leg].filter(Boolean).join(' · '),
       m.ko.aggregate && m.ko.note && h('span', {}, m.ko.note.replace(/^\d\w+ Leg - /, ''))));
 }
@@ -152,7 +156,8 @@ const isRecap = m => ['ft', 'aet', 'pens'].includes(m.phase) && [m.home.id, m.aw
 function eventsView(d) {
   const { match, events } = d;
   if (!events.length) return emptyNote(t('No events yet.'));
-  const list = h('ol', { className: 'events' }, events.map(e => {
+  const scores = runningScores(events, match);
+  const list = h('ol', { className: 'events' }, events.map((e, i) => {
     const [first = '', second] = e.players;
     const who = e.kind === 'sub'
       ? [h('span', { className: 'ev-in' }, h('span', { className: 'sr-only' }, t('In: ')), first),
@@ -161,11 +166,11 @@ function eventsView(d) {
          second && (e.kind === 'goal' || e.kind === 'penalty') && h('span', { className: 'ev-sub' }, t('Assist: {name}', { name: second }))];
     const side = e.teamId === match.away.id ? 'away' : 'home';
     const detail = h('span', { className: 'ev-detail' },
-      h('span', { className: `ev-marker kind-${e.kind}`, title: t(KIND_LABEL[e.kind]) }, h('span', { className: 'sr-only' }, t(KIND_LABEL[e.kind]) + ': ')),
+      h('span', { className: `ev-marker kind-${e.kind}`, title: t(label(e)) }, eventIcon(e), h('span', { className: 'sr-only' }, t(label(e)) + ': ')),
       h('span', { className: 'ev-who' }, who));
     return h('li', { className: 'event ' + side },
       side === 'home' ? detail : h('span'),
-      h('span', { className: 'ev-min' }, e.minute),
+      h('span', { className: 'ev-min' }, e.minute, scores[i] && h('span', { className: 'ev-score' }, scores[i])),
       side === 'away' ? detail : h('span'));
   }));
   return isRecap(match) ? h('div', {}, recapView(d), list) : list;
