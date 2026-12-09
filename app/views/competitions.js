@@ -1,4 +1,4 @@
-import { COMPETITIONS, competitionBySlug } from '../config.js';
+import { COMPETITIONS, competitionBySlug, zoneFor } from '../config.js';
 import { fetchStandings, fetchStatistics } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { href } from '../lib/router.js';
@@ -12,22 +12,32 @@ export function renderList(el, route, shell) {
 
 const th = (text, cls = '', title) => h('th', { scope: 'col', className: cls, title }, text);
 
-function tableView(rows) {
+function rankCell(rank, zones) {
+  const z = zoneFor(rank, zones);
+  return h('td', { className: 'num muted' + (z ? ` zone zone-${z.kind}` : ''), title: z?.label },
+    rank, z && h('span', { className: 'sr-only' }, `, ${z.label}`));
+}
+
+const legend = zones => h('ul', { className: 'zone-legend' }, zones.map(z =>
+  h('li', {}, h('span', { className: `swatch zone-${z.kind}`, 'aria-hidden': 'true' }), `${z.from}–${z.to} ${z.label}`)));
+
+function tableView(rows, zones) {
   if (!rows.length) return emptyNote('No table available.');
-  return h('table', { className: 'standings' },
+  return [h('table', { className: 'standings' },
     h('thead', {}, h('tr', {},
       th('#', 'num'), th('Team', 'team-col'), th('P', 'num', 'Played'),
       th('W', 'num wide', 'Won'), th('D', 'num wide', 'Drawn'), th('L', 'num wide', 'Lost'),
       th('GF', 'num wide', 'Goals for'), th('GA', 'num wide', 'Goals against'),
       th('GD', 'num', 'Goal difference'), th('Pts', 'num', 'Points'))),
     h('tbody', {}, rows.map(r => h('tr', {},
-      h('td', { className: 'num muted' }, r.rank),
+      rankCell(r.rank, zones),
       h('td', { className: 'team-col' }, h('span', { className: 'team' }, crest(r), h('span', { className: 'name' }, r.team))),
       h('td', { className: 'num' }, r.played),
       h('td', { className: 'num wide' }, r.won), h('td', { className: 'num wide' }, r.drawn), h('td', { className: 'num wide' }, r.lost),
       h('td', { className: 'num wide' }, r.gf), h('td', { className: 'num wide' }, r.ga),
       h('td', { className: 'num' }, r.gd),
-      h('td', { className: 'num pts' }, r.points)))));
+      h('td', { className: 'num pts' }, r.points))))),
+  zones && legend(zones)];
 }
 
 function leadersView(list, what) {
@@ -51,13 +61,13 @@ export function renderCompetition(el, route, shell) {
 
   let live = true;
   const load = route.tab === 'table'
-    ? cached('tbl:' + route.slug, TTL.table, () => fetchStandings(route.slug)).then(r => [r, tableView(r.data)])
+    ? cached('tbl:' + route.slug, TTL.table, () => fetchStandings(route.slug)).then(r => [r, tableView(r.data, comp.zones)])
     : cached('lead:' + route.slug, TTL.stats, () => fetchStatistics(route.slug)).then(r =>
       [r, route.tab === 'scorers' ? leadersView(r.data.scorers, 'Goals') : leadersView(r.data.assists, 'Assists')]);
   load.then(([r, view]) => {
     if (!live) return;
     body.removeAttribute('aria-busy');
-    body.replaceChildren(...(r.stale ? [staleNote(r.savedAt)] : []), view);
+    body.replaceChildren(...(r.stale ? [staleNote(r.savedAt)] : []), ...[view].flat().filter(Boolean));
   }, () => {
     if (!live) return;
     body.removeAttribute('aria-busy');

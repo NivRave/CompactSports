@@ -15,6 +15,8 @@
   --color-yellow-card: #EAB308;
   --color-red-card: #B91C1C;
   --color-win: #166534;
+  --color-zone-r16: #1E40AF;
+  --color-zone-playoff: #64748B;
 
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -56,6 +58,8 @@
     --color-yellow-card: #FACC15;
     --color-red-card: #F87171;
     --color-win: #4ADE80;
+    --color-zone-r16: #93C5FD;
+    --color-zone-playoff: #7C8BA1;
   }
 }
 

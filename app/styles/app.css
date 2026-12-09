@@ -239,3 +239,15 @@ main {
 .standings .muted { color: var(--color-text-muted); }
 .standings .wide { display: none; }
 @media (min-width: 600px) { .standings .wide { display: table-cell; } }
+
+/* Qualification zones (C2): a left edge on the rank cell, explained by the legend */
+.zone-r16 { --zone: var(--color-zone-r16); }
+.zone-playoff { --zone: var(--color-zone-playoff); }
+.standings td.zone { box-shadow: inset 3px 0 0 var(--zone); }
+.zone-legend {
+  display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-xl);
+  margin: 0; padding: var(--space-md) var(--space-xl);
+  list-style: none; font-size: var(--fs-xs); color: var(--color-text-muted);
+}
+.zone-legend li { display: flex; align-items: center; gap: var(--space-sm); }
+.swatch { width: 3px; height: 14px; border-radius: 1px; background: var(--zone); }
