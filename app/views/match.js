@@ -5,15 +5,16 @@ import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
 import { href, parseRoute } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs } from './dom.js';
-import { statusText } from './matches.js';
+import { statusLines, statusLong } from './matches.js';
 
 const KIND_LABEL = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', yellow: 'Yellow card', red: 'Red card', sub: 'Substitution' };
 
 function header(m, slug) {
   const score = s => (s.score ?? '');
-  const centre = m.state === 'pre'
-    ? h('span', { className: 'mh-score mh-time' }, kickoffTime(m.date))
-    : h('span', { className: 'mh-score' }, `${score(m.home)} – ${score(m.away)}`);
+  const noScore = m.home.score == null && m.away.score == null;
+  const centre = m.phase === 'scheduled' ? h('span', { className: 'mh-score mh-time' }, kickoffTime(m.date))
+    : noScore ? h('span', { className: 'mh-score mh-time' }, statusLines(m)[0])
+      : h('span', { className: 'mh-score' }, `${score(m.home)} – ${score(m.away)}`);
   const date = new Date(m.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   return h('div', { className: 'match-head' + (m.state === 'in' ? ' is-live' : '') },
     h('a', { className: 'mh-comp', href: href.competition(slug) }, competitionBySlug(slug).name),
@@ -21,7 +22,7 @@ function header(m, slug) {
       h('span', { className: 'mh-team' }, crest(m.home), h('span', {}, m.home.name)),
       centre,
       h('span', { className: 'mh-team' }, crest(m.away), h('span', {}, m.away.name))),
-    h('p', { className: 'mh-status' }, m.state === 'pre' ? date : `${statusText(m)} · ${date}`));
+    h('p', { className: 'mh-status' }, m.phase === 'scheduled' ? date : `${statusLong(m)} · ${date}`));
 }
 
 function eventsView({ match, events }) {

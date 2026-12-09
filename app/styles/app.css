@@ -130,7 +130,7 @@ main {
 .group-title a:hover { color: var(--color-primary); }
 
 .match {
-  display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: var(--space-md);
+  display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: var(--space-md);
   min-height: var(--row-h);
   padding: var(--space-sm) var(--space-xl);
   background: var(--color-surface);
@@ -138,7 +138,10 @@ main {
 }
 .match:hover { background: var(--color-surface-alt); }
 .status { font-size: var(--fs-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.status span { display: block; white-space: nowrap; } /* one line each: time, minute or label */
+.status span + span { font-size: var(--fs-xs); }
 .is-live .status { color: var(--color-live); font-weight: 600; }
+.is-alert .status span:first-child { color: var(--color-accent); font-weight: 600; }
 .teams { display: grid; gap: var(--space-xs); min-width: 0; }
 .team { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
 .team .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -193,7 +196,7 @@ main {
 }
 .jersey { width: 2.5ch; text-align: right; color: var(--color-text-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .pname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pos { width: 3ch; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.pos { min-width: 4ch; text-align: right; white-space: nowrap; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .tag { font-size: var(--fs-xs); color: var(--color-text-muted); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 0 var(--space-sm); }
 
 .stats { list-style: none; margin: 0; padding: 0; background: var(--color-surface); }

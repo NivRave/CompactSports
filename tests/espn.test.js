@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fx } from './helpers.js';
 import {
   scoreboardUrl, standingsUrl, parseScoreboard, parseStandings, eventKind,
-  parseSummary, parseStatistics, STAT_ROWS,
+  parseSummary, parseStatistics, STAT_ROWS, phaseOf,
 } from '../app/providers/espn.js';
 
 test('scoreboardUrl always passes dates', () => {
@@ -124,4 +124,52 @@ test('parseStatistics: scorers and assists', () => {
   assert.deepEqual(scorers[0], { rank: 1, name: 'Erling Haaland', team: 'MNC', matches: 14, value: 12 });
   assert.deepEqual(assists[0], { rank: 1, name: 'Declan Rice', team: 'ARS', matches: 13, value: 6 });
   assert.deepEqual(parseStatistics({}), { scorers: [], assists: [] });
+});
+
+test('F2: suspended match keeps its score and clock and is not full time', () => {
+  const m = parseScoreboard(fx('scoreboard-esp.1-20261209.json'), 'esp.1').find(x => x.id === '401882849');
+  assert.equal(m.phase, 'suspended');
+  assert.equal(m.state, 'post');
+  assert.equal(m.clock, "33'");
+  assert.equal(m.date, '2026-12-09T19:00Z');
+  assert.equal(m.home.short, 'RAY'); assert.equal(m.home.score, 0);
+  assert.equal(m.away.short, 'ATH'); assert.equal(m.away.score, 0);
+});
+
+test('F2: phaseOf maps ESPN status names, never treating post + not completed as full time', () => {
+  const p = (name, state, completed = false) => phaseOf({ name, state, completed });
+  assert.equal(p('STATUS_SCHEDULED', 'pre'), 'scheduled');
+  assert.equal(p('STATUS_FIRST_HALF', 'in'), 'live');
+  assert.equal(p('STATUS_SECOND_HALF', 'in'), 'live');
+  assert.equal(p('STATUS_IN_PROGRESS', 'in'), 'live');
+  assert.equal(p('STATUS_HALFTIME', 'in'), 'halftime');
+  assert.equal(p('STATUS_FULL_TIME', 'post', true), 'ft');
+  assert.equal(p('STATUS_FINAL', 'post', true), 'ft');
+  assert.equal(p('STATUS_FINAL_AET', 'post', true), 'aet');
+  assert.equal(p('STATUS_FINAL_PEN', 'post', true), 'pens');
+  assert.equal(p('STATUS_POSTPONED', 'post'), 'postponed');
+  assert.equal(p('STATUS_SUSPENDED', 'post'), 'suspended');
+  assert.equal(p('STATUS_ABANDONED', 'post'), 'abandoned');
+  assert.equal(p('STATUS_CANCELED', 'post'), 'cancelled');
+  assert.equal(p('STATUS_DELAYED', 'pre'), 'delayed');
+  // Unknown names fall back on state; post without completed is never full time.
+  assert.equal(p('STATUS_SOMETHING_NEW', 'in'), 'live');
+  assert.equal(p('STATUS_SOMETHING_NEW', 'pre'), 'scheduled');
+  assert.equal(p('STATUS_SOMETHING_NEW', 'post', true), 'ft');
+  assert.equal(p('STATUS_SOMETHING_NEW', 'post', false), 'other');
+  assert.equal(phaseOf(undefined), 'scheduled');
+});
+
+test('F2: known fixtures get the right phase', () => {
+  const ucl = parseScoreboard(fx('scoreboard-uefa.champions-20261208.json'), 'uefa.champions');
+  assert.ok(ucl.every(m => m.phase === 'ft'));
+  assert.equal(parseScoreboard(fx('scoreboard-eng.1.json'), 'eng.1')[0].phase, 'scheduled');
+  assert.equal(parseSummary(fx('summary-eng.1-401879212.json'), 'eng.1').match.phase, 'ft');
+});
+
+test('F2: unknown post-but-not-completed status shows no invented score', () => {
+  const json = fx('scoreboard-uefa.champions-20261208.json');
+  json.events[0].status.type = { name: 'STATUS_SOMETHING_NEW', state: 'post', completed: false, shortDetail: 'Odd' };
+  const m = parseScoreboard(json, 'uefa.champions')[0];
+  assert.equal(m.phase, 'other'); assert.equal(m.status, 'Odd'); assert.equal(m.home.score, null);
 });

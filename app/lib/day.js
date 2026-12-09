@@ -27,7 +27,8 @@ export function dayLabel(key, todayKey) {
   return dayFormat.format(toDate(key)).replace(',', '');
 }
 
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+// Fixed 24-hour HH:mm (a locale's "07:45 PM" wraps in the narrow status column); time zone stays the device's.
+const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 export const kickoffTime = iso => {
   const d = new Date(iso ?? '');
   return valid(d) ? timeFormat.format(d) : '';

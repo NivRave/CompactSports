@@ -4,7 +4,8 @@
 /**
  * @typedef {{id: string, name: string, short: string, logo: string|null, score: number|null}} Side
  * @typedef {{minute: string, kind: 'goal'|'penalty'|'own-goal'|'yellow'|'red'|'sub', teamId: string, players: string[]}} MatchEvent
- * @typedef {{id: string, slug: string, date: string, state: 'pre'|'in'|'post', status: string, clock: string,
+ * @typedef {'scheduled'|'live'|'halftime'|'ft'|'aet'|'pens'|'postponed'|'suspended'|'abandoned'|'cancelled'|'delayed'|'other'} Phase
+ * @typedef {{id: string, slug: string, date: string, state: 'pre'|'in'|'post', phase: Phase, status: string, clock: string,
  *   home: Side, away: Side, events: MatchEvent[]}} Match
  * @typedef {{rank: number, teamId: string, team: string, short: string, logo: string|null, played: number,
  *   won: number, drawn: number, lost: number, gf: number, ga: number, gd: string, points: number}} TableRow
@@ -38,12 +39,35 @@ export function eventKind(typeText = '') {
 
 const STATES = ['pre', 'in', 'post'];
 
+const PHASES = {
+  STATUS_SCHEDULED: 'scheduled',
+  STATUS_FIRST_HALF: 'live', STATUS_SECOND_HALF: 'live', STATUS_IN_PROGRESS: 'live',
+  STATUS_HALFTIME: 'halftime',
+  STATUS_FULL_TIME: 'ft', STATUS_FINAL: 'ft', STATUS_FINAL_AET: 'aet', STATUS_FINAL_PEN: 'pens',
+  STATUS_POSTPONED: 'postponed', STATUS_SUSPENDED: 'suspended', STATUS_ABANDONED: 'abandoned',
+  STATUS_CANCELED: 'cancelled', STATUS_DELAYED: 'delayed',
+};
+
+// ESPN's state alone can't tell "suspended at 33'" from full time (both are "post"), so map the name first.
+// Unknown names fall back on state; "post" without completed is never treated as finished.
+/** @returns {Phase} */
+export function phaseOf(type = {}) {
+  if (PHASES[type.name]) return PHASES[type.name];
+  if (type.state === 'in') return 'live';
+  if (type.state === 'post') return type.completed === true ? 'ft' : 'other';
+  return 'scheduled';
+}
+
+// Phases where the score on the board is real (the match has been played, at least partly).
+const SCORED = new Set(['live', 'halftime', 'ft', 'aet', 'pens', 'suspended', 'abandoned']);
+
 // Shared by scoreboard events and summary headers: both carry status + competitors.
 function toMatch(id, slug, date, status, competitors) {
   const type = status?.type ?? {};
   const state = STATES.includes(type.state) ? type.state : 'pre';
-  // ESPN sends score "0" for scheduled and postponed matches; only show played scores.
-  const played = state === 'in' || (state === 'post' && type.completed === true);
+  const phase = phaseOf(type);
+  // ESPN sends score "0" for scheduled and postponed matches; only show scores of matches that were played.
+  const played = SCORED.has(phase);
   const side = homeAway => {
     const c = competitors?.find(x => x.homeAway === homeAway) ?? {};
     const t = c.team ?? {};
@@ -56,7 +80,7 @@ function toMatch(id, slug, date, status, competitors) {
     };
   };
   return {
-    id: String(id ?? ''), slug, date: date ?? '', state,
+    id: String(id ?? ''), slug, date: date ?? '', state, phase,
     status: type.shortDetail ?? '', clock: status?.displayClock ?? '',
     home: side('home'), away: side('away'), events: [],
   };
