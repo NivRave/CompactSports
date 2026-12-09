@@ -1,5 +1,5 @@
 // Keeps the last good parsed result per key, so the app shows something when ESPN is unreachable.
-export const TTL = { live: 0, table: 300_000, stats: 3_600_000 };
+export const TTL = { live: 0, table: 300_000, stats: 3_600_000, day: 86_400_000 };
 
 const PREFIX = 'cs1:';
 const KEEP_MS = 7 * 86_400_000;
@@ -44,4 +44,17 @@ export async function cached(key, ttlMs, load, { store = defaultStore(), now = D
     if (old) return { data: old.data, savedAt: old.savedAt, stale: true };
     throw err;
   }
+}
+
+// Keys (without prefix) of stored entries that start with `prefix` and hold a non-empty list.
+export function keysWithData(prefix, store = defaultStore()) {
+  const out = [];
+  try {
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (!k?.startsWith(PREFIX + prefix)) continue;
+      try { if (JSON.parse(store.getItem(k))?.data?.length) out.push(k.slice(PREFIX.length)); } catch { /* skip junk */ }
+    }
+  } catch { /* storage off */ }
+  return out;
 }

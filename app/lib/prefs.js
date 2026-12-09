@@ -1,0 +1,91 @@
+// Personal settings and favourites. Stored on this device only, under a key the offline cache never prunes.
+const KEY = 'csp:prefs';
+
+export const DEFAULTS = Object.freeze({
+  teams: [],         // followed teams: {id, name, short, logo}
+  comps: [],         // followed competition slugs (sorted first)
+  order: [],         // user's competition order (slugs); others follow in config order
+  hidden: [],        // competitions not shown or fetched
+  time: '24',        // '24' | '12'
+  theme: 'auto',     // 'auto' | 'light' | 'dark'
+  refresh: 30,       // seconds between live refreshes; 0 = manual
+  dataSaver: false,  // 60 s refresh and no crest images
+  start: 'matches',  // 'matches' | 'competitions'
+});
+
+// Each field keeps its stored value only if valid, so a bad value never breaks the app.
+const VALID = {
+  teams: v => Array.isArray(v) && v.every(t => t && typeof t.id === 'string'),
+  comps: v => Array.isArray(v) && v.every(s => typeof s === 'string'),
+  order: v => Array.isArray(v) && v.every(s => typeof s === 'string'),
+  hidden: v => Array.isArray(v) && v.every(s => typeof s === 'string'),
+  time: v => v === '24' || v === '12',
+  theme: v => ['auto', 'light', 'dark'].includes(v),
+  refresh: v => [0, 15, 30, 60].includes(v),
+  dataSaver: v => typeof v === 'boolean',
+  start: v => v === 'matches' || v === 'competitions',
+};
+
+export function sanitize(raw) {
+  const p = {};
+  for (const k of Object.keys(DEFAULTS)) p[k] = raw && VALID[k](raw[k]) ? raw[k] : DEFAULTS[k];
+  return p;
+}
+
+function defaultStore() {
+  try { return globalThis.localStorage ?? null; } catch { return null; }
+}
+
+export function loadPrefs(store = defaultStore()) {
+  try { return sanitize(JSON.parse(store.getItem(KEY))); } catch { return sanitize(null); }
+}
+
+export function savePrefs(p, store = defaultStore()) {
+  try { store.setItem(KEY, JSON.stringify(p)); } catch { /* storage off or full: settings last for this visit only */ }
+}
+
+let current = null;
+export const getPrefs = () => (current ??= loadPrefs());
+
+export function updatePrefs(fn) {
+  current = sanitize(fn(getPrefs()));
+  savePrefs(current);
+  globalThis.dispatchEvent?.(new Event('prefs'));
+  return current;
+}
+
+// Milliseconds between live refreshes; 0 means manual only.
+export const refreshMs = p => (p.dataSaver ? 60_000 : p.refresh * 1000);
+
+const without = (list, v) => list.filter(x => x !== v);
+
+export const isFollowed = (p, teamId) => p.teams.some(t => t.id === teamId);
+
+export const toggleTeam = (p, team) => ({
+  ...p,
+  teams: isFollowed(p, team.id) ? p.teams.filter(t => t.id !== team.id)
+    : [...p.teams, { id: team.id, name: team.name, short: team.short, logo: team.logo ?? null }],
+});
+
+export const toggleComp = (p, slug) => ({ ...p, comps: p.comps.includes(slug) ? without(p.comps, slug) : [...p.comps, slug] });
+
+export const toggleHidden = (p, slug) => ({ ...p, hidden: p.hidden.includes(slug) ? without(p.hidden, slug) : [...p.hidden, slug] });
+
+// Move one competition up (-1) or down (+1) within the full current order.
+export function moveComp(p, slug, dir, slugs) {
+  const order = [...p.order.filter(s => slugs.includes(s)), ...slugs.filter(s => !p.order.includes(s))];
+  const i = order.indexOf(slug), j = i + dir;
+  if (i < 0 || j < 0 || j >= order.length) return { ...p, order };
+  [order[i], order[j]] = [order[j], order[i]];
+  return { ...p, order };
+}
+
+// Shown competitions: followed first, then the user's order, then the rest in config order.
+export function orderedCompetitions(all, p) {
+  const rank = c => {
+    const i = p.order.indexOf(c.slug);
+    return i < 0 ? p.order.length + all.indexOf(c) : i;
+  };
+  return all.filter(c => !p.hidden.includes(c.slug))
+    .sort((a, b) => p.comps.includes(b.slug) - p.comps.includes(a.slug) || rank(a) - rank(b));
+}

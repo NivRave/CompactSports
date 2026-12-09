@@ -43,8 +43,9 @@
   --transition: 150ms ease;
 }
 
+/* Dark: follows the device unless Settings picks a theme (data-theme on <html>). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --color-bg: #0B1220;
     --color-surface: #111A2E;
     --color-surface-alt: #1A2540;
@@ -62,6 +63,25 @@
     --color-zone-playoff: #7C8BA1;
   }
 }
+:root[data-theme="dark"] {
+  --color-bg: #0B1220;
+  --color-surface: #111A2E;
+  --color-surface-alt: #1A2540;
+  --color-text: #E2E8F0;
+  --color-text-muted: #94A3B8;
+  --color-border: #23304A;
+  --color-primary: #93C5FD;
+  --color-on-primary: #0B1220;
+  --color-live: #4ADE80;
+  --color-accent: #FBBF24;
+  --color-yellow-card: #FACC15;
+  --color-red-card: #F87171;
+  --color-win: #4ADE80;
+  --color-zone-r16: #93C5FD;
+  --color-zone-playoff: #7C8BA1;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --transition: 0ms; }

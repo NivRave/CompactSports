@@ -9,9 +9,9 @@ Updated by the unattended roadmap run; details in `docs/roadmap-run-log.md`.
 
 | Item | Status | Item | Status | Item | Status |
 |---|---|---|---|---|---|
-| A1 Favourites | todo | B5 Commentary | todo | C5 Install guidance | todo |
-| A2 Settings | todo | B6 Team pages | todo | C6 Languages | todo |
-| A3 Day navigation | todo | B7 Player pages | todo | C7 Export/import | todo |
+| A1 Favourites | done | B5 Commentary | todo | C5 Install guidance | todo |
+| A2 Settings | done | B6 Team pages | todo | C6 Languages | todo |
+| A3 Day navigation | done | B7 Player pages | todo | C7 Export/import | todo |
 | A4 Choose competitions | todo | B8 Better tables | todo | D0 Spike | todo |
 | B1 Match preview | todo | B9 Brackets | todo | D1 Alert controls | todo |
 | B2 Pitch lineups | todo | C1 Live alerts | todo | D2 Badge | todo |

@@ -40,3 +40,34 @@ test('a missing or invalid date never throws', () => { // Review: empty date fro
   assert.equal(kickoffTime(undefined), '');
   assert.equal(dayKey(new Date('')), null);
 });
+
+test('A3: next and previous match day', async () => {
+  const { nextMatchDay, prevMatchDay } = await import('../app/lib/day.js');
+  const days = ['20261205', '20261212', '20261219'];
+  assert.equal(nextMatchDay(days, '20261209'), '20261212');
+  assert.equal(nextMatchDay(days, '20261212'), '20261219');
+  assert.equal(nextMatchDay(days, '20261219'), null);
+  assert.equal(prevMatchDay(days, '20261209'), '20261205');
+  assert.equal(prevMatchDay(days, '20261205'), null);
+});
+
+test('A3: monthGrid gives Monday-first weeks with padding', async () => {
+  const { monthGrid } = await import('../app/lib/day.js');
+  const g = monthGrid('202612');
+  assert.deepEqual(g[0], [null, '20261201', '20261202', '20261203', '20261204', '20261205', '20261206']); // 1 Dec 2026 is a Tuesday
+  assert.equal(g.flat().filter(Boolean).length, 31);
+  assert.ok(g.every(w => w.length === 7));
+});
+
+test('A1: My matches pinned first, followed competitions next, then live, then order', () => {
+  const m = (id, state, home = 'x', away = 'y') => ({ id, state, date: '2026-12-09T20:00Z', home: { id: home }, away: { id: away }, events: [] });
+  const c = slug => ({ slug, name: slug });
+  const out = orderGroups([
+    { comp: c('a'), matches: [m('a1', 'pre', '359', '1')] },
+    { comp: c('b'), matches: [m('b1', 'in')] },
+    { comp: c('c'), matches: [m('c1', 'pre')] },
+  ], { teams: ['359'], comps: ['c'] });
+  assert.deepEqual(out.map(g => g.comp.name), ['My matches', 'c', 'b']);
+  assert.deepEqual(out[0].matches.map(x => x.id), ['a1']);
+  assert.equal(out[0].mine, true);
+});

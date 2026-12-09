@@ -187,5 +187,14 @@ export function parseStatistics(json) {
 
 export const fetchSummary = async (slug, id) => parseSummary(await getJson(summaryUrl(slug, id)), slug);
 export const fetchStatistics = async slug => parseStatistics(await getJson(statisticsUrl(slug)));
+// Match days ("YYYYMMDD") from a league's season calendar. Round-based calendars (UEFA) carry no days.
+export function parseCalendar(json) {
+  const lg = json?.leagues?.[0];
+  if (lg?.calendarType !== 'day') return [];
+  return (lg.calendar ?? []).filter(d => typeof d === 'string').map(d => d.slice(0, 10).replaceAll('-', ''));
+}
+
+const currentUrl = slug => `${SITE}${slug}/scoreboard`;
+export const fetchCalendar = async slug => parseCalendar(await getJson(currentUrl(slug)));
 export const fetchScoreboard = async (slug, day) => parseScoreboard(await getJson(scoreboardUrl(slug, day)), slug);
 export const fetchStandings = async slug => parseStandings(await getJson(standingsUrl(slug)));

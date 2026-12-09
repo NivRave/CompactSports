@@ -27,22 +27,48 @@ export function dayLabel(key, todayKey) {
   return dayFormat.format(toDate(key)).replace(',', '');
 }
 
-// Fixed 24-hour HH:mm (a locale's "07:45 PM" wraps in the narrow status column); time zone stays the device's.
-const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+// Fixed formats regardless of browser locale (a locale's "07:45 PM" wrapped in the narrow status column);
+// the time zone stays the device's. 12-hour is opt-in from Settings, and the column widens for it.
+const FORMATS = {
+  24: new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+  12: new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
+};
+let timeFormat = FORMATS[24];
+export const setTimeFormat = fmt => { timeFormat = FORMATS[fmt] ?? FORMATS[24]; };
 export const kickoffTime = iso => {
   const d = new Date(iso ?? '');
   return valid(d) ? timeFormat.format(d) : '';
 };
 
-const isLive = m => m.state === 'in';
+// Match days around `from` in a sorted or unsorted list of day keys.
+export const nextMatchDay = (days, from) => [...days].sort().find(d => d > from) ?? null;
+export const prevMatchDay = (days, from) => [...days].sort().reverse().find(d => d < from) ?? null;
 
-// Groups arrive in config order. Groups with a live match go first; a failed group keeps its place.
-export function orderGroups(groups) {
-  return groups
-    .filter(g => g.error || g.matches?.length)
-    .map(g => (g.error ? g : {
-      ...g,
-      matches: [...g.matches].sort((a, b) => isLive(b) - isLive(a) || a.date.localeCompare(b.date)),
-    }))
-    .sort((a, b) => !!b.matches?.some(isLive) - !!a.matches?.some(isLive));
+// Weeks of a month (Monday first) as day keys, padded with null.
+export function monthGrid(yyyymm) {
+  const y = +yyyymm.slice(0, 4), m = +yyyymm.slice(4, 6) - 1;
+  const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate();
+  const cells = [...Array((first.getDay() + 6) % 7).fill(null),
+    ...Array.from({ length: days }, (_, i) => dayKey(new Date(y, m, i + 1)))];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}
+
+const isLive = m => m.state === 'in';
+const byLiveThenTime = (a, b) => isLive(b) - isLive(a) || a.date.localeCompare(b.date);
+
+// Groups arrive in the user's competition order. "My matches" (followed teams) goes first, then followed
+// competitions, then groups with a live match; a failed group keeps its place within its class.
+export function orderGroups(groups, { teams = [], comps = [] } = {}) {
+  const mineIds = new Set(teams);
+  const isMine = m => mineIds.has(m.home?.id) || mineIds.has(m.away?.id);
+  const mine = groups.flatMap(g => g.matches?.filter(isMine) ?? []);
+  const rest = groups
+    .map(g => (g.error ? g : { ...g, matches: g.matches.filter(m => !isMine(m)).sort(byLiveThenTime) }))
+    .filter(g => g.error || g.matches.length)
+    .sort((a, b) => comps.includes(b.comp.slug) - comps.includes(a.comp.slug)
+      || !!b.matches?.some(isLive) - !!a.matches?.some(isLive));
+  if (!mine.length) return rest;
+  return [{ comp: { slug: '', name: 'My matches' }, mine: true, matches: mine.sort(byLiveThenTime),
+    stale: groups.some(g => g.stale && g.matches?.some(isMine)), savedAt: Math.min(...groups.map(g => g.savedAt ?? Infinity)) }, ...rest];
 }

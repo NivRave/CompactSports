@@ -16,7 +16,7 @@ export function h(tag, props, ...children) {
 // Team crest from ESPN's image host, falling back to the abbreviation.
 export function crest({ short, logo }) {
   const fallback = () => h('span', { className: 'crest crest-fallback', 'aria-hidden': 'true' }, short.slice(0, 1));
-  if (!logo) return fallback();
+  if (!logo || !images) return fallback();
   const img = h('img', { className: 'crest', src: logo, alt: '', loading: 'lazy', decoding: 'async', width: 20, height: 20 });
   img.addEventListener('error', () => img.replaceWith(fallback()), { once: true });
   return img;
@@ -44,3 +44,32 @@ export const tabs = (items, current) => h('nav', { className: 'tabs', 'aria-labe
     // Switching tabs replaces the history entry, so Back leaves the page instead of walking its tabs.
     onclick: e => { e.preventDefault(); location.replace(link); },
   }, label)));
+
+// Data saver turns crest images off (the abbreviation fallback is shown instead).
+let images = true;
+export const setImages = on => { images = on; };
+export const imagesOn = () => images;
+
+// SVG elements need their own namespace; attributes are set, never markup.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+export function svg(tag, attrs = {}, ...children) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, v);
+  for (const c of children.flat(Infinity)) if (c != null && c !== false) el.append(typeof c === 'object' ? c : document.createTextNode(String(c)));
+  return el;
+}
+
+const STAR = 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z';
+// A toggle button with a star; `on()` reads the current state, `toggle()` flips it.
+export function starButton(label, on, toggle) {
+  const btn = h('button', { type: 'button', className: 'star-btn' });
+  const sync = () => {
+    const pressed = on();
+    btn.setAttribute('aria-pressed', String(pressed));
+    btn.setAttribute('aria-label', (pressed ? 'Unfollow ' : 'Follow ') + label);
+    btn.replaceChildren(svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: STAR })));
+  };
+  btn.addEventListener('click', () => { toggle(); sync(); });
+  sync();
+  return btn;
+}

@@ -1,8 +1,10 @@
 import { COMPETITIONS } from '../config.js';
-import { fetchScoreboard } from '../providers/espn.js';
-import { cached, TTL } from '../lib/cache.js';
+import { fetchScoreboard, fetchCalendar } from '../providers/espn.js';
+import { cached, TTL, keysWithData } from '../lib/cache.js';
+import { getPrefs, orderedCompetitions, refreshMs } from '../lib/prefs.js';
+import { openPicker } from './picker.js';
 import { startPoll } from '../lib/poll.js';
-import { dayKey, addDays, dayLabel, kickoffTime, orderGroups } from '../lib/day.js';
+import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay } from '../lib/day.js';
 import { href } from '../lib/router.js';
 import { h, crest, staleNote, errorRow, emptyNote } from './dom.js';
 
@@ -62,11 +64,11 @@ export const matchRow = m => h('a', {
   h('span', { className: 'status', title: statusLong(m) }, statusLines(m).map(line => h('span', {}, line))),
   h('span', { className: 'teams' }, teamLine(m, m.home, m.away), teamLine(m, m.away, m.home)));
 
-export function groupsView(groups) {
-  const ordered = orderGroups(groups);
+export function groupsView(groups, favourites = {}) {
+  const ordered = orderGroups(groups, favourites);
   if (!ordered.length) return [emptyNote('No matches on this day.')];
-  return ordered.map(g => h('section', { className: 'group' },
-    h('h2', { className: 'group-title' }, h('a', { href: href.competition(g.comp.slug) }, g.comp.name)),
+  return ordered.map(g => h('section', { className: 'group' + (g.mine ? ' is-mine' : '') },
+    h('h2', { className: 'group-title' }, g.mine ? h('span', {}, g.comp.name) : h('a', { href: href.competition(g.comp.slug) }, g.comp.name)),
     g.stale && staleNote(g.savedAt), // only the competition that is out of date
     g.error ? errorRow(`Couldn't load ${g.comp.name}.`) : g.matches.map(matchRow)));
 }
@@ -77,24 +79,47 @@ export function pollAgain(groups) {
   return groups.some(g => g.error) ? 'retry' : 'stop';
 }
 
+// Days with matches in the shown competitions: league calendars (cached a day) plus days already cached.
+export async function matchDays(comps) {
+  const days = new Set(keysWithData('sb:').filter(k => comps.some(c => k.startsWith(`sb:${c.slug}:`))).map(k => k.slice(-8)));
+  const calendars = await Promise.allSettled(comps.map(c => cached('cal:' + c.slug, TTL.day, () => fetchCalendar(c.slug))));
+  for (const r of calendars) if (r.status === 'fulfilled') r.value.data.forEach(d => days.add(d));
+  return days;
+}
+
 export function render(el, route, shell) {
   const today = dayKey();
   const day = route.day ?? today;
+  const prefs = getPrefs();
+  const comps = orderedCompetitions(COMPETITIONS, prefs);
+  const favourites = { teams: prefs.teams.map(t => t.id), comps: prefs.comps };
   shell.header({ title: 'CompactSports' });
 
   const dayLink = (d, label, cls) => h('a', { className: 'icon-btn ' + cls, href: href.matches(d === today ? null : d), 'aria-label': label });
+  const days = () => matchDays(comps);
   const body = h('div', { className: 'groups', 'aria-busy': 'true' }, emptyNote('Loading…'));
   el.append(
     h('div', { className: 'daybar' },
       dayLink(addDays(day, -1), 'Previous day', 'chev-left'),
-      h('p', { className: 'day' }, dayLabel(day, today)),
+      h('button', { type: 'button', className: 'day', 'aria-haspopup': 'dialog', 'aria-label': `${dayLabel(day, today)}. Pick a day`,
+        onclick: () => openPicker({ day, today, matchDays: days }) }, dayLabel(day, today)),
       dayLink(addDays(day, 1), 'Next day', 'chev-right')),
     body);
 
+  // An empty day offers the nearest match days instead of a dead end.
+  async function offerMatchDays() {
+    const set = await days().catch(() => new Set());
+    const prev = prevMatchDay([...set], day), next = nextMatchDay([...set], day);
+    const link = (d, text) => d && h('a', { className: 'btn', href: href.matches(d === today ? null : d) }, `${text} ${dayLabel(d, today)}`);
+    if (body.isConnected && (prev || next) && !body.querySelector('.day-jump')) {
+      body.append(h('p', { className: 'empty day-jump' }, link(prev, 'Previous match day:'), link(next, 'Next match day:')));
+    }
+  }
+
   async function load() {
-    const results = await Promise.allSettled(COMPETITIONS.map(c =>
+    const results = await Promise.allSettled(comps.map(c =>
       cached(`sb:${c.slug}:${day}`, TTL.live, () => fetchScoreboard(c.slug, day))));
-    const groups = COMPETITIONS.map((comp, i) => {
+    const groups = comps.map((comp, i) => {
       const r = results[i];
       return r.status === 'fulfilled' ? { comp, matches: r.value.data, stale: r.value.stale, savedAt: r.value.savedAt } : { comp, error: r.reason };
     });
@@ -104,13 +129,15 @@ export function render(el, route, shell) {
         h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, 'Retry')));
       throw new Error('all competitions failed'); // poller retries with backoff
     }
-    body.replaceChildren(...groupsView(groups));
+    body.replaceChildren(...groupsView(groups, favourites));
+    if (!body.querySelector('.group')) offerMatchDays();
     const next = pollAgain(groups);
     if (next === 'retry') throw new Error('some competitions failed'); // backoff retry
     return next === 'live';
   }
 
-  const stop = startPoll(load, 30_000);
+  const every = refreshMs(prefs);
+  const stop = startPoll(every ? load : async ctx => { await load(ctx); return false; }, every || 30_000);
   // "Today" rolls over when the app comes back after midnight.
   const onVisible = () => { if (!document.hidden && !route.day && dayKey() !== today) shell.rerender(); };
   document.addEventListener('visibilitychange', onVisible);

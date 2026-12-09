@@ -2,7 +2,8 @@ import { COMPETITIONS, competitionBySlug, zoneFor } from '../config.js';
 import { fetchStandings, fetchStatistics } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { href } from '../lib/router.js';
-import { h, crest, staleNote, emptyNote, tabs } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton } from './dom.js';
+import { getPrefs, updatePrefs, toggleComp } from '../lib/prefs.js';
 
 export function renderList(el, route, shell) {
   shell.header({ title: 'Competitions' });
@@ -55,6 +56,7 @@ function leadersView(list, what) {
 export function renderCompetition(el, route, shell) {
   const comp = competitionBySlug(route.slug);
   shell.header({ title: comp.name, back: href.competitions() });
+  shell.action(starButton(comp.name, () => getPrefs().comps.includes(comp.slug), () => updatePrefs(p => toggleComp(p, comp.slug))));
   const body = h('div', { 'aria-busy': 'true' }, emptyNote('Loading…'));
   el.append(tabs([['table', 'Table'], ['scorers', 'Scorers'], ['assists', 'Assists']]
     .map(([k, label]) => [k, label, href.competition(route.slug, k)]), route.tab), body);

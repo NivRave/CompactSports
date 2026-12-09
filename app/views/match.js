@@ -4,7 +4,8 @@ import { cached, TTL } from '../lib/cache.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
 import { href, parseRoute } from '../lib/router.js';
-import { h, crest, staleNote, emptyNote, tabs } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton } from './dom.js';
+import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs } from '../lib/prefs.js';
 import { statusLines, statusLong } from './matches.js';
 
 const KIND_LABEL = { goal: 'Goal', penalty: 'Penalty goal', 'own-goal': 'Own goal', yellow: 'Yellow card', red: 'Red card', sub: 'Substitution' };
@@ -16,12 +17,13 @@ function header(m, slug) {
     : noScore ? h('span', { className: 'mh-score mh-time' }, statusLines(m)[0])
       : h('span', { className: 'mh-score' }, `${score(m.home)} – ${score(m.away)}`);
   const date = new Date(m.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const follow = side => side.id && starButton(side.name, () => isFollowed(getPrefs(), side.id), () => updatePrefs(p => toggleTeam(p, side)));
   return h('div', { className: 'match-head' + (m.state === 'in' ? ' is-live' : '') },
     h('a', { className: 'mh-comp', href: href.competition(slug) }, competitionBySlug(slug).name),
     h('div', { className: 'mh-row' },
-      h('span', { className: 'mh-team' }, crest(m.home), h('span', {}, m.home.name)),
+      h('span', { className: 'mh-team' }, crest(m.home), h('span', {}, m.home.name), follow(m.home)),
       centre,
-      h('span', { className: 'mh-team' }, crest(m.away), h('span', {}, m.away.name))),
+      h('span', { className: 'mh-team' }, crest(m.away), h('span', {}, m.away.name), follow(m.away))),
     h('p', { className: 'mh-status' }, m.phase === 'scheduled' ? date : `${statusLong(m)} · ${date}`));
 }
 
@@ -112,5 +114,6 @@ export function render(el, route, shell) {
     return m.state === 'in';
   }
 
-  return startPoll(load, 30_000);
+  const every = refreshMs(getPrefs());
+  return startPoll(every ? load : async ctx => { await load(ctx); return false; }, every || 30_000);
 }

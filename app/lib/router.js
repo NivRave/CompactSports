@@ -15,6 +15,7 @@ export function parseRoute(hash = '') {
     return { name: 'match', slug: a, id: b, tab: c ?? 'events' };
   }
   if (page === 'competitions' && !a) return { name: 'competitions' };
+  if (page === 'settings' && !a) return { name: 'settings' };
   if (page === 'competition' && competitionBySlug(a) && !c && COMP_TABS.includes(b ?? 'table')) {
     return { name: 'competition', slug: a, tab: b ?? 'table' };
   }
@@ -26,4 +27,5 @@ export const href = {
   match: (slug, id, tab) => `#/match/${slug}/${id}${tab && tab !== 'events' ? '/' + tab : ''}`,
   competition: (slug, tab) => `#/competition/${slug}${tab && tab !== 'table' ? '/' + tab : ''}`,
   competitions: () => '#/competitions',
+  settings: () => '#/settings',
 };

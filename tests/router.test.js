@@ -16,6 +16,7 @@ test('parseRoute', () => {
   assert.deepEqual(parseRoute('#/match/eng.1/1/odds'), { name: 'notfound' });
   assert.deepEqual(parseRoute('#/matches/2026-12-09'), { name: 'notfound' });
   assert.deepEqual(parseRoute('#/nope'), { name: 'notfound' });
+  assert.deepEqual(parseRoute('#/settings'), { name: 'settings' });
 });
 
 test('href helpers', () => {

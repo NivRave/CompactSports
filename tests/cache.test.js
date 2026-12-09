@@ -9,7 +9,7 @@ const memStore = (init = {}) => {
 const entry = (data, savedAt) => JSON.stringify({ data, savedAt });
 
 test('TTL values from the spec', () => {
-  assert.deepEqual(TTL, { live: 0, table: 300_000, stats: 3_600_000 });
+  assert.deepEqual(TTL, { live: 0, table: 300_000, stats: 3_600_000, day: 86_400_000 });
 });
 
 test('cached returns fresh entry without loading', async () => {

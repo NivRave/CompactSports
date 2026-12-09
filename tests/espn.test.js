@@ -173,3 +173,11 @@ test('F2: unknown post-but-not-completed status shows no invented score', () => 
   const m = parseScoreboard(json, 'uefa.champions')[0];
   assert.equal(m.phase, 'other'); assert.equal(m.status, 'Odd'); assert.equal(m.home.score, null);
 });
+
+test('A3: parseCalendar gives match days for leagues, nothing for round-based calendars', async () => {
+  const { parseCalendar } = await import('../app/providers/espn.js');
+  const days = parseCalendar(fx('scoreboard-eng.1.json'));
+  assert.equal(days.length, 83); assert.equal(days[0], '20260821'); assert.equal(days.at(-1), '20270530');
+  assert.deepEqual(parseCalendar(fx('scoreboard-uefa.champions.json')), []);
+  assert.deepEqual(parseCalendar({}), []);
+});

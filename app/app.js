@@ -3,10 +3,15 @@ import { h, emptyNote } from './views/dom.js';
 import * as matches from './views/matches.js';
 import * as match from './views/match.js';
 import * as competitions from './views/competitions.js';
+import * as settings from './views/settings.js';
+import { getPrefs } from './lib/prefs.js';
+import { setTimeFormat } from './lib/day.js';
+import { setImages } from './views/dom.js';
 
 const view = document.getElementById('view');
 const title = document.getElementById('title');
 const back = document.getElementById('back');
+const actions = document.getElementById('actions');
 let cleanup = () => {};
 let parent = '#/';
 let from = null; // hash of the last different page, so a detail page's Back can return to the list it came from
@@ -19,6 +24,7 @@ const notFound = el => {
 const VIEWS = {
   matches: matches.render, match: match.render,
   competitions: competitions.renderList, competition: competitions.renderCompetition,
+  settings: settings.render,
   notfound: notFound,
 };
 
@@ -31,14 +37,16 @@ const shell = {
     back.hidden = !parentHref;
   },
   rerender: () => render(),
+  action: el => actions.replaceChildren(el), // one optional button in the top bar, reset on every route
   from: () => from,
 };
 
 function render(navigated = false) {
   cleanup();
   view.replaceChildren();
+  actions.replaceChildren();
   const route = parseRoute(location.hash);
-  const section = route.name.startsWith('competition') ? 'competitions' : 'matches';
+  const section = route.name.startsWith('competition') ? 'competitions' : route.name === 'settings' ? 'settings' : 'matches';
   for (const a of document.querySelectorAll('[data-nav]')) {
     if (a.dataset.nav === section) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -56,6 +64,17 @@ addEventListener('hashchange', e => {
   if (!samePage(parseRoute(old), parseRoute(location.hash))) from = old || '#/';
   render(true);
 });
+// Settings that change how everything looks apply at once, everywhere.
+function applyPrefs() {
+  const p = getPrefs(), root = document.documentElement;
+  if (p.theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = p.theme;
+  root.classList.toggle('time-12', p.time === '12');
+  setTimeFormat(p.time);
+  setImages(!p.dataSaver);
+}
+addEventListener('prefs', applyPrefs);
+applyPrefs();
+if (!location.hash && getPrefs().start === 'competitions') history.replaceState(null, '', '#/competitions');
 render();
 
 // Service workers need https or localhost; on other origins the app simply runs uncached.
