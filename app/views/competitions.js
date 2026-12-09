@@ -5,6 +5,7 @@ import { liveTable, buildBracket, freshLive } from '../lib/pitch.js';
 import { cached, TTL } from '../lib/cache.js';
 import { dayKey, monthTtl } from '../lib/day.js';
 import { renderSchedule } from './schedule.js';
+import { renderInsights, renderWhatIf } from './insights.js';
 import { href } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton } from './dom.js';
 import { getPrefs, updatePrefs, toggleComp, allCompetitions, orderedCompetitions, findCompetition } from '../lib/prefs.js';
@@ -43,7 +44,7 @@ function legend(rows, zones) {
     h('li', {}, h('span', { className: `swatch zone-${kind}`, 'aria-hidden': 'true' }), label)));
 }
 
-function tableView(rows, zones, slug) {
+export function tableView(rows, zones, slug) {
   if (!rows.length) return emptyNote(t('No table available.'));
   return [h('table', { className: 'standings' },
     h('thead', {}, h('tr', {},
@@ -118,7 +119,8 @@ export function renderCompetition(el, route, shell) {
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
   const knockout = route.slug.startsWith('uefa.');
   const basket = comp.sport === 'basketball';
-  const tabList = [['matches', t('Matches')], ['table', t('Table')], ...(basket ? [] : [['scorers', t('Scorers')], ['assists', t('Assists')]]), ...(knockout ? [['bracket', t('Bracket')]] : [])];
+  const tabList = [['matches', t('Matches')], ['table', t('Table')], ...(basket ? [] : [['scorers', t('Scorers')], ['assists', t('Assists')]]), ...(knockout ? [['bracket', t('Bracket')]] : []),
+    ...(basket ? [] : [['insights', t('Insights')], ['whatif', t('What if')]])];
   el.append(tabs(tabList.map(([k, label]) => [k, label, href.competition(route.slug, k)]), route.tab), body);
 
   let live = true, season = null; // null = current season
@@ -159,6 +161,10 @@ export function renderCompetition(el, route, shell) {
 
   if (route.tab === 'matches') {
     const stop = renderSchedule(body, route);
+    return () => { live = false; stop(); };
+  }
+  if (!basket && (route.tab === 'insights' || route.tab === 'whatif')) {
+    const stop = (route.tab === 'insights' ? renderInsights : renderWhatIf)(body, route, comp);
     return () => { live = false; stop(); };
   }
   if (basket) {

@@ -172,6 +172,7 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 | 6 | T9, T8, T10, T12 | `roadmap2/6-rivals-archive` | done |
 | 7 | T13, T14, T15 | `roadmap2/7-players-alerts` | done (T14 push side dormant: relay not deployed) |
 | 8a | G5, G6, G11 | `roadmap2/8a-chance-replay-digest` | done (G11 dormant: relay not deployed) |
+| 8b | G7, G8 | `roadmap2/8b-insights-whatif` | done |
 
 ## Calls made
 
@@ -229,6 +230,14 @@ Unattended implementation of `research/2026-12-09-roadmap-2-my-team.md`, started
 - **G5 model:** a logistic curve on distance and the angle of the goal mouth, with fixed coefficients and no fitting to data the app doesn't have. A penalty counts as 0.76. A first version averaged 0.19 per shot, too generous next to public models (about 0.1), so the constant was lowered: Everton v Fulham now sums to 2.7 v 1.6 from 20 and 15 shots. Every place it appears says "experimental" and "CompactSports' own estimate"; it is never called xG.
 - **G6:** the slider lives on the Stats tab, next to the shot map and momentum. While replaying, the full-match team stats are held back (they would give the ending away), and goals and red cards up to that minute are listed instead.
 - **G11:** the digest goes out from 9:00 to noon in the subscriber's time zone, skipped during quiet hours, once a day. It lists only fixtures in competitions the subscriber shows, because those are the scoreboards the relay polls.
+- **G7 data:**
+  - Insights fetch one month scoreboard per month of the season so far: from the first match day in the league calendar (or the first UEFA round), at most 10 months.
+  - They share the month cache with the competition schedule (past months a day, the current month five minutes, parsed rows only).
+  - A first visit in December costs five requests; later visits mostly hit the cache.
+  - Form is ordered by the current table. Discipline ranks a red card as three yellows. All of it is labelled as worked out by CompactSports.
+  - Competition pages now have up to seven tabs; the tab row scrolls sideways when it doesn't fit.
+- **G8:** the what-if table offers the next 20 unplayed fixtures from this month and next. It re-ranks with the live table's rule (points, goal difference, goals), not each competition's own tie-breakers. Entries are kept in memory only.
+- **Process note (8b):** the tests for G7 and G8 were written in the same pass as `lib/league.js` and first run after it, so they were not watched failing first. They pin real fixture totals (cards, clean sheets, home and away games) and passed on the first run.
 - **Styles:** Roadmap 2 styles live in `app/styles/more.css`, because `app.css` was at 31 of its 40 KB per-file limit.
 
 ## Blocked

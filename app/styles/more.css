@@ -88,3 +88,10 @@
 .replay-range { width: 100%; min-height: 44px; accent-color: var(--color-primary); }
 .chance { margin: 0; padding: var(--space-md) var(--space-xl); border-bottom: 1px solid var(--color-border); font-size: var(--fs-sm); }
 .chance-v { display: block; margin-top: var(--space-xs); font-size: var(--fs-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* G7, G8 */
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.whatif-row { display: grid; grid-template-columns: 84px 1fr 48px 48px 1fr; align-items: center; gap: var(--space-sm); min-height: 48px; padding: 0 var(--space-xl); border-bottom: 1px solid var(--color-border); }
+.whatif-row .whatif-team:last-child { text-align: end; }
+.whatif-date { font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.score-box { width: 48px; min-height: 40px; text-align: center; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; }
