@@ -2,6 +2,7 @@ import { t } from '../lib/i18n.js';
 import { zoneFor } from '../config.js';
 import { fetchStandings, fetchStatistics, fetchSeasons, fetchLeagues, fetchMonth, fetchStandingsGroups } from '../providers/espn.js';
 import { liveTable, buildBracket, freshLive } from '../lib/pitch.js';
+import { zoneRows, seasonGames } from '../lib/zones.js';
 import { cached, TTL } from '../lib/cache.js';
 import { dayKey, monthTtl } from '../lib/day.js';
 import { renderSchedule } from './schedule.js';
@@ -21,46 +22,53 @@ export function renderList(el, route, shell) {
 const th = (text, cls = '', title) => h('th', { scope: 'col', className: cls, title }, text);
 
 // Zones come from ESPN's notes; the hand-written UEFA zones in config.js are the fallback.
-const CONFIG_KIND = { r16: 'top', playoff: 'europe' };
+const CONFIG_KIND = { r16: 'ucl', playoff: 'uel' };
 export const zoneOf = (r, zones) => {
   if (r.note) return r.note;
   const z = zoneFor(r.rank, zones);
-  return z ? { kind: CONFIG_KIND[z.kind] ?? 'europe', label: z.label } : null;
+  return z ? { kind: CONFIG_KIND[z.kind] ?? 'other', label: z.label } : null;
 };
 
-function rankCell(r, zones) {
-  const z = zoneOf(r, zones);
+const zoneName = label => (label === 'Leader' || label === 'Champion' ? t(label) : label);
+
+function rankCell(r, z) {
   const move = r.move > 0 ? h('span', { className: 'move up', title: t('Up {n}', { n: r.move }) }, '+' + r.move)
     : r.move < 0 ? h('span', { className: 'move down', title: t('Down {n}', { n: -r.move }) }, '−' + -r.move) : null;
-  return h('td', { className: 'num muted' + (z ? ` zone zone-${z.kind}` : ''), title: z?.label },
-    r.rank, z && h('span', { className: 'sr-only' }, `, ${z.label}`), move);
+  return h('td', { className: 'num muted' }, r.rank, z.label && h('span', { className: 'sr-only' }, `, ${zoneName(z.label)}`), move);
 }
 
-// One legend entry per distinct zone, in table order.
-function legend(rows, zones) {
+// P3: each row's zone, as classes: a coloured block with a divider where the zone changes, named in the row's title.
+export const zoneRowProps = z => ({
+  className: (z.kind ? `zone-row zone-${z.kind}` : '') + (z.start ? ' zone-start' : ''),
+  title: z.label ? zoneName(z.label) : null,
+});
+export const zonesFor = (rows, zones, slug) => zoneRows(rows, r => zoneOf(r, zones), seasonGames(slug, rows.length));
+
+// One chip per distinct zone, in table order, above the table so it is seen without scrolling.
+export function zoneLegend(zr) {
   const seen = new Map();
-  for (const r of rows) { const z = zoneOf(r, zones); if (z && !seen.has(z.label)) seen.set(z.label, z.kind); }
-  return seen.size > 0 && h('ul', { className: 'zone-legend' }, [...seen].map(([label, kind]) =>
-    h('li', {}, h('span', { className: `swatch zone-${kind}`, 'aria-hidden': 'true' }), label)));
+  for (const z of zr) if (z.kind && !seen.has(z.label)) seen.set(z.label, z.kind);
+  return seen.size > 0 && h('ul', { className: 'zone-legend', 'aria-label': t('Zones') }, [...seen].map(([label, kind]) =>
+    h('li', {}, h('span', { className: `swatch zone-${kind}`, 'aria-hidden': 'true' }), zoneName(label))));
 }
 
 export function tableView(rows, zones, slug) {
   if (!rows.length) return emptyNote(t('No table available.'));
-  return [h('table', { className: 'standings' },
+  const zr = zonesFor(rows, zones, slug);
+  return [zoneLegend(zr), h('table', { className: 'standings zoned' },
     h('thead', {}, h('tr', {},
       th('#', 'num'), th(t('Team'), 'team-col'), th(t('P'), 'num', t('Played')),
       th(t('W'), 'num wide', t('Won')), th(t('D'), 'num wide', t('Drawn')), th(t('L'), 'num wide', t('Lost')),
       th(t('GF'), 'num wide', t('Goals for')), th(t('GA'), 'num wide', t('Goals against')),
       th(t('GD'), 'num', t('Goal difference')), th(t('Pts'), 'num', t('Points')))),
-    h('tbody', {}, rows.map(r => h('tr', { className: r.live ? 'is-live-row' : '' },
-      rankCell(r, zones),
+    h('tbody', {}, rows.map((r, i) => h('tr', { ...zoneRowProps(zr[i]), className: zoneRowProps(zr[i]).className + (r.live ? ' is-live-row' : '') },
+      rankCell(r, zr[i]),
       h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), h('span', { className: 'name' }, r.team))),
       h('td', { className: 'num' }, r.played),
       h('td', { className: 'num wide' }, r.won), h('td', { className: 'num wide' }, r.drawn), h('td', { className: 'num wide' }, r.lost),
       h('td', { className: 'num wide' }, r.gf), h('td', { className: 'num wide' }, r.ga),
       h('td', { className: 'num' }, r.gd),
-      h('td', { className: 'num pts' }, r.points))))),
-  legend(rows, zones)];
+      h('td', { className: 'num pts' }, r.points)))))].filter(Boolean);
 }
 
 function leadersView(list, what, slug) {

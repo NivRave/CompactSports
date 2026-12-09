@@ -154,13 +154,18 @@ export function parseScoreboard(json, slug) {
 }
 
 // ESPN's zone notes vary by league ("Champions League", "Relegation playoff", "Qualifies for round of 16"),
-// so they are grouped into three kinds the design system colours; the description is kept for the legend.
+// so they are grouped into the zone kinds the design system colours (P3); the description is kept for the legend.
 export function zoneKind(desc = '') {
   const d = desc.toLowerCase();
   if (!d || d.includes('eliminat')) return null;
+  if (/relegation play-?off/.test(d)) return 'relpo';
   if (d.includes('relegat')) return 'down';
-  if (d.includes('round of 16') || (d.includes('champions league') && !d.includes('qualif'))) return 'top';
-  return 'europe';
+  if (d.includes('promot')) return 'promo';
+  if (d.includes('conference')) return 'uecl';
+  if (d.includes('europa')) return 'uel';
+  if (d.includes('champions league') || d.includes('round of 16')) return 'ucl';
+  if (/play-?off|knockout/.test(d)) return 'uel'; // UEFA knockout play-off places
+  return 'other';
 }
 
 export function parseSeasons(json) {

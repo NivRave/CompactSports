@@ -437,4 +437,7 @@ export default {
   "Penalty missed": "פנדל מוחמץ",
   "Goal disallowed": "שער נפסל",
   "Second yellow card": "צהוב שני",
+  "Zones": "אזורים",
+  "Leader": "מוליכה",
+  "Champion": "אלופה",
 };

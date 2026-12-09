@@ -73,7 +73,7 @@ test('parseStandings: Premier League', () => {
   assert.deepEqual(rows[0], { rank: 1, teamId: '359', team: 'Arsenal', short: 'ARS',
     logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/359.png',
     played: 14, won: 9, drawn: 4, lost: 1, gf: 21, ga: 11, gd: '+10', points: 31,
-    note: { kind: 'top', label: 'Champions League' } });
+    note: { kind: 'ucl', label: 'Champions League' } });
   assert.equal(rows[1].team, 'Manchester City'); assert.equal(rows[1].points, 27);
 });
 

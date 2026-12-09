@@ -9,6 +9,8 @@ import { getPrefs } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
 import { h, crest } from './dom.js';
 import { ordinal } from './match.js';
+import { zoneRowProps, zoneLegend } from './competitions.js';
+import { zoneRows, seasonGames } from '../lib/zones.js';
 
 const STREAK = { W: 'Won the last {n}', D: '{n} draws in a row', L: 'Lost the last {n}' };
 const record = r => `${r.won}-${r.drawn}-${r.lost}`;
@@ -38,6 +40,8 @@ export function seasonView(s, teamId) {
 export function sliceView(rows, teamId, { slug, name, zoneOf }) {
   const slice = tableSlice(rows, teamId);
   if (!slice.length) return null;
+  const zr = zoneRows(rows, zoneOf, seasonGames(slug, rows.length)), first = rows.indexOf(slice[0]);
+  const sz = zr.slice(first, first + slice.length).map((z, i) => ({ ...z, start: i > 0 && z.start }));
   const gaps = zoneGaps(rows, teamId, zoneOf);
   const place = g => g.place ?? ordinal(g.rank);
   const gapLine = [
@@ -48,11 +52,12 @@ export function sliceView(rows, teamId, { slug, name, zoneOf }) {
   ].filter(Boolean).join(' · ');
   return h('section', { className: 'slice' },
     h('h2', { className: 'group-title' }, h('a', { href: href.competition(slug, 'table') }, name)),
-    h('table', { className: 'standings' },
+    zoneLegend(sz),
+    h('table', { className: 'standings zoned' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col', className: 'num' }, '#'), h('th', { scope: 'col', className: 'team-col' }, t('Team')),
         h('th', { scope: 'col', className: 'num', title: t('Played') }, t('P')), h('th', { scope: 'col', className: 'num', title: t('Goal difference') }, t('GD')),
         h('th', { scope: 'col', className: 'num', title: t('Points') }, t('Pts')))),
-      h('tbody', {}, slice.map(r => h('tr', { className: r.teamId === teamId ? 'is-me' : '', 'aria-current': r.teamId === teamId ? 'true' : null },
+      h('tbody', {}, slice.map((r, i) => h('tr', { ...zoneRowProps(sz[i]), className: zoneRowProps(sz[i]).className + (r.teamId === teamId ? ' is-me' : ''), 'aria-current': r.teamId === teamId ? 'true' : null },
         h('td', { className: 'num muted' }, r.rank),
         h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), h('span', { className: 'name' }, r.team))),
         h('td', { className: 'num' }, r.played), h('td', { className: 'num' }, r.gd), h('td', { className: 'num pts' }, r.points))))),

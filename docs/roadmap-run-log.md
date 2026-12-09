@@ -362,6 +362,7 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
 | P2 Scorers and Assists tables | `phone/p2-leaders` | done |
 | P5 Table first | `phone/p5-table-first` | done |
 | P1 Event icons, status line; N5 order check | `phone/p1-events` | done |
+| P3 Table zones | `phone/p3-zones` | done |
 
 ## Calls made
 - **P6 cause:** two problems together.
@@ -390,5 +391,13 @@ Fixes from `review/2026-12-09-phone-review-findings.md` (the owner's Android pho
 - **P1 running score:** each goal row shows the score after it under the minute, counted in ESPN's event order. An own goal counts for the side ESPN files it under, which matches the final score in both saved own-goal matches.
 - **P1 status line:** while a match is on, or for a match finished today, the header shows only the status ("Half time", "67'", "Full time"). The date is added for another day; scheduled matches still show their date.
 - **N5 (check):** events keep ESPN's `keyEvents` order and are never re-sorted by the minute text. A test pins the order to ESPN's sequence, so a substitution at the break listed after 45'+3' is ESPN's order, not a bug.
+- **P3 zones:** eight kinds from ESPN's notes, each with its own token (see the design system):
+  - "Qualifies for round of 16" (UEFA) counts as Champions League blue.
+  - The UEFA knockout play-off places count as Europa orange.
+  - "Eliminated" gets no zone; an unknown note is neutral grey.
+- **P3 look:** each zone row has a 4 px stripe on its leading edge (on the right in Hebrew), a 9% tint of the zone colour, and a 2 px divider where the zone changes. Two different notes of the same kind (France's "Champions League" and "Champions League qualifying") are separate blocks with a divider between them. The legend is a row of chips above the table; each row's title and its screen-reader text name the zone.
+- **P3 leader:** 1st place is its own gold block. It reads "Champion" once every team has played its last game, or the leader is more than three points per remaining game ahead of 2nd; otherwise "Leader". Season length is 8 games in a UEFA league phase, else a double round robin. Past seasons therefore show "Champion".
+- **P3 everywhere:** competition tables, past seasons, the live table and the what-if table share `tableView`, and My team's slices use the same zone rows, so they all show zones. Insights' home and away tables are rankings rather than standings, so they have no zones.
+- **P3 data:** the Bundesliga table (relegation play-off at 16th) is saved as `tests/fixtures/espn/standings-ger.1.json`. Notes were checked for all eight competitions.
 
 ## Not verified

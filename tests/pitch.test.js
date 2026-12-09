@@ -51,12 +51,12 @@ test('B2: a formation that does not add up returns null (list view instead)', ()
 
 test('B8: zones from ESPN notes, by kind, with the description', () => {
   const eng = parseStandings(fx('standings-eng.1.json'));
-  assert.deepEqual(eng[0].note, { kind: 'top', label: 'Champions League' });
-  assert.deepEqual(eng[4].note, { kind: 'europe', label: 'Europa League' });
+  assert.deepEqual(eng[0].note, { kind: 'ucl', label: 'Champions League' });
+  assert.deepEqual(eng[4].note, { kind: 'uel', label: 'Europa League' });
   assert.deepEqual(eng[17].note, { kind: 'down', label: 'Relegation' });
   assert.equal(eng[10].note, null);
   const ucl = parseStandings(fx('standings-uefa.champions.json'));
-  assert.deepEqual([0, 8, 16, 24].map(i => ucl[i].note?.kind ?? null), ['top', 'europe', 'europe', null]);
+  assert.deepEqual([0, 8, 16, 24].map(i => ucl[i].note?.kind ?? null), ['ucl', 'uel', 'uel', null]);
 });
 
 test('B8: seasons list and a past season', () => {
