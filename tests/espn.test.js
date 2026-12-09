@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fx } from './helpers.js';
 import {
   scoreboardUrl, standingsUrl, parseScoreboard, parseStandings, eventKind,
+  parseSummary, parseStatistics, STAT_ROWS,
 } from '../app/providers/espn.js';
 
 test('scoreboardUrl always passes dates', () => {
@@ -79,4 +80,48 @@ test('parseStandings: UCL league phase has the same shape', () => {
   const rows = parseStandings(fx('standings-uefa.champions.json'));
   assert.equal(rows.length, 36); assert.equal(rows[0].team, 'Barcelona'); assert.equal(rows[0].points, 15);
   assert.deepEqual(parseStandings({}), []);
+});
+
+test('parseSummary: Everton 2-2 Fulham', () => {
+  const d = parseSummary(fx('summary-eng.1-401879212.json'), 'eng.1');
+  assert.equal(d.match.id, '401879212'); assert.equal(d.match.state, 'post');
+  assert.equal(d.match.home.short, 'EVE'); assert.equal(d.match.home.score, 2);
+  assert.equal(d.match.away.short, 'FUL'); assert.equal(d.match.away.score, 2);
+  assert.equal(d.match.home.logo, 'https://a.espncdn.com/i/teamlogos/soccer/500/368.png');
+  const goals = d.events.filter(e => e.kind === 'goal');
+  assert.deepEqual(goals.map(g => g.minute), ["19'", "22'", "68'", "82'"]);
+  assert.deepEqual(goals[0].players, ['Thierno Barry']);
+  assert.equal(d.events[0].kind, 'yellow'); assert.deepEqual(d.events[0].players, ['Calvin Bassey']);
+  assert.ok(d.events.some(e => e.kind === 'sub'));
+  assert.ok(!d.events.some(e => e.kind === null));
+});
+
+test('parseSummary: lineups', () => {
+  const [home, away] = parseSummary(fx('summary-eng.1-401879212.json'), 'eng.1').lineups;
+  assert.equal(home.team, 'Everton'); assert.equal(home.formation, '4-2-3-1');
+  assert.equal(home.starters.length, 11); assert.equal(home.subs.length, 9);
+  assert.deepEqual(home.starters[0], { name: 'Jordan Pickford', jersey: '1', position: 'G', subbedIn: false, subbedOut: false });
+  assert.equal(away.starters[0].name, 'Bernd Leno');
+});
+
+test('parseSummary: stats in STAT_ROWS order', () => {
+  const { stats } = parseSummary(fx('summary-eng.1-401879212.json'), 'eng.1');
+  assert.deepEqual(stats[0], { key: 'possessionPct', label: 'Possession', home: '48.8', away: '51.2' });
+  assert.deepEqual(stats.find(s => s.key === 'wonCorners'), { key: 'wonCorners', label: 'Corners', home: '11', away: '5' });
+  assert.deepEqual(stats.map(s => s.key), STAT_ROWS.map(r => r.key));
+});
+
+test('parseSummary: before lineups are announced', () => { // Review Focus 2
+  const json = fx('summary-eng.1-401879212.json');
+  delete json.rosters; delete json.keyEvents; delete json.boxscore;
+  const d = parseSummary(json, 'eng.1');
+  assert.deepEqual([d.lineups, d.events, d.stats], [[], [], []]);
+});
+
+test('parseStatistics: scorers and assists', () => {
+  const { scorers, assists } = parseStatistics(fx('statistics-eng.1.json'));
+  assert.equal(scorers.length, 50); assert.equal(assists.length, 50);
+  assert.deepEqual(scorers[0], { rank: 1, name: 'Erling Haaland', team: 'MNC', matches: 14, value: 12 });
+  assert.deepEqual(assists[0], { rank: 1, name: 'Declan Rice', team: 'ARS', matches: 13, value: 6 });
+  assert.deepEqual(parseStatistics({}), { scorers: [], assists: [] });
 });

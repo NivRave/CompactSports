@@ -93,5 +93,75 @@ export function parseStandings(json) {
   });
 }
 
+/**
+ * @typedef {{name: string, jersey: string, position: string, subbedIn: boolean, subbedOut: boolean}} Player
+ * @typedef {{teamId: string, team: string, formation: string, starters: Player[], subs: Player[]}} Lineup
+ * @typedef {{key: string, label: string, home: string, away: string}} StatRow
+ * @typedef {{match: Match, events: MatchEvent[], lineups: Lineup[], stats: StatRow[]}} MatchDetail
+ * @typedef {{rank: number, name: string, team: string, matches: number, value: number}} Leader
+ */
+
+export const STAT_ROWS = [
+  { key: 'possessionPct', label: 'Possession' },
+  { key: 'totalShots', label: 'Shots' },
+  { key: 'shotsOnTarget', label: 'Shots on target' },
+  { key: 'totalPasses', label: 'Passes' },
+  { key: 'wonCorners', label: 'Corners' },
+  { key: 'foulsCommitted', label: 'Fouls' },
+  { key: 'offsides', label: 'Offsides' },
+  { key: 'saves', label: 'Saves' },
+  { key: 'yellowCards', label: 'Yellow cards' },
+  { key: 'redCards', label: 'Red cards' },
+  { key: 'totalTackles', label: 'Tackles' },
+];
+
+/** @returns {MatchDetail} */
+export function parseSummary(json, slug) {
+  const c = json?.header?.competitions?.[0] ?? {};
+  const match = toMatch(json?.header?.id ?? c.id, slug, c.date, c.status, c.competitors);
+
+  const events = (json?.keyEvents ?? []).flatMap(k => {
+    const kind = eventKind(k.type?.text);
+    return kind ? [{
+      minute: k.clock?.displayValue ?? '', kind, teamId: String(k.team?.id ?? ''),
+      players: (k.participants ?? []).map(p => p.athlete?.displayName ?? ''),
+    }] : [];
+  });
+
+  const player = p => ({
+    name: p.athlete?.displayName ?? '', jersey: String(p.jersey ?? ''),
+    position: p.position?.abbreviation ?? '', subbedIn: !!p.subbedIn, subbedOut: !!p.subbedOut,
+  });
+  const lineups = ['home', 'away'].flatMap(side => {
+    const r = json?.rosters?.find(x => x.homeAway === side);
+    if (!r) return [];
+    const roster = r.roster ?? [];
+    return [{
+      teamId: String(r.team?.id ?? ''), team: r.team?.displayName ?? '', formation: r.formation ?? '',
+      starters: roster.filter(p => p.starter).map(player), subs: roster.filter(p => !p.starter).map(player),
+    }];
+  });
+
+  const teams = json?.boxscore?.teams ?? [];
+  const values = id => Object.fromEntries(
+    (teams.find(t => String(t.team?.id) === id)?.statistics ?? []).map(s => [s.name, s.displayValue]));
+  const home = values(match.home.id), away = values(match.away.id);
+  const stats = STAT_ROWS.filter(r => r.key in home || r.key in away)
+    .map(r => ({ ...r, home: home[r.key] ?? '', away: away[r.key] ?? '' }));
+
+  return { match, events, lineups, stats };
+}
+
+/** @returns {{scorers: Leader[], assists: Leader[]}} */
+export function parseStatistics(json) {
+  const list = name => (json?.stats?.find(s => s.name === name)?.leaders ?? []).map((l, i) => ({
+    rank: i + 1, name: l.athlete?.displayName ?? '', team: l.athlete?.team?.abbreviation ?? '',
+    matches: Number(/Matches: (\d+)/.exec(l.displayValue ?? '')?.[1] ?? 0), value: Number(l.value ?? 0),
+  }));
+  return { scorers: list('goalsLeaders'), assists: list('assistsLeaders') };
+}
+
+export const fetchSummary = async (slug, id) => parseSummary(await getJson(summaryUrl(slug, id)), slug);
+export const fetchStatistics = async slug => parseStatistics(await getJson(statisticsUrl(slug)));
 export const fetchScoreboard = async (slug, day) => parseScoreboard(await getJson(scoreboardUrl(slug, day)), slug);
 export const fetchStandings = async slug => parseStandings(await getJson(standingsUrl(slug)));
