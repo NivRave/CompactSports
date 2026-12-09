@@ -6,7 +6,10 @@ const pad = n => String(n).padStart(2, '0');
 const toDate = key => new Date(+key.slice(0, 4), +key.slice(4, 6) - 1, +key.slice(6, 8));
 const utcDay = key => Date.UTC(+key.slice(0, 4), +key.slice(4, 6) - 1, +key.slice(6, 8)) / 86_400_000;
 
-export const dayKey = (date = new Date()) => `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
+const valid = d => !Number.isNaN(d.getTime());
+
+export const dayKey = (date = new Date()) =>
+  valid(date) ? `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}` : null;
 
 export function addDays(key, n) {
   const d = toDate(key);
@@ -25,7 +28,10 @@ export function dayLabel(key, todayKey) {
 }
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
-export const kickoffTime = iso => timeFormat.format(new Date(iso));
+export const kickoffTime = iso => {
+  const d = new Date(iso ?? '');
+  return valid(d) ? timeFormat.format(d) : '';
+};
 
 const isLive = m => m.state === 'in';
 

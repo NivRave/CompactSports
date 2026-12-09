@@ -54,3 +54,36 @@ test('cached works when storage throws', async () => { // Review Focus 4
   const r = await cached('k', 0, async () => 42, { store, now: () => 5 });
   assert.deepEqual(r, { data: 42, savedAt: 5, stale: false });
 });
+
+test('cached works when reading localStorage itself throws', async () => { // Review: storage blocked
+  const desc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  try {
+    const r = await cached('k', 0, async () => 7, { now: () => 1 });
+    assert.deepEqual(r, { data: 7, savedAt: 1, stale: false });
+  } finally {
+    if (desc) Object.defineProperty(globalThis, 'localStorage', desc); else delete globalThis.localStorage;
+  }
+});
+
+test('cached prunes entries older than 7 days when storage is full, then saves', async () => {
+  const DAY = 86_400_000, now = 30 * DAY;
+  const m = new Map([
+    ['cs1:sb:eng.1:old', entry('x'.repeat(50), now - 8 * DAY)],
+    ['cs1:sum:1', entry('y'.repeat(50), now - 9 * DAY)],
+    ['cs1:sb:eng.1:recent', entry('z', now - 1 * DAY)],
+    ['other-app', 'keep'],
+  ]);
+  const size = () => [...m.values()].reduce((s, v) => s + v.length, 0);
+  const store = {
+    get length() { return m.size; },
+    key: i => [...m.keys()][i] ?? null,
+    getItem: k => (m.has(k) ? m.get(k) : null),
+    removeItem: k => m.delete(k),
+    setItem(k, v) { if (size() + String(v).length > 200) throw new Error('QuotaExceededError'); m.set(k, String(v)); },
+  };
+  await cached('new', 0, async () => 'n'.repeat(40), { store, now: () => now });
+  assert.ok(m.has('cs1:new'), 'new entry saved after pruning');
+  assert.ok(!m.has('cs1:sb:eng.1:old') && !m.has('cs1:sum:1'), 'old entries pruned');
+  assert.ok(m.has('cs1:sb:eng.1:recent') && m.has('other-app'), 'recent and foreign keys kept');
+});

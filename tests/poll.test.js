@@ -51,3 +51,13 @@ test('startPoll stop() cancels the timer and the listener', async () => {
   doc.dispatchEvent(new Event('visibilitychange')); await flush();
   assert.equal(calls, 1);
 });
+
+test('run receives active(), which turns false once stopped', async () => { // Review: stale render after navigation
+  const { opts } = fakes();
+  let active;
+  const stop = startPoll(async ({ active: a }) => { active = a; return false; }, 30_000, opts);
+  await flush();
+  assert.equal(active(), true);
+  stop();
+  assert.equal(active(), false);
+});

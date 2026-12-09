@@ -9,7 +9,7 @@ const title = document.getElementById('title');
 const back = document.getElementById('back');
 let cleanup = () => {};
 let parent = '#/';
-let inAppNav = false; // true once the user has moved inside the app, so Back can use history
+let from = null; // hash of the last different page, so a detail page's Back can return to the list it came from
 
 const notFound = el => {
   shell.header({ title: 'Not found', back: '#/' });
@@ -31,6 +31,7 @@ const shell = {
     back.hidden = !parentHref;
   },
   rerender: () => render(),
+  from: () => from,
 };
 
 function render() {
@@ -45,12 +46,15 @@ function render() {
   cleanup = (VIEWS[route.name] ?? notFound)(view, route, shell) ?? (() => {});
 }
 
-back.addEventListener('click', () => {
-  if (inAppNav && history.length > 1) history.back();
-  else location.hash = parent;
-});
+// Back is "up": it goes to the screen's parent and never leaves the app (e.g. after opening a shared link).
+back.addEventListener('click', () => { location.hash = parent; });
 document.getElementById('refresh').addEventListener('click', render);
-addEventListener('hashchange', () => { inAppNav = true; render(); });
+const samePage = (a, b) => a.name === b.name && a.slug === b.slug && a.id === b.id; // tabs don't count
+addEventListener('hashchange', e => {
+  const old = new URL(e.oldURL).hash;
+  if (!samePage(parseRoute(old), parseRoute(location.hash))) from = old || '#/';
+  render();
+});
 render();
 
 // Service workers need https or localhost; on other origins the app simply runs uncached.

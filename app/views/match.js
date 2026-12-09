@@ -3,7 +3,7 @@ import { fetchSummary } from '../providers/espn.js';
 import { cached, TTL } from '../lib/cache.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
-import { href } from '../lib/router.js';
+import { href, parseRoute } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs } from './dom.js';
 import { statusText } from './matches.js';
 
@@ -78,7 +78,9 @@ function statsView({ stats }) {
 const VIEWS = { events: eventsView, lineups: lineupsView, stats: statsView };
 
 export function render(el, route, shell) {
-  shell.header({ title: 'Match', back: '#/' });
+  const from = shell.from?.();
+  const fromList = from && parseRoute(from).name === 'matches' ? from : null; // Back returns to the day list it came from
+  shell.header({ title: 'Match', back: fromList ?? '#/' });
   const head = h('div', {});
   const body = h('div', { 'aria-busy': 'true' }, emptyNote('Loading…'));
   el.append(head,
@@ -86,18 +88,20 @@ export function render(el, route, shell) {
       .map(([k, label]) => [k, label, href.match(route.slug, route.id, k)]), route.tab),
     body);
 
-  async function load() {
+  async function load({ active }) {
     let r;
     try {
       r = await cached('sum:' + route.id, TTL.live, () => fetchSummary(route.slug, route.id));
     } catch (err) {
+      if (!active()) return false;
       body.replaceChildren(emptyNote("Can't load this match right now."));
       throw err; // poller retries with backoff
     }
+    if (!active()) return false; // user left while the summary was loading; don't touch the shell
     const d = r.data, m = d.match;
     body.removeAttribute('aria-busy');
     const day = dayKey(new Date(m.date));
-    shell.header({ title: `${m.home.short || m.home.name} v ${m.away.short || m.away.name}`, back: href.matches(day === dayKey() ? null : day) });
+    shell.header({ title: `${m.home.short || m.home.name} v ${m.away.short || m.away.name}`, back: fromList ?? href.matches(day && day !== dayKey() ? day : null) });
     head.replaceChildren(header(m, route.slug), ...(r.stale ? [staleNote(r.savedAt)] : []));
     body.replaceChildren(VIEWS[route.tab](d));
     return m.state === 'in';

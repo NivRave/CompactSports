@@ -39,4 +39,8 @@ export const emptyNote = text => h('p', { className: 'empty' }, text);
 
 // Tabs are plain links; the current one is marked for screen readers.
 export const tabs = (items, current) => h('nav', { className: 'tabs', 'aria-label': 'Sections' },
-  items.map(([key, label, link]) => h('a', { href: link, 'aria-current': key === current ? 'page' : null }, label)));
+  items.map(([key, label, link]) => h('a', {
+    href: link, 'aria-current': key === current ? 'page' : null,
+    // Switching tabs replaces the history entry, so Back leaves the page instead of walking its tabs.
+    onclick: e => { e.preventDefault(); location.replace(link); },
+  }, label)));

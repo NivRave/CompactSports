@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayKey, addDays, dayLabel, orderGroups } from '../app/lib/day.js';
+import { dayKey, addDays, dayLabel, orderGroups, kickoffTime } from '../app/lib/day.js';
 
 test('dayKey uses local date', () => assert.equal(dayKey(new Date(2026, 11, 9, 23, 30)), '20261209'));
 
@@ -33,4 +33,10 @@ test('orderGroups: live groups first, live matches first, then kickoff; empty dr
   assert.deepEqual(out[1].matches.map(x => x.id), ['a2', 'a1']);
   assert.equal(out[2].error.message, 'ESPN 500');
   assert.equal(groups[0].matches[0].id, 'a1'); // input not mutated
+});
+
+test('a missing or invalid date never throws', () => { // Review: empty date froze Matches
+  assert.equal(kickoffTime(''), '');
+  assert.equal(kickoffTime(undefined), '');
+  assert.equal(dayKey(new Date('')), null);
 });

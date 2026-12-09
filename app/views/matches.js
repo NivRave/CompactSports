@@ -42,6 +42,12 @@ function groupsView(groups) {
   ].filter(Boolean);
 }
 
+// After a load: keep polling while live; retry with backoff if a competition failed; else stop.
+export function pollAgain(groups) {
+  if (groups.some(g => g.matches?.some(m => m.state === 'in'))) return 'live';
+  return groups.some(g => g.error) ? 'retry' : 'stop';
+}
+
 export function render(el, route, shell) {
   const today = dayKey();
   const day = route.day ?? today;
@@ -70,7 +76,9 @@ export function render(el, route, shell) {
       throw new Error('all competitions failed'); // poller retries with backoff
     }
     body.replaceChildren(...groupsView(groups));
-    return groups.some(g => g.matches?.some(m => m.state === 'in'));
+    const next = pollAgain(groups);
+    if (next === 'retry') throw new Error('some competitions failed'); // backoff retry
+    return next === 'live';
   }
 
   const stop = startPoll(load, 30_000);

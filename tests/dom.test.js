@@ -22,3 +22,14 @@ test('h sets aria and data attributes, skips null children, flattens arrays', ()
   assert.equal(el['aria-current'], 'page'); assert.equal(el['data-id'], '7'); assert.equal(el.href, '#/');
   assert.deepEqual(el.childNodes, [child, { nodeType: 3, nodeValue: 'x' }, { nodeType: 3, nodeValue: '3' }]);
 });
+
+test('tab links replace the history entry instead of adding one', () => { // Review: Back walked through tabs
+  const replaced = [];
+  globalThis.location = { replace: u => replaced.push(u) };
+  return import('../app/views/dom.js').then(({ tabs }) => {
+    const nav = tabs([['a', 'A', '#/x'], ['b', 'B', '#/x/b']], 'a');
+    let prevented = false;
+    nav.childNodes[1].onclick({ preventDefault() { prevented = true; } });
+    assert.deepEqual(replaced, ['#/x/b']); assert.equal(prevented, true);
+  });
+});
