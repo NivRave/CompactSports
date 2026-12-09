@@ -19,3 +19,6 @@ export const COMPETITIONS = [
 export const competitionBySlug = slug => COMPETITIONS.find(c => c.slug === slug);
 
 export const zoneFor = (rank, zones) => zones?.find(z => rank >= z.from && rank <= z.to) ?? null;
+
+// Other sports: off by default, switched on in Settings.
+export const OTHER_SPORTS = [{ slug: 'nba', name: 'NBA', sport: 'basketball' }];

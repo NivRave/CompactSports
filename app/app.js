@@ -7,6 +7,7 @@ import * as competitions from './views/competitions.js';
 import * as settings from './views/settings.js';
 import * as team from './views/team.js';
 import * as player from './views/player.js';
+import * as about from './views/about.js';
 import { getPrefs } from './lib/prefs.js';
 import { setTimeFormat, setLocale } from './lib/day.js';
 import { setImages } from './views/dom.js';
@@ -30,7 +31,7 @@ const notFound = el => {
 const VIEWS = {
   matches: matches.render, match: match.render,
   competitions: competitions.renderList, competition: competitions.renderCompetition,
-  settings: settings.render, team: team.render, player: player.render,
+  settings: settings.render, team: team.render, player: player.render, about: about.render,
   notfound: notFound,
 };
 
@@ -52,7 +53,7 @@ function render(navigated = false) {
   view.replaceChildren();
   actions.replaceChildren();
   const route = parseRoute(location.hash);
-  const section = route.name.startsWith('competition') ? 'competitions' : route.name === 'settings' ? 'settings' : 'matches';
+  const section = route.name.startsWith('competition') ? 'competitions' : route.name === 'settings' || route.name === 'about' ? 'settings' : 'matches';
   for (const a of document.querySelectorAll('[data-nav]')) {
     if (a.dataset.nav === section) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');

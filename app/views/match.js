@@ -58,8 +58,9 @@ function header(m, slug) {
   const known = findCompetition(slug);
   const comp = known ? h('a', { className: 'mh-comp', href: href.competition(slug) }, known.name)
     : h('span', { className: 'mh-comp' }, m.compName || '');
+  // Team pages cover football; basketball teams are shown without a link.
   const team = side => h('span', { className: 'mh-team' }, crest(side),
-    side.id ? h('a', { href: href.team(slug, side.id) }, side.name) : h('span', {}, side.name), follow(side));
+    side.id && m.sport !== 'basketball' ? h('a', { href: href.team(slug, side.id) }, side.name) : h('span', {}, side.name), follow(side));
   return h('div', { className: 'match-head' + (m.state === 'in' ? ' is-live' : '') },
     comp,
     h('div', { className: 'mh-row' }, team(m.home), centre, team(m.away)),
@@ -85,6 +86,17 @@ function momentumChart(match, plays) {
       values.map((v, i) => svg('rect', { x: i * w + 0.4, width: w - 0.8, y: v > 0 ? 20 - v * 19 : 20, height: Math.abs(v) * 19, class: v > 0 ? 'mo-home' : 'mo-away' }))),
       h('p', { className: 'mo-legend' }, h('span', { className: 'mo-key home' }), match.home.short || match.home.name, h('span', { className: 'mo-key away' }), match.away.short || match.away.name,
         h('small', { className: 'muted block' }, t('Calculated by CompactSports from where play happened; not an official statistic.')))));
+}
+
+// Basketball: points per quarter (and overtime), then team stats.
+function basketballView(d) {
+  const m = d.match, periods = m.periods ?? [];
+  const label = i => (i < 4 ? `Q${i + 1}` : `OT${i > 4 ? i - 3 : ''}`);
+  const box = periods.length > 0 && h('table', { className: 'standings box-score' },
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, t('Team')), periods.map((_, i) => h('th', { scope: 'col', className: 'num' }, label(i))), h('th', { scope: 'col', className: 'num' }, t('Total')))),
+    h('tbody', {}, [[m.home, 0], [m.away, 1]].map(([side, k]) => h('tr', {},
+      h('th', { scope: 'row' }, side.short || side.name), periods.map(p => h('td', { className: 'num' }, p[k])), h('td', { className: 'num pts' }, side.score ?? '')))));
+  return h('div', {}, box || emptyNote(t('No stats yet.')), d.stats.length > 0 && statsView({ ...d, shots: [], plays: [] }));
 }
 
 // Before kickoff the Events tab is a preview: form, table positions, venue.
@@ -190,8 +202,9 @@ export function render(el, route, shell) {
   shell.header({ title: t('Match'), back: fromList ?? '#/' });
   const head = h('div', {});
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
+  const basket = findCompetition(route.slug)?.sport === 'basketball';
   el.append(head,
-    tabs([['events', t('Events')], ['lineups', t('Lineups')], ['stats', t('Stats')], ['commentary', t('Commentary')]]
+    !basket && tabs([['events', t('Events')], ['lineups', t('Lineups')], ['stats', t('Stats')], ['commentary', t('Commentary')]]
       .map(([k, label]) => [k, label, href.match(route.slug, route.id, k)]), route.tab),
     body);
 
@@ -204,7 +217,7 @@ export function render(el, route, shell) {
     if (!lastData) return;
     const d = lastData, m = d.match;
     const preview = route.tab === 'events' && m.phase === 'scheduled' && !d.events.length;
-    body.replaceChildren(preview ? previewView(d, route.slug) : VIEWS[route.tab](d, route.slug, ui, draw));
+    body.replaceChildren(m.sport === 'basketball' ? basketballView(d) : preview ? previewView(d, route.slug) : VIEWS[route.tab](d, route.slug, ui, draw));
   };
   async function load({ active }) {
     let r;

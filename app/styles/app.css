@@ -500,3 +500,9 @@ a.cal-day:hover { background: var(--color-surface-alt); }
 /* Minutes and clocks ("13'", "90'+4'") read left to right inside Hebrew text. */
 .ev-min, .status span, .cm-min, .pip-clock, .mh-status, .mh-score { unicode-bidi: isolate; }
 .ev-min, .status span, .cm-min, .pip-clock { direction: ltr; }
+
+.prose { padding: var(--space-sm) var(--space-xl) var(--space-md); background: var(--color-surface); line-height: var(--lh-prose); }
+.prose p { margin: 0; }
+
+/* E5 basketball */
+.box-score th[scope="row"] { font-weight: 600; text-align: start; padding-inline-start: var(--space-xl); }

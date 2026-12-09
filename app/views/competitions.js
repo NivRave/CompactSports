@@ -1,6 +1,6 @@
 import { t } from '../lib/i18n.js';
 import { zoneFor } from '../config.js';
-import { fetchStandings, fetchStatistics, fetchSeasons, fetchLeagues, fetchMonth } from '../providers/espn.js';
+import { fetchStandings, fetchStatistics, fetchSeasons, fetchLeagues, fetchMonth, fetchStandingsGroups } from '../providers/espn.js';
 import { liveTable, buildBracket } from '../lib/pitch.js';
 import { dayKey } from '../lib/day.js';
 import { cached, TTL, keysWithData } from '../lib/cache.js';
@@ -116,8 +116,9 @@ export function renderCompetition(el, route, shell) {
   })));
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
   const knockout = route.slug.startsWith('uefa.');
-  el.append(tabs([['table', t('Table')], ['scorers', t('Scorers')], ['assists', t('Assists')], ...(knockout ? [['bracket', t('Bracket')]] : [])]
-    .map(([k, label]) => [k, label, href.competition(route.slug, k)]), route.tab), body);
+  const basket = comp.sport === 'basketball';
+  el.append(...[basket ? null : tabs([['table', t('Table')], ['scorers', t('Scorers')], ['assists', t('Assists')], ...(knockout ? [['bracket', t('Bracket')]] : [])]
+    .map(([k, label]) => [k, label, href.competition(route.slug, k)]), route.tab), body].filter(Boolean));
 
   let live = true, season = null; // null = current season
   const show = (r, view, toolbar) => {
@@ -156,7 +157,18 @@ export function renderCompetition(el, route, shell) {
     }, fail);
   }
 
-  if (route.tab === 'table') loadTable();
+  if (basket) {
+    // Basketball: one table per conference, ranked by seed.
+    cached('tblg:' + route.slug, TTL.table, () => fetchStandingsGroups(route.slug)).then(r => show(r, r.data.length ? r.data.flatMap(g => [
+      h('h2', { className: 'group-title' }, g.name),
+      h('table', { className: 'standings' },
+        h('thead', {}, h('tr', {}, th('#', 'num'), th(t('Team'), 'team-col'), th(t('W'), 'num', t('Won')), th(t('L'), 'num', t('Lost')), th('PCT', 'num'), th('GB', 'num'))),
+        h('tbody', {}, g.rows.map(x => h('tr', {},
+          h('td', { className: 'num muted' }, x.rank),
+          h('td', { className: 'team-col' }, h('span', { className: 'team' }, crest(x), h('span', { className: 'name' }, x.team))),
+          h('td', { className: 'num' }, x.won), h('td', { className: 'num' }, x.lost), h('td', { className: 'num' }, x.pct), h('td', { className: 'num' }, x.gb))))),
+    ]) : emptyNote(t('No table available.'))), fail);
+  } else if (route.tab === 'table') loadTable();
   else if (route.tab === 'bracket') {
     // This season's bracket once its knockout rounds begin; until then the previous season's.
     cached('seasons:' + route.slug, TTL.day, () => fetchSeasons(route.slug)).then(async r => {

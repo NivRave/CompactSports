@@ -10,16 +10,16 @@ Updated by the unattended roadmap run; details in `docs/roadmap-run-log.md`.
 | Item | Status | Item | Status | Item | Status |
 |---|---|---|---|---|---|
 | A1 Favourites | done | B5 Commentary | done | C5 Install guidance | done |
-| A2 Settings | done | B6 Team pages | done | C6 Languages | todo |
+| A2 Settings | done | B6 Team pages | done | C6 Languages | done (English, Hebrew, RTL) |
 | A3 Day navigation | done | B7 Player pages | done | C7 Export/import | done (file; no QR code) |
 | A4 Choose competitions | done | B8 Better tables | partly done: no form column (ESPN standings carry no form) | D0 Spike | blocked: needs a deployed Worker (owner, 5 minutes) |
 | B1 Match preview | done | B9 Brackets | done | D1 Alert controls | done (needs the owner to run the relay) |
 | B2 Pitch lineups | done | C1 Live alerts | done | D2 Badge | done |
 | B3 Shot map | done | C2 Floating scoreboard | done (desktop Chrome/Edge/Firefox) | E1 Second provider | blocked: interface built, no provider whose terms allow device-direct use |
 | B4 Momentum | done (experimental) | C3 Share card | done | E2 Change detector | done |
-| | | C4 Calendar | done | E3 Open source | todo |
+| | | C4 Calendar | done | E3 Open source | done (MIT) |
 | | | | | E4 Budget | done |
-| | | | | E5 Other sports | todo |
+| | | | | E5 Other sports | done (NBA, off by default) |
 
 ## How this was researched
 

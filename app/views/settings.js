@@ -46,6 +46,12 @@ export function render(el, route, shell) {
           h('span', {}, h('strong', {}, t('Data saver')), h('small', {}, t('Refresh every 60 s and skip team crests'))),
           h('input', { type: 'checkbox', checked: p.dataSaver, onchange: e => set(q => ({ ...q, dataSaver: e.target.checked })) }))),
 
+      h('h2', { className: 'group-title' }, t('Other sports')),
+      h('div', { className: 'settings' },
+        h('label', { className: 'setting toggle' },
+          h('span', {}, h('strong', {}, t('Basketball (NBA)')), h('small', {}, t('Scores, points by quarter, team stats and conference tables'))),
+          h('input', { type: 'checkbox', checked: p.sports.nba, onchange: e => set(q => ({ ...q, sports: { ...q.sports, nba: e.target.checked } })) }))),
+
       h('h2', { className: 'group-title' }, t('Alerts while open')),
       h('div', { className: 'settings' },
         choice(t('Alert me about'), 'alerts', [['followed', t('Followed teams')], ['all', t('All on screen')], ['off', t('Off')]], p.alerts, v => set(q => ({ ...q, alerts: v }))),
@@ -105,7 +111,8 @@ export function render(el, route, shell) {
           } }))),
       status,
       h('p', { className: 'empty' }, t('Settings, favourites and added competitions are saved as a small file you keep. There is no account and nothing is uploaded.')),
-      h('p', { className: 'empty' }, t('Followed competitions are listed first on the Matches screen. Hidden ones are not loaded at all. Each shown competition adds one request per refresh. Everything here is stored on this device only.')));
+      h('p', { className: 'empty' }, t('Followed competitions are listed first on the Matches screen. Hidden ones are not loaded at all. Each shown competition adds one request per refresh. Everything here is stored on this device only.'),
+      h('p', { className: 'empty' }, h('a', { href: '#/about' }, t('About CompactSports')), ' · ', h('a', { href: 'https://github.com/NivRave/CompactSports', rel: 'noopener', target: '_blank' }, t('Source code (MIT)')))));
   };
   draw();
 }

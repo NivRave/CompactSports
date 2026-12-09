@@ -1,4 +1,4 @@
-import { COMPETITIONS } from '../config.js';
+import { COMPETITIONS, OTHER_SPORTS } from '../config.js';
 
 // Personal settings and favourites. Stored on this device only, under a key the offline cache never prunes.
 const KEY = 'csp:prefs';
@@ -26,6 +26,7 @@ export const DEFAULTS = Object.freeze({
   quietFrom: '',     // quiet hours, 'HH:MM' in the device time zone
   quietTo: '',
   lang: 'auto',      // 'auto' (from the browser) | 'en' | 'he'
+  sports: { nba: false }, // other sports shown alongside football
 });
 
 // Each field keeps its stored value only if valid, so a bad value never breaks the app.
@@ -51,11 +52,13 @@ const VALID = {
   quietFrom: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
   quietTo: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
   lang: v => ['auto', 'en', 'he'].includes(v),
+  sports: v => v && typeof v === 'object' && !Array.isArray(v),
 };
 
 // Fields cleaned entry by entry, so one bad entry doesn't wipe the rest.
 const CLEAN = {
   extra: v => v.filter(e => e && typeof e === 'object' && SLUG.test(e.slug ?? '') && typeof e.name === 'string').map(e => ({ slug: e.slug, name: e.name })),
+  sports: v => ({ nba: v.nba === true }),
   pushEvents: v => Object.fromEntries(Object.entries(DEFAULTS.pushEvents).map(([k, d]) => [k, typeof v[k] === 'boolean' ? v[k] : d])),
 };
 
@@ -89,7 +92,8 @@ export function updatePrefs(fn) {
 
 // The default competitions plus any added from the catalogue.
 export const allCompetitions = p => [...COMPETITIONS,
-  ...p.extra.filter(e => !COMPETITIONS.some(c => c.slug === e.slug)).map(e => ({ ...e, added: true }))];
+  ...p.extra.filter(e => !COMPETITIONS.some(c => c.slug === e.slug)).map(e => ({ ...e, added: true })),
+  ...OTHER_SPORTS.filter(s => p.sports[s.slug])];
 
 export const findCompetition = slug => allCompetitions(getPrefs()).find(c => c.slug === slug);
 

@@ -4,6 +4,12 @@ A compact football score tracker with no ads, no tracking and no betting content
 
 There is no backend. Your browser fetches data directly from ESPN's public site API. That API is unofficial and undocumented, so it can change or stop working without notice. This project is for personal and open-source use, not a commercial product.
 
+Open source under the [MIT](LICENSE) licence. See [PRIVACY.md](PRIVACY.md) for what the app does with data (nothing leaves your device except requests to ESPN and, if you set one up, your own push relay) and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
+
+## Features
+
+Matches by day with live scores and in-app goal alerts; match pages with events, preview, lineups on a pitch, shot map, momentum, stats and commentary; tables with zones, past seasons and a live table; UEFA brackets; team and player pages; favourites; 220 competitions to choose from; push alerts through your own relay (`relay/`); share cards, calendar files, a floating desktop scoreboard; English and Hebrew (right to left); basketball (NBA) as an option.
+
 ## Run locally
 
 Browsers don't load JavaScript modules from `file://` pages, so serve the folder:

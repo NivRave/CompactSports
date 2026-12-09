@@ -15,7 +15,7 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 | 6 | C2 floating scoreboard, C3 share card, C4 calendar, C7 export/import | `roadmap/6-extras` | done |
 | 7 | E2 change detector, E4 budget, E1 second provider | `roadmap/7-staying-power` | done (E1 blocked) |
 | 8 | D0 spike, D1 alert controls, D2 badge | `roadmap/8-push` | done (D0 blocked; relay not deployed by design) |
-| 9 | C6 languages, E3 open-source launch, E5 other sports | `roadmap/9-reach` | todo |
+| 9 | C6 languages, E3 open-source launch, E5 other sports | `roadmap/9-reach` | done |
 
 ## Calls made
 
@@ -64,6 +64,9 @@ Each step in the owner's ORDER runs on its own branch, is merged to `master` whe
 - **D1 controls:** Settings → Push alerts (relay address, event types, quiet hours that may cross midnight in the device time zone, per-competition mute) and a bell on match pages (shown once a relay is set). Defaults: kick-off, goals, red cards and full time on; half time off. The filter re-syncs to the relay on every settings change, so it survives app updates. A bell on a match beats a muted competition.
 - **D2 badge:** the app icon shows the number of live matches of followed teams, set by the app on every Matches refresh and by the service worker from each push's `liveCount`.
 - **Verification:** unit tests cover encryption (decrypted by an independent RFC 8291 implementation), VAPID signatures, the relay's HTTP API and CORS, delivery only to matching subscribers, removal of gone subscriptions, polling cadence, and the service worker's push and click handlers. End to end on this machine with throwaway keys (never saved in the repo): headless Chrome subscribed through the Settings UI, received a real `fcm.googleapis.com` endpoint, the relay stored it with the right filter, and Google's push service accepted the relay's push with HTTP 201. The final hop (the notification appearing) could not be observed because headless Chrome has no push channel.
+- **C6 languages:** every interface string goes through `t()` with the English text as the key; `app/i18n/he.js` holds Hebrew, and a test fails if any string lacks a translation or its placeholders differ. Language follows the browser by default (Settings: Auto, English, עברית). Right-to-left uses logical CSS properties plus a few explicit rules; pitch diagrams, the shot map and the momentum chart keep their orientation, and clocks are isolated so "13'" never turns into "'13". **Not translated:** data from ESPN (team, player, competition and zone names, commentary), push notification text (built by the relay, which doesn't know the device language), and the share card's competition name.
+- **E3:** MIT licence (Copyright 2026 Niv Rave), `CONTRIBUTING.md` with the project's ground rules, `PRIVACY.md` listing every host the app talks to, and an in-app About page ("why", privacy, data source, licence) linked from Settings.
+- **E5 other sports:** the provider maps each competition to a sport (`sportOf`), so URLs stay in `espn.js`; NBA is the first extra sport, off by default (Settings → Other sports). Basketball matches show points by quarter and a "Q3 5:32" clock, match pages show a box score and team stats with the app's own labels (ESPN's "FT" would clash with full time), and the competition page shows conference tables sorted by seed. Basketball team ids are namespaced (`nba-…`) so they never collide with football ids in favourites. Team and player pages remain football-only; NBA team names are not linked.
 
 ## Blocked
 

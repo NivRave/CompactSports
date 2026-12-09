@@ -11,16 +11,21 @@
  *   won: number, drawn: number, lost: number, gf: number, ga: number, gd: string, points: number}} TableRow
  */
 
-const SITE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
-const V2 = 'https://site.api.espn.com/apis/v2/sports/soccer/';
+// Each competition belongs to a sport; football unless listed here.
+const SPORT = { nba: 'basketball' };
+export const sportOf = slug => SPORT[slug] ?? 'soccer';
+const SITE_ROOT = 'https://site.api.espn.com/apis/site/v2/sports/';
+const V2_ROOT = 'https://site.api.espn.com/apis/v2/sports/';
+const site = slug => `${SITE_ROOT}${sportOf(slug)}/${slug}/`;
+const v2 = slug => `${V2_ROOT}${sportOf(slug)}/${slug}/`;
 const LEAGUES = 'https://site.api.espn.com/apis/site/v2/leagues/dropdown?sport=soccer&limit=400';
 const CORE = 'https://sports.core.api.espn.com/v2/sports/soccer/leagues/';
 const WEB = 'https://site.web.api.espn.com/apis/common/v3/sports/soccer/';
 
-export const scoreboardUrl = (slug, day) => `${SITE}${slug}/scoreboard?dates=${day}`;
-export const standingsUrl = (slug, season) => `${V2}${slug}/standings` + (season ? `?season=${season}` : '');
-export const summaryUrl = (slug, id) => `${SITE}${slug}/summary?event=${encodeURIComponent(id)}`;
-export const statisticsUrl = slug => `${SITE}${slug}/statistics`;
+export const scoreboardUrl = (slug, day) => `${site(slug)}scoreboard?dates=${day}`;
+export const standingsUrl = (slug, season) => `${v2(slug)}standings` + (season ? `?season=${season}` : '');
+export const summaryUrl = (slug, id) => `${site(slug)}summary?event=${encodeURIComponent(id)}`;
+export const statisticsUrl = slug => `${site(slug)}statistics`;
 
 async function getJson(url) {
   const res = await fetch(url);
@@ -112,12 +117,26 @@ function toMatch(id, slug, date, status, competitors, comp) {
   };
 }
 
+// Basketball: points per quarter, a "Q3 5:32" clock, and team ids namespaced per sport.
+function basketball(m, competitors, status) {
+  const lines = side => competitors?.find(c => c.homeAway === side)?.linescores ?? [];
+  const home = lines('home'), away = lines('away');
+  m.periods = home.map((x, i) => [Number(x.value ?? x.displayValue), Number(away[i]?.value ?? away[i]?.displayValue)]);
+  if (m.state === 'in') {
+    const p = status?.period ?? 0;
+    m.clock = `${p > 4 ? 'OT' : 'Q' + p} ${status?.displayClock ?? ''}`.trim();
+  }
+  for (const side of [m.home, m.away]) if (side.id) side.id = 'nba-' + side.id;
+}
+
 /** @returns {Match[]} */
 export function parseScoreboard(json, slug) {
   return (json?.events ?? []).map(e => {
     const c = e.competitions?.[0] ?? {};
     const m = toMatch(e.id, slug, e.date, e.status ?? c.status, c.competitors, c);
     m.round = e.season?.slug ?? null; // e.g. 'round-of-16', 'final', 'league-phase'
+    m.sport = sportOf(slug);
+    if (m.sport === 'basketball') basketball(m, c.competitors, e.status ?? c.status);
     m.events = (c.details ?? []).flatMap(d => {
       const kind = eventKind(d.type?.text);
       return kind ? [{
@@ -170,6 +189,14 @@ export function parseStandings(json) {
  * @typedef {{rank: number, name: string, team: string, matches: number, value: number}} Leader
  */
 
+// Basketball team stats with the app's own labels (ESPN's "FT" would clash with full time).
+const BASKETBALL_LABELS = {
+  'fieldGoalsMade-fieldGoalsAttempted': 'Field goals', fieldGoalPct: 'Field goal %',
+  'threePointFieldGoalsMade-threePointFieldGoalsAttempted': 'Three-pointers', 'freeThrowsMade-freeThrowsAttempted': 'Free throws',
+  totalRebounds: 'Rebounds', assists: 'Assists', steals: 'Steals', blocks: 'Blocks', turnovers: 'Turnovers',
+};
+const BASKETBALL_ROWS = Object.keys(BASKETBALL_LABELS);
+
 export const STAT_ROWS = [
   { key: 'possessionPct', label: 'Possession' },
   { key: 'totalShots', label: 'Shots' },
@@ -214,11 +241,17 @@ export function parseSummary(json, slug) {
   });
 
   const teams = json?.boxscore?.teams ?? [];
+  const basket = sportOf(slug) === 'basketball';
   const values = id => Object.fromEntries(
     (teams.find(t => String(t.team?.id) === id)?.statistics ?? []).map(s => [s.name, s.displayValue]));
   const home = values(match.home.id), away = values(match.away.id);
-  const stats = STAT_ROWS.filter(r => r.key in home || r.key in away)
-    .map(r => ({ ...r, home: home[r.key] ?? '', away: away[r.key] ?? '' }));
+  const teamStats = id => teams.find(t => String(t.team?.id) === id)?.statistics ?? [];
+  const stats = basket
+    ? BASKETBALL_ROWS.flatMap(key => {
+      const x = teamStats(match.home.id).find(s => s.name === key), y = teamStats(match.away.id).find(s => s.name === key);
+      return x || y ? [{ key, label: BASKETBALL_LABELS[key], home: x?.displayValue ?? '', away: y?.displayValue ?? '' }] : [];
+    })
+    : STAT_ROWS.filter(r => r.key in home || r.key in away).map(r => ({ ...r, home: home[r.key] ?? '', away: away[r.key] ?? '' }));
 
   // Preview: each team's last five results (oldest first), the venue, and text commentary (newest first).
   const form = (json?.lastFiveGames ?? []).map(t => ({
@@ -252,6 +285,8 @@ export function parseSummary(json, slug) {
     return [{ team, x: Number(p.fieldPositionX), type, minute: Math.floor((p.clock?.value ?? 0) / 60) }];
   });
   match.compName = json?.header?.league?.name ?? '';
+  match.sport = sportOf(slug);
+  if (basket) basketball(match, c.competitors, c.status);
   return { match, events, lineups, stats, form, venue, commentary, shots, plays };
 }
 
@@ -289,7 +324,7 @@ export function parseRoster(json) {
   };
 }
 
-const teamUrl = (slug, id, path) => `${SITE}${slug}/teams/${encodeURIComponent(id)}/${path}`;
+const teamUrl = (slug, id, path) => `${site(slug)}teams/${encodeURIComponent(id)}/${path}`;
 // All competitions first; some teams get an empty list there, so fall back to the given competition.
 export async function fetchTeamSchedule(id, fixtures = false, slug = null) {
   const path = 'schedule' + (fixtures ? '?fixture=true' : '');
@@ -346,8 +381,23 @@ export function parseCalendar(json) {
   return (lg.calendar ?? []).filter(d => typeof d === 'string').map(d => d.slice(0, 10).replaceAll('-', ''));
 }
 
-const currentUrl = slug => `${SITE}${slug}/scoreboard`;
+const currentUrl = slug => `${site(slug)}scoreboard`;
 export const fetchCalendar = async slug => parseCalendar(await getJson(currentUrl(slug)));
 export const fetchScoreboard = async (slug, day) => parseScoreboard(await getJson(scoreboardUrl(slug, day)), slug);
+// Standings split into groups (NBA conferences), each sorted by seed.
+export function parseStandingsGroups(json) {
+  return (json?.children ?? []).map(g => ({
+    name: g.name ?? '',
+    rows: (g.standings?.entries ?? []).map(r => {
+      const stat = n => r.stats?.find(s => s.name === n)?.displayValue;
+      const t = r.team ?? {};
+      return {
+        rank: Number(stat('playoffSeed') ?? 0), teamId: 'nba-' + String(t.id ?? ''), team: t.displayName ?? '', short: t.abbreviation ?? '',
+        logo: t.logos?.[0]?.href ?? null, won: Number(stat('wins') ?? 0), lost: Number(stat('losses') ?? 0), pct: stat('winPercent') ?? '', gb: stat('gamesBehind') ?? '',
+      };
+    }).sort((a, b) => a.rank - b.rank),
+  }));
+}
+export const fetchStandingsGroups = async slug => parseStandingsGroups(await getJson(standingsUrl(slug)));
 export const fetchStandings = async (slug, season) => parseStandings(await getJson(standingsUrl(slug, season)));
 export const fetchSeasons = async slug => parseSeasons(await getJson(standingsUrl(slug)));
