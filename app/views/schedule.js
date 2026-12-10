@@ -6,7 +6,7 @@ import { keepPolling } from '../lib/alerts.js';
 import { startPoll } from '../lib/poll.js';
 import { getPrefs, refreshMs } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
-import { h, emptyNote, staleNote, fill } from './dom.js';
+import { h, emptyNote, staleNote, fill, failNote } from './dom.js';
 import { matchRow } from './matches.js';
 
 const monthName = m => formatDate(`${m.slice(0, 4)}-${m.slice(4)}-15T12:00:00`, { month: 'long', year: 'numeric' });
@@ -69,7 +69,7 @@ export function renderSchedule(body, route) {
   const fail = () => {
     if (!first) return; // keep showing the last good month
     body.removeAttribute('aria-busy');
-    fill(body, emptyNote(t("Can't reach ESPN right now.")));
+    fill(body, failNote(t("Can't reach ESPN right now.")));
   };
   const every = refreshMs(getPrefs()); // 0 = manual: load once
   return startPoll(ctx => load(ctx).then(again => again && every > 0, err => { fail(); throw err; }), every || 30_000);

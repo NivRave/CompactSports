@@ -219,3 +219,6 @@ main:has(.table-tools) .standings thead th { top: calc(var(--pin) + var(--strip-
 .report-include input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
 .report-details { max-height: 40vh; margin: 0; padding: var(--space-md); overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-bg); font: var(--fs-xs) / 1.5 ui-monospace, Consolas, monospace; text-align: left; white-space: pre; }
 .report-details.is-off { color: var(--color-text-muted); text-decoration: line-through; }
+
+/* B6: a link styled as a button centres its text like a button does (the crash screen's "Report a problem") */
+a.btn { display: inline-flex; align-items: center; justify-content: center; }

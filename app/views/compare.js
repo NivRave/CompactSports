@@ -5,7 +5,7 @@ import { cached, TTL } from '../lib/cache.js';
 import { seasonSummary, compareStats, comparePlayers } from '../lib/team.js';
 import { findCompetition } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
-import { h, crest, emptyNote, put, fill, teamName } from './dom.js';
+import { h, crest, emptyNote, put, fill, teamName, failNote } from './dom.js';
 
 const rowsTable = rows => h('table', { className: 'standings compare' }, h('tbody', {}, rows.map(r => h('tr', {},
   h('td', { className: 'num' + (r.lead === 'a' ? ' lead' : '') }, r.a),
@@ -39,7 +39,7 @@ export function renderVs(el, route, shell) {
       ...compareStats(sa, sb).flatMap(g => [h('h2', { className: 'group-title' }, `${t(g.title)} · ${findCompetition(route.slug)?.name ?? route.slug}`), rowsTable(g.rows)]),
       !(sa && sb) && emptyNote(t('Season stats not available.')),
     ].filter(Boolean));
-  }).catch(() => { if (live) { body.removeAttribute('aria-busy'); fill(body, emptyNote(t("Can't load this comparison right now."))); } });
+  }).catch(() => { if (live) { body.removeAttribute('aria-busy'); fill(body, failNote(t("Can't load this comparison right now."))); } });
   return () => { live = false; };
 }
 

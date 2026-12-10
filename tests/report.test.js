@@ -144,3 +144,29 @@ test('B5: the bug form has a details field the link fills, and an idea form exis
   assert.match(read('idea.yml'), /id: idea/);
   assert.match(read('config.yml'), /blank_issues_enabled/);
 });
+
+test('B6: a crash is offered to the report from that page only, in memory', async () => {
+  const { noteCrash, crashFor } = await import('../app/lib/report.js');
+  assert.equal(crashFor('#/about'), null);
+  const err = new Error('boom');
+  noteCrash('#/about', err);
+  assert.equal(crashFor('#/about'), err);
+  assert.equal(crashFor('#/settings'), null, 'a report from another page carries no error');
+});
+
+test('B6: failed screens, the crash screen and not-found offer a report; the Matches list does not', () => {
+  const src = f => readFileSync(new URL('../app/' + f, import.meta.url), 'utf8');
+  assert.match(src('views/dom.js'), /export const failNote = [^\n]*onLine/, 'only when online');
+  for (const f of ['views/matches.js', 'views/competitions.js', 'views/schedule.js', 'views/insights.js', 'views/ticker.js', 'views/match.js', 'views/team.js', 'views/myteam.js', 'views/compare.js', 'views/search.js']) {
+    assert.match(src(f), /failNote\(/, f);
+  }
+  assert.match(src('app.js'), /catch \(err\) \{[\s\S]{0,400}noteCrash\(/);
+  assert.match(src('app.js'), /const notFound[\s\S]{0,400}href\.report\(\)/);
+  assert.doesNotMatch(src('views/matches.js').split('function groupsView')[1]?.split('\nexport')[0] ?? '', /report/i, 'no report link in match rows');
+});
+
+test('B3: a plain Error is not labelled twice', async () => {
+  const { reportDetails } = await import('../app/lib/report.js');
+  const lines = reportDetails({ ...ENV, error: { name: 'Error', message: 'test crash', stack: 'Error: test crash\n    at render (about.js:1:34)' } });
+  assert.deepEqual(lines.slice(-2), ['Error: test crash', '  at render (about.js:1:34)']);
+});

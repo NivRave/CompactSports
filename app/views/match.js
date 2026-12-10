@@ -5,7 +5,7 @@ import { cached, TTL } from '../lib/cache.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
 import { href, parseRoute } from '../lib/router.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill, teamName, playerStar } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill, teamName, playerStar, failNote } from './dom.js';
 import { getPrefs, updatePrefs, isFollowed, toggleTeam, refreshMs, findCompetition, isFollowedPlayer } from '../lib/prefs.js';
 import { recapLines } from '../lib/share.js';
 import { runningScores, headerStatus } from '../lib/events.js';
@@ -298,7 +298,7 @@ export function render(el, route, shell) {
     } catch (err) {
       if (!active()) return false;
       body.removeAttribute('aria-busy');
-      if (lastOk === null) fill(body, emptyNote(t("Can't load this match right now.")));
+      if (lastOk === null) fill(body, failNote(t("Can't load this match right now.")));
       else if (!head.querySelector('.stale')) put(head, staleNote(lastOk)); // keep what's shown, mark it old
       throw err; // poller retries with backoff
     }

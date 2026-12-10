@@ -7,7 +7,7 @@ import { keepPolling } from '../lib/alerts.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey } from '../lib/day.js';
 import { href } from '../lib/router.js';
-import { h, emptyNote, put, fill, teamName } from './dom.js';
+import { h, emptyNote, put, fill, teamName, failNote } from './dom.js';
 import { fetchDay, matchRow } from './matches.js';
 import { watch } from './alerts.js';
 import { iconButton } from './extras.js';
@@ -26,7 +26,7 @@ export function render(el, route, shell) {
     const groups = await fetchDay(comps, dayKey());
     if (!active()) return false;
     body.removeAttribute('aria-busy');
-    if (groups.every(g => g.error)) { fill(body, emptyNote(t("Can't reach ESPN right now."))); throw new Error('offline'); }
+    if (groups.every(g => g.error)) { fill(body, failNote(t("Can't reach ESPN right now."))); throw new Error('offline'); }
     const all = groups.flatMap(g => g.matches ?? []);
     watch(all);
     const started = all.filter(m => m.state !== 'pre');

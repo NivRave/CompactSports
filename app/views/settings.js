@@ -132,7 +132,7 @@ export function render(el, route, shell) {
       status,
       h('p', { className: 'empty' }, t('Settings, favourites and added competitions are saved as a small file you keep. There is no account and nothing is uploaded.')),
       h('p', { className: 'empty' }, t('Followed competitions are listed first on the Matches screen. Hidden ones are not loaded at all. Each shown competition adds one request per refresh. Everything here is stored on this device only.'),
-      h('p', { className: 'empty' }, h('a', { href: '#/about' }, t('About CompactSports')), CONTACT.issues && [' · ', h('a', { href: CONTACT.repo, rel: 'noopener', target: '_blank' }, t('Source code (MIT)'))])));
+      h('p', { className: 'empty' }, h('a', { href: '#/about' }, t('About CompactSports')), ' · ', h('a', { href: '#/report' }, t('Report a problem')), CONTACT.issues && [' · ', h('a', { href: CONTACT.repo, rel: 'noopener', target: '_blank' }, t('Source code (MIT)'))])));
   };
   draw();
 }

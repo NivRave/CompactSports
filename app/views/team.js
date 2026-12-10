@@ -8,7 +8,7 @@ import { getPrefs, updatePrefs, isFollowed, toggleTeam, findCompetition, setPrim
 import { seasonSummary, mainLeague, teamStatGroups, squadLeaders, sortSquad, pastSeasons } from '../lib/team.js';
 import { seasonView } from './teamparts.js';
 import { spoilerHidden } from '../lib/spoilers.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill, teamName, rowMark } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill, teamName, rowMark, failNote } from './dom.js';
 import { statusLines, finished } from './matches.js';
 import { ordinal } from './match.js';
 import { addToCalendar } from './extras.js';
@@ -131,7 +131,7 @@ export function render(el, route, shell) {
     const fixtures = fix.status === 'fulfilled' ? fix.value.data : { team: null, matches: [] };
     const team = results.team ?? fixtures.team;
     if (!team) {
-      fill(head, emptyNote(t("Can't load this team right now.")));
+      fill(head, failNote(t("Can't load this team right now.")));
       if (route.tab === 'matches') fill(body);
       return;
     }
@@ -164,7 +164,7 @@ export function render(el, route, shell) {
           if (!live) return;
           const list = r.data.matches.filter(finished).sort((a, b) => b.date.localeCompare(a.date));
           fill(out, ...[seasonView(seasonSummary(list, team.id), team.id), ...(list.length ? list.map(row) : [emptyNote(t('No matches available.'))])].filter(Boolean));
-        }, () => { if (live) fill(out, emptyNote(t("Can't reach ESPN right now."))); });
+        }, () => { if (live) fill(out, failNote(t("Can't reach ESPN right now."))); });
       };
       body.removeAttribute('aria-busy');
       fill(body, h('div', { className: 'table-tools' }, h('label', { className: 'season' }, h('span', { className: 'sr-only' }, t('Season')),

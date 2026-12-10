@@ -5,14 +5,14 @@ import { cached, TTL } from '../lib/cache.js';
 import { dayKey, monthTtl, addMonths, formatDate, kickoffTime } from '../lib/day.js';
 import { seasonMonths, insights, sideTable, whatIf, upcoming } from '../lib/league.js';
 import { href } from '../lib/router.js';
-import { h, crest, emptyNote, formChips, fill, teamName, rowMark } from './dom.js';
+import { h, crest, emptyNote, formChips, fill, teamName, rowMark, failNote } from './dom.js';
 import { current } from './schedule.js';
 import { tableView } from './competitions.js';
 
 const month = (slug, m) => cached(`month:${slug}:${m}`, monthTtl(m), () => fetchMonth(slug, m)).then(r => r.data, () => null);
 // Some months may fail (shown as missing); all of them failing means offline.
 const allMonths = lists => { if (lists.every(l => l === null)) throw new Error('offline'); return lists.map(l => l ?? []); };
-const fail = body => fill(body, emptyNote(t("Can't reach ESPN right now.")));
+const fail = body => fill(body, failNote(t("Can't reach ESPN right now.")));
 const th = (text, cls = '', title) => h('th', { scope: 'col', className: cls, title }, text);
 const teamCell = (r, slug) => h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), teamName(r.teamId, r.team)));
 

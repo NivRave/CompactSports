@@ -1,6 +1,11 @@
 // B2 to B5: a problem report, put together on the device. The app sends nothing: it builds a draft the
 // reporter sees in full and sends from their own mail app or GitHub account. Pure functions, tested in Node.
 
+// B6: the last screen that crashed, in memory only; its report carries the error, a report from elsewhere doesn't.
+let crash = null;
+export const noteCrash = (page, error) => { crash = { page, error }; };
+export const crashFor = page => (crash?.page === page ? crash.error : null);
+
 export const contactEmail = c => (c.email?.length === 2 ? c.email.join('@') : null);
 
 // Mail apps and GitHub refuse very long links. Hebrew costs six characters a letter once encoded.
@@ -60,7 +65,7 @@ export function reportDetails(e) {
   if (e.error) {
     const head = `${e.error.name}: ${e.error.message}`;
     const stack = String(e.error.stack ?? '').split('\n').map(l => l.trim()).filter(l => l && l !== head);
-    lines.push(`Error: ${head}`, ...stack.slice(0, 3).map(l => '  ' + l));
+    lines.push(`Error: ${e.error.name === 'Error' ? e.error.message : head}`, ...stack.slice(0, 3).map(l => '  ' + l));
   }
   return lines;
 }

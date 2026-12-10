@@ -7,7 +7,7 @@ import { getPrefs, updatePrefs, primaryTeam, setPrimary, refreshTeam, findCompet
 import { seasonSummary, nextAndLast, mainLeague, tableSlugs, countdown, topBy } from '../lib/team.js';
 import { dayKey, dayLabel, formatDate } from '../lib/day.js';
 import { href } from '../lib/router.js';
-import { h, crest, emptyNote, staleNote, formChips, put, fill } from './dom.js';
+import { h, crest, emptyNote, staleNote, formChips, put, fill, failNote } from './dom.js';
 import { matchRow } from './matches.js';
 import { teamForm } from './team.js';
 import { seasonView, sliceView, h2hView, runInView } from './teamparts.js';
@@ -34,7 +34,7 @@ export function render(el, route, shell) {
     const results = res.status === 'fulfilled' ? res.value.data : null, fixtures = fix.status === 'fulfilled' ? fix.value.data : null;
     const info = results?.team ?? fixtures?.team;
     body.removeAttribute('aria-busy');
-    if (!info) { fill(body, emptyNote(t("Can't load this team right now.")), changeLink()); return; }
+    if (!info) { fill(body, failNote(t("Can't load this team right now.")), changeLink()); return; }
     const all = [...new Map([...(results?.matches ?? []), ...(fixtures?.matches ?? [])].map(m => [m.id, m])).values()];
     const league = mainLeague(all);
     if (info.color !== team.color || info.logo !== team.logo || league !== team.league) updatePrefs(p => refreshTeam(p, { ...info, altColor: team.altColor, league }));

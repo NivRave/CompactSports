@@ -4,7 +4,7 @@ import { t, getLang } from '../lib/i18n.js';
 import { getPrefs } from '../lib/prefs.js';
 import { standalone } from './alerts.js';
 import { CONTACT } from '../config.js';
-import { contactEmail, reportDetails, mailtoLink, issueLink } from '../lib/report.js';
+import { contactEmail, reportDetails, mailtoLink, issueLink, crashFor } from '../lib/report.js';
 
 export function render(el, route, shell) {
   const page = shell.from?.() ?? null;
@@ -25,7 +25,7 @@ export function render(el, route, shell) {
     now, offset: -now.getTimezoneOffset(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     lang: getLang(), dark: root.dataset.theme === 'dark' || (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches),
     standalone: standalone(), width: innerWidth, height: innerHeight, dpr: devicePixelRatio,
-    ua: navigator.userAgent, online: navigator.onLine, prefs: getPrefs(), failed: [], error: null,
+    ua: navigator.userAgent, online: navigator.onLine, prefs: getPrefs(), failed: [], error: page && crashFor(page),
   };
   const draw = () => {
     const lines = reportDetails(env);

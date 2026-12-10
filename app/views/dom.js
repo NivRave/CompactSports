@@ -50,6 +50,9 @@ export const errorRow = text => h('p', { className: 'error-row' }, text);
 
 export const emptyNote = text => h('p', { className: 'empty' }, text);
 
+// B6: a screen that failed to load offers a report, unless the device is offline (offline is not a bug).
+export const failNote = text => [emptyNote(text), globalThis.navigator?.onLine && h('p', { className: 'empty' }, h('a', { href: '#/report' }, t('Report a problem')))];
+
 // Tabs are plain links; the current one is marked for screen readers.
 export function tabs(items, current) {
   const nav = h('nav', { className: 'tabs', 'aria-label': t('Sections') },
