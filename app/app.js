@@ -8,6 +8,7 @@ import * as settings from './views/settings.js';
 import * as team from './views/team.js';
 import * as player from './views/player.js';
 import * as about from './views/about.js';
+import * as report from './views/report.js';
 import * as myteam from './views/myteam.js';
 import * as search from './views/search.js';
 import * as ticker from './views/ticker.js';
@@ -25,6 +26,7 @@ import { showInstallHint } from './views/alerts.js';
 import { syncFilter } from './views/push.js';
 import { updateAction } from './lib/update.js';
 import { lastVisit, markSeen } from './lib/visit.js';
+import { noteCrash } from './lib/report.js';
 
 const view = document.getElementById('view');
 const title = document.getElementById('title');
@@ -37,13 +39,14 @@ let from = null; // hash of the last different page, so a detail page's Back can
 
 const notFound = el => {
   shell.header({ title: t('Not found'), back: '#/' });
-  put(el, emptyNote(t('This page does not exist.')), h('p', { className: 'empty' }, h('a', { href: '#/' }, t('Go to matches'))));
+  put(el, emptyNote(t('This page does not exist.')), h('p', { className: 'empty' }, h('a', { href: '#/' }, t('Go to matches'))),
+    h('p', { className: 'empty' }, h('a', { href: href.report() }, t('Report a problem'))));
 };
 
 const VIEWS = {
   matches: matches.render, match: match.render,
   competitions: competitions.renderList, competition: competitions.renderCompetition,
-  settings: settings.render, my: myteam.render, search: search.render, ticker: ticker.render, big: big.render, vs: compare.renderVs, pvs: compare.renderPvs, team: team.render, player: player.render, about: about.render,
+  settings: settings.render, my: myteam.render, search: search.render, ticker: ticker.render, big: big.render, vs: compare.renderVs, pvs: compare.renderPvs, team: team.render, player: player.render, about: about.render, report: report.render,
   notfound: notFound,
 };
 
@@ -93,12 +96,22 @@ function render(navigated = false) {
   fill(actions);
   const route = parseRoute(location.hash);
   const target = placeView(route);
-  const section = route.name.startsWith('competition') ? 'competitions' : route.name === 'settings' || route.name === 'about' ? 'settings' : route.name === 'my' ? 'my' : 'matches';
+  const section = route.name.startsWith('competition') ? 'competitions' : ['settings', 'about', 'report'].includes(route.name) ? 'settings' : route.name === 'my' ? 'my' : 'matches';
   for (const a of document.querySelectorAll('[data-nav]')) {
     if (a.dataset.nav === section) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   }
-  cleanup = (VIEWS[route.name] ?? notFound)(target, route, shell) ?? (() => {});
+  try {
+    cleanup = (VIEWS[route.name] ?? notFound)(target, route, shell) ?? (() => {});
+  } catch (err) {
+    // B6: a screen that throws while drawing shows a way out instead of a blank or half-drawn page.
+    // The error goes to the report page in memory, never in the address.
+    cleanup = () => {};
+    noteCrash(location.hash || '#/', err);
+    fill(target, emptyNote(t('Something went wrong on this page.')), h('p', { className: 'empty button-row' },
+      h('button', { type: 'button', className: 'btn', onclick: () => location.reload() }, t('Reload')),
+      h('a', { className: 'btn', href: href.report() }, t('Report a problem'))));
+  }
   markOpen();
   if (navigated) view.focus({ preventScroll: true }); // the tapped link is gone; give keyboard/screen-reader focus a home
 }

@@ -20,7 +20,7 @@ import { fetchStandings } from '../providers/espn.js';
 import { primaryTeam } from '../lib/prefs.js';
 import { lastVisit } from '../lib/visit.js';
 import { spoilerHidden } from '../lib/spoilers.js';
-import { h, crest, staleNote, errorRow, emptyNote, put, fill, teamName, rowMark } from './dom.js';
+import { h, crest, staleNote, errorRow, emptyNote, put, fill, teamName, rowMark, failNote } from './dom.js';
 
 const SHORT = { halftime: 'HT', ft: 'FT', aet: 'AET', pens: 'Pens', postponed: 'Postp.', cancelled: 'Canc.', delayed: 'Delayed' };
 const LONG = { halftime: 'Half time', ft: 'Full time', aet: 'After extra time', pens: 'After penalties', postponed: 'Postponed', cancelled: 'Cancelled', delayed: 'Delayed' };
@@ -213,7 +213,7 @@ export function render(el, route, shell) {
     const [groups] = await Promise.all([fetchDay(comps, day), loadRivals()]);
     body.removeAttribute('aria-busy');
     if (groups.every(g => g.error)) {
-      fill(body, emptyNote(t("Can't reach ESPN right now.")),
+      fill(body, failNote(t("Can't reach ESPN right now.")),
         h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, t('Retry'))));
       throw new Error('all competitions failed'); // poller retries with backoff
     }

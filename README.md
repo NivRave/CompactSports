@@ -6,6 +6,10 @@ There is no backend. Your browser fetches data directly from ESPN's public API. 
 
 Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what the app does with data (nothing leaves your device except requests to ESPN and, if you set one up, your own push relay). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
 
+## Report a problem
+
+In the app: **Settings → Report a problem** (also in About, and on any page that fails to load). It prepares an email with the details needed to reproduce the problem; you see all of it, can change it, and send it from your own mail app. Once the repository is public, a GitHub issue will be the other way; for now it is switched off.
+
 ## What it does
 
 - **Competitions:** Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League and Conference League. You can add more from ESPN's catalogue of about 220 (Settings → Competitions → Add competitions), and switch on basketball (NBA) under Settings → Other sports.
@@ -25,6 +29,7 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
 - **Players:** follow a player from their page; they are marked in lineups and listed on My team with their season numbers.
 - **Recap:** after full time, a followed team's match opens with a recap (scorers, key stats, shot map) that can be shared as an image.
 - **Sharing:** a share card for a match, calendar (`.ics`) files, and a floating scoreboard window on desktop Chrome and Edge.
+- **Report a problem** (Settings, About, a page that failed to load while online, a screen that crashed, or an unknown address): prepares an email to the developer with the details needed to reproduce the problem, shown in full and editable, which you send from your own mail app; the app sends nothing itself. The address and the details can also be copied. A button for a prefilled GitHub issue is built but **switched off** (`CONTACT.issues` in `app/config.js`) while the repository is private; it has never been tried.
 - **Languages:** English and Hebrew, with right-to-left layout.
 - **Settings:**
   - time format, theme, language, team colours, spoiler-free mode and start screen
@@ -74,7 +79,7 @@ npm test
 The tests use Node's built-in test runner (Node 20 or newer). They check the ESPN parsing against real responses saved in `tests/fixtures/espn/` and need no network access.
 
 `npm test` also enforces a size and accessibility budget. It fails if:
-- the app grows past 360 KB (125 KB gzipped), or any file grows past 40 KB
+- the app grows past 380 KB (130 KB gzipped), or any file grows past 40 KB
 - a text colour drops below 4.5:1 contrast in either theme
 - the shell loses basic accessibility markers
 

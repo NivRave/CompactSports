@@ -5,7 +5,7 @@ import { fetchSearch, fetchLeagues } from '../providers/espn.js';
 import { matchLeagues } from '../lib/search.js';
 import { cached, TTL } from '../lib/cache.js';
 import { href } from '../lib/router.js';
-import { h, crest, emptyNote, put, fill, teamName } from './dom.js';
+import { h, crest, emptyNote, put, fill, teamName, failNote } from './dom.js';
 
 const memo = new Map(); // results for this visit only: searches are not worth storing on the device
 const find = (q, type) => {
@@ -50,7 +50,7 @@ export function searchBox({ onTeam = null, onPlayer = null, slug = null, autofoc
       section(t('Competitions'), ok(leagues), x => h('li', {}, h('a', { className: 'list-row', href: href.competition(x.slug) }, h('span', { className: 'grow' }, x.name)))),
     ].filter(Boolean);
     const failed = [teams, players].some(r => r.status === 'rejected');
-    fill(results, ...(found.length ? found.flat() : [emptyNote(failed ? t("Can't reach ESPN right now.") : t('Nothing found for "{q}".', { q }))]));
+    fill(results, ...(found.length ? found.flat() : [failed ? failNote(t("Can't reach ESPN right now.")) : emptyNote(t('Nothing found for "{q}".', { q }))]));
   }
   if (autofocus) queueMicrotask(() => input.focus());
   return h('div', { className: 'search-box' }, h('div', { className: 'search-bar' }, input), results);

@@ -4,6 +4,7 @@ import { download } from './extras.js';
 import { pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 import { PUSH_EVENTS } from '../lib/push.js';
 import { fetchLeagues } from '../providers/espn.js';
+import { CONTACT } from '../config.js';
 import { cached, TTL } from '../lib/cache.js';
 import { h, emptyNote, svg, starButton, put, fill } from './dom.js';
 import { canPrompt, promptInstall, standalone, iosHint } from './alerts.js';
@@ -131,7 +132,7 @@ export function render(el, route, shell) {
       status,
       h('p', { className: 'empty' }, t('Settings, favourites and added competitions are saved as a small file you keep. There is no account and nothing is uploaded.')),
       h('p', { className: 'empty' }, t('Followed competitions are listed first on the Matches screen. Hidden ones are not loaded at all. Each shown competition adds one request per refresh. Everything here is stored on this device only.'),
-      h('p', { className: 'empty' }, h('a', { href: '#/about' }, t('About CompactSports')), ' · ', h('a', { href: 'https://github.com/NivRave/CompactSports', rel: 'noopener', target: '_blank' }, t('Source code (MIT)')))));
+      h('p', { className: 'empty' }, h('a', { href: '#/about' }, t('About CompactSports')), ' · ', h('a', { href: '#/report' }, t('Report a problem')), CONTACT.issues && [' · ', h('a', { href: CONTACT.repo, rel: 'noopener', target: '_blank' }, t('Source code (MIT)'))])));
   };
   draw();
 }

@@ -8,7 +8,7 @@ import { dayKey, monthTtl } from '../lib/day.js';
 import { renderSchedule } from './schedule.js';
 import { renderInsights, renderWhatIf } from './insights.js';
 import { href, compTabs, hasTable } from '../lib/router.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton, put, fill, teamName, rowMark, playerStar } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, put, fill, teamName, rowMark, playerStar, failNote } from './dom.js';
 import { getPrefs, updatePrefs, toggleComp, allCompetitions, orderedCompetitions, findCompetition } from '../lib/prefs.js';
 
 export function renderList(el, route, shell) {
@@ -148,7 +148,7 @@ export function renderCompetition(el, route, shell) {
   const fail = () => {
     if (!live) return;
     body.removeAttribute('aria-busy');
-    fill(body, emptyNote(t("Can't reach ESPN right now.")),
+    fill(body, failNote(t("Can't reach ESPN right now.")),
       h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, t('Retry'))));
   };
 

@@ -1,7 +1,6 @@
 import { h, put } from './dom.js';
 import { t } from '../lib/i18n.js';
-
-const REPO = 'https://github.com/NivRave/CompactSports';
+import { CONTACT } from '../config.js';
 
 // Why the app exists, what it does with data, where the data comes from, and the licence.
 export function render(el, route, shell) {
@@ -14,7 +13,12 @@ export function render(el, route, shell) {
       h('p', {}, t('No analytics, no trackers, no cookies. Your settings and favourites stay on this device. The app talks only to ESPN for scores and, if you set one up, to your own push relay.'))),
     ...section(t('Data'),
       h('p', {}, t("Scores and statistics come from ESPN's public website data, which is unofficial and may change. CompactSports is not affiliated with ESPN. Momentum is CompactSports' own estimate."))),
+    ...section(t('Contact'),
+      h('p', {}, t('Found a problem or have an idea? It opens a draft in your own mail app that you can read and change before sending; the app sends nothing itself.'), ' ',
+        h('a', { href: '#/report' }, t('Report a problem')))),
     ...section(t('Open source'),
-      h('p', {}, t('MIT licence. Source code, issues and the privacy statement:'), ' ', h('a', { href: REPO, rel: 'noopener', target: '_blank' }, 'github.com/NivRave/CompactSports'))),
+      // B5: the repository is private until CONTACT.issues is on, so no link to it until then.
+      CONTACT.issues ? h('p', {}, t('MIT licence. Source code, issues and the privacy statement:'), ' ', h('a', { href: CONTACT.repo, rel: 'noopener', target: '_blank' }, CONTACT.repo.replace('https://', '')))
+        : h('p', {}, t('Open source under the MIT licence.'))),
   );
 }
