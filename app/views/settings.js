@@ -21,6 +21,15 @@ function choice(legend, name, options, value, onPick) {
       h('span', {}, label)))));
 }
 
+// S2: a language change redraws the page and flips its direction. Keep the Language row where it was on screen,
+// and the page against both edges.
+function keepInView(id, change) {
+  const before = document.getElementById(id)?.getBoundingClientRect().top;
+  change();
+  const after = document.getElementById(id)?.getBoundingClientRect().top;
+  scrollTo({ left: 0, top: before == null || after == null ? scrollY : scrollY + after - before });
+}
+
 const iconBtn = (label, text, onclick, extra = {}) => h('button', { type: 'button', className: 'mini-btn', 'aria-label': label, onclick, ...extra }, text);
 const chevron = d => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d }));
 const UP = 'M6 15l6-6 6 6', DOWN = 'M6 9l6 6 6-6';
@@ -40,7 +49,7 @@ export function render(el, route, shell) {
       h('div', { className: 'settings' },
         choice(t('Time format'), 'time', [['24', t('24-hour')], ['12', t('12-hour')]], p.time, v => set(q => ({ ...q, time: v }))),
         choice(t('Theme'), 'theme', [['auto', t('Auto')], ['light', t('Light')], ['dark', t('Dark')]], p.theme, v => set(q => ({ ...q, theme: v }))),
-        choice(t('Language'), 'lang', [['auto', t('Auto')], ['en', 'English'], ['he', 'עברית']], p.lang, v => set(q => ({ ...q, lang: v }))),
+        choice(t('Language'), 'lang', [['auto', t('Auto')], ['en', 'English'], ['he', 'עברית']], p.lang, v => keepInView('set-lang', () => set(q => ({ ...q, lang: v })))),
         h('label', { className: 'setting toggle' },
           h('span', {}, h('strong', {}, t('Team colours')), h('small', {}, t('Use my team\'s colour for links and buttons where it is easy to read'))),
           h('input', { type: 'checkbox', checked: p.teamColours, onchange: e => set(q => ({ ...q, teamColours: e.target.checked })) })),
