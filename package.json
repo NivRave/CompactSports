@@ -4,6 +4,10 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check-espn": "node scripts/espn-check.mjs"
+    "check-espn": "node scripts/espn-check.mjs",
+    "check-layout": "node scripts/check-layout.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
   }
 }

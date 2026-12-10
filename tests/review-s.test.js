@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { scoreLine } from '../app/views/alerts.js';
+import { fixtureFor, ROUTES } from '../scripts/check-layout.mjs';
 
 const src = f => readFileSync(new URL('../app/' + f, import.meta.url), 'utf8');
 const css = src('styles/app.css') + src('styles/more.css');
@@ -24,4 +25,14 @@ test('S3: pinned bars take their offsets from the title bar height', () => {
     assert.match(css, new RegExp(`${sel.replace(/\./g, '\\.')} \\{ position: sticky; top: var\\(--(bar-h|pin)\\)`), sel);
   }
   assert.match(css, /\.group\[id\] \{ scroll-margin-top: calc\(var\(--pin\) \+ var\(--strip-h\)\); \}/);
+});
+
+test('L1: the layout check answers ESPN from the saved responses', () => {
+  const S = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
+  assert.ok(fixtureFor(S + 'eng.1/summary?event=401879212').header, 'a saved match');
+  assert.ok(fixtureFor(S + 'uefa.champions/scoreboard?dates=20261209').events.some(e => e.status.type.state === 'in'), 'the live evening');
+  assert.deepEqual(fixtureFor(S + 'eng.1/scoreboard?dates=20260101'), { events: [] }, 'an unsaved day has no matches');
+  assert.ok(fixtureFor('https://site.web.api.espn.com/apis/common/v3/sports/soccer/eng.1/athletes/280555/overview'), 'a player overview');
+  assert.equal(fixtureFor(S + 'eng.1/summary?event=1'), null, 'unknown: answered 404');
+  assert.ok(ROUTES.includes('#/settings') && ROUTES.length >= 30);
 });

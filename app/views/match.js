@@ -68,8 +68,10 @@ function header(m, slug, hide = false) {
   const comp = known ? h('a', { className: 'mh-comp', href: href.competition(slug) }, known.name)
     : h('span', { className: 'mh-comp' }, m.compName || '');
   // Team pages cover football; basketball teams are shown without a link.
-  const team = side => h('span', { className: 'mh-team' }, crest(side),
-    side.id && m.sport !== 'basketball' ? teamName(side.id, side.name, 'a', { href: href.team(slug, side.id) }) : h('span', {}, side.name), follow(side));
+  // The crest is part of the team link, so the link is a full-size tap target (L1).
+  const team = side => h('span', { className: 'mh-team' },
+    side.id && m.sport !== 'basketball' ? h('a', { className: 'mh-link', href: href.team(slug, side.id) }, crest(side), teamName(side.id, side.name))
+      : [crest(side), h('span', {}, side.name)], follow(side));
   return h('div', { className: 'match-head' + (m.state === 'in' ? ' is-live' : '') },
     comp,
     h('div', { className: 'mh-row' }, team(m.home), centre, team(m.away)),

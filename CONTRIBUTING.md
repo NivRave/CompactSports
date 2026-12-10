@@ -16,12 +16,14 @@ Thanks for helping. CompactSports stays small on purpose: compact, convenient, a
 ```sh
 python -m http.server 8000 -d app   # run at http://localhost:8000
 npm test                            # unit tests, size and accessibility budget
+npm run check-layout                # every screen in headless Chrome at 360 px (after npm install)
 npm run check-espn                  # from a home connection: has ESPN changed?
 ```
 
 - Write the test first. For new ESPN data, save a real response under `tests/fixtures/espn/` and test the parser against it.
 - New interface text goes through `t('…')` and needs a Hebrew entry in `app/i18n/he.js` (a test checks).
 - New screens follow `design-system/compactsports/MASTER.md`: tokens only, 44 px touch targets, AA contrast in both themes.
+- Run `npm test` and `npm run check-layout` before merging to `master`; both must pass.
 - Keep commits focused; describe the user-visible change.
 
 ## Reporting problems

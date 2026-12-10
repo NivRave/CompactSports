@@ -1,0 +1,244 @@
+#!/usr/bin/env node
+// L1: open every screen in a real browser at 360 × 800, in English and Hebrew, light and dark, with saved
+// ESPN responses, and fail on layout bugs that Node tests can't see. Saves a screenshot per screen in layout-shots/.
+//   npm run check-layout                 every screen
+//   npm run check-layout -- settings     only routes containing "settings"
+//   npm run check-layout -- --live       the deployed site instead of app/ (ESPN still answered from saved responses)
+// Needs Chrome or Edge installed (playwright-core drives it; nothing is downloaded and nothing ships in app/).
+import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { extname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const APP = new URL('../app/', import.meta.url);
+const FX = new URL('../tests/fixtures/espn/', import.meta.url);
+const SHOTS = new URL('../layout-shots/', import.meta.url);
+const LIVE = process.argv.includes('--live');
+// cs.test is not a secure context, so the service worker stays off and every request is ours.
+const ORIGIN = LIVE ? 'https://compactsports.pages.dev' : 'http://cs.test';
+const NOW = new Date('2026-12-09T18:30:00Z'); // the saved Champions League evening: live matches, Arsenal at home later
+const W = 360, H = 800;
+
+export const ROUTES = [
+  '#/', '#/matches/20261208', '#/ticker', '#/big', '#/search', '#/my', '#/my/pick', '#/settings', '#/about', '#/competitions',
+  '#/competition/eng.1', '#/competition/eng.1/matches/202612', '#/competition/fra.1/matches/202612', '#/competition/eng.1/scorers', '#/competition/eng.1/assists',
+  '#/competition/eng.1/insights', '#/competition/eng.1/whatif',
+  '#/competition/uefa.champions', '#/competition/uefa.champions/matches/202612', '#/competition/uefa.champions/bracket',
+  '#/competition/ger.1', '#/competition/nba',
+  '#/match/eng.1/401879212', '#/match/eng.1/401879212/lineups', '#/match/eng.1/401879212/stats', '#/match/eng.1/401879212/commentary',
+  '#/match/uefa.champions/401915282', '#/match/esp.1/401882849', '#/match/nba/401937079',
+  '#/team/eng.1/359', '#/team/eng.1/359/squad', '#/team/eng.1/359/stats', '#/team/eng.1/359/seasons',
+  '#/player/eng.1/280555', '#/vs/eng.1/359/360', '#/nowhere',
+];
+
+// Saved responses by name; the dated Champions League evening uses the 18:27 live snapshot.
+const ALIAS = { 'scoreboard-uefa.champions-20261209': 'scoreboard-uefa.champions-20261209-live-1827',
+  'summary-uefa.champions-401915282': 'summary-uefa.champions-401915282-live', 'team-all-360-schedule': 'team-all-359-schedule' };
+export function fixtureFor(url) {
+  const u = new URL(url), p = u.pathname, q = u.searchParams;
+  let m, name = null;
+  if (p.includes('/leagues/dropdown')) name = 'leagues-soccer';
+  else if (p.endsWith('/search')) name = `search-${q.get('type') === 'player' ? 'player-saka' : 'team-arsenal'}`;
+  else if ((m = p.match(/\/sports\/\w+\/([\w.]+)\/scoreboard$/))) {
+    const d = q.get('dates');
+    name = d ? `scoreboard-${m[1]}-${d}` : `scoreboard-${m[1]}`;
+    if (d && !exists(ALIAS[name] ?? name)) return { events: [] }; // a day or month nobody saved: no matches
+  } else if ((m = p.match(/\/sports\/\w+\/([\w.]+)\/standings$/))) name = `standings-${m[1]}${q.get('season') ? '-' + q.get('season') : ''}`;
+  else if ((m = p.match(/\/sports\/\w+\/([\w.]+)\/summary$/))) name = `summary-${m[1]}-${q.get('event')}`;
+  else if ((m = p.match(/\/sports\/\w+\/([\w.]+)\/statistics$/))) name = `statistics-${m[1]}`;
+  else if ((m = p.match(/\/sports\/\w+\/([\w.]+)\/teams\/(\d+)\/(schedule|roster)$/))) {
+    name = `team-${m[1]}-${m[2]}-${m[3] === 'roster' ? 'roster' : q.get('fixture') === 'true' ? 'fixtures' : 'schedule'}${q.get('season') ? '-' + q.get('season') : ''}`;
+  } else if ((m = p.match(/leagues\/([\w.]+)\/seasons\/\d+\/types\/1\/teams\/(\d+)\/statistics$/))) name = `team-stats-${m[1]}-${m[2]}`;
+  else if ((m = p.match(/(?:leagues|soccer)\/([\w.]+)\/athletes\/(\d+)(\/overview)?$/))) name = `athlete-${m[1]}-${m[2]}${m[3] ? '-overview' : ''}`;
+  name = ALIAS[name] ?? name;
+  return name && exists(name) ? JSON.parse(readFileSync(new URL(name + '.json', FX), 'utf8')) : null;
+}
+const exists = name => existsSync(new URL(name + '.json', FX));
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const CREST = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#888"/></svg>';
+const ARSENAL = { id: '359', name: 'Arsenal', short: 'ARS', logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/359.png', color: '#e20520', altColor: '#132257', league: 'eng.1' };
+
+// Runs in the page after it settles; returns a list of problems.
+function inspect([vw, vh]) {
+  const problems = [];
+  const visible = el => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !el.closest('[hidden], .sr-only, dialog:not([open])'); };
+  const label = el => el.closest('.topbar, .bottomnav, .tabs, .daybar') ? `${el.tagName.toLowerCase()}${el.className ? '.' + String(el.className).split(' ')[0] : ''} in ${el.closest('.topbar, .bottomnav, .tabs, .daybar').className.split(' ')[0]}`
+    : `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}"`;
+
+  // 1. Nothing wider than the screen. A phone widens the layout viewport to fit an overflow, so innerWidth
+  // would grow with it: compare with the screen width instead. Content inside a scrolling or clipping box is fine.
+  if (document.documentElement.scrollWidth > vw) problems.push(`page is ${document.documentElement.scrollWidth} px wide (screen ${vw})`);
+  const clipped = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true; return false; };
+  const wide = [...document.body.querySelectorAll('*')].filter(el => {
+    if (!visible(el) || clipped(el) || getComputedStyle(el).position === 'fixed' && el.tagName === 'DIALOG') return false;
+    const r = el.getBoundingClientRect();
+    return r.right > vw + 1 || r.left < -1;
+  });
+  for (const el of wide.filter(el => !wide.includes(el.parentElement)).slice(0, 5)) {
+    const r = el.getBoundingClientRect();
+    problems.push(`${label(el)} spans ${Math.round(r.left)}..${Math.round(r.right)} px`);
+  }
+
+  // N1: a day or month bar's title is centred on its arrows.
+  for (const bar of document.querySelectorAll('.daybar')) {
+    const day = bar.querySelector('.day'), arrow = bar.querySelector('.icon-btn');
+    if (!day || !arrow || !visible(bar)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(day);
+    const text = range.getBoundingClientRect(), a = arrow.getBoundingClientRect();
+    const off = (text.top + text.bottom) / 2 - (a.top + a.bottom) / 2;
+    if (Math.abs(off) > 2) problems.push(`"${day.textContent}" sits ${Math.round(off)} px off its arrows' centre`);
+  }
+
+  // 2. Stray text from a bad render.
+  const text = document.body.innerText;
+  for (const bad of ['[object', 'undefined', 'NaN']) if (text.includes(bad)) problems.push(`text contains "${bad}"`);
+  for (const bad of ['null', 'false']) if (new RegExp(`(^|\\s)${bad}(\\s|$)`).test(text)) problems.push(`text contains "${bad}"`);
+
+  // 3. Every control is at least 40 × 40 px (its label counts) and has a name. Links inside running text are exempt.
+  const controls = document.querySelectorAll('a[href], button, input:not([type=hidden]), select, summary, [role=button], [tabindex="0"]');
+  for (const el of controls) {
+    if (!visible(el) && !(el.matches('input') && el.closest('label') && visible(el.closest('label')))) continue;
+    if (el.closest('dialog:not([open])')) continue;
+    if (el.tagName === 'A' && getComputedStyle(el).display === 'inline' && el.parentElement.closest('p, li, small') && el.parentElement.textContent.trim() !== el.textContent.trim()) continue;
+    const box = (el.closest('label') ?? el).getBoundingClientRect();
+    if (box.width < 39.5 || box.height < 39.5) problems.push(`${label(el)} is ${Math.round(box.width)} × ${Math.round(box.height)} px`);
+    const name = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') && document.getElementById(el.getAttribute('aria-labelledby'))?.textContent
+      || (el.labels?.length && [...el.labels].map(l => l.textContent).join('')) || el.textContent || el.getAttribute('title') || el.querySelector('img[alt]')?.alt || '';
+    if (!name.trim()) problems.push(`${label(el)} has no accessible name`);
+  }
+  return problems;
+}
+
+// After scrolling down: the title bar, tabs, secondary bar, table headings and bottom navigation are
+// where they belong, the pinned stack fits the height budget, and a match page shows its score in the title.
+function pinned([vw, vh]) {
+  const problems = [];
+  const shown = el => el && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden';
+  const box = el => el.getBoundingClientRect();
+  const top = box(document.querySelector('.topbar'));
+  if (Math.abs(top.top) > 1) problems.push(`title bar is at ${Math.round(top.top)} px after scrolling`);
+  const nav = box(document.querySelector('.bottomnav'));
+  if (Math.abs(nav.bottom - vh) > 1 || Math.abs(nav.left) > 1 || Math.abs(nav.right - vw) > 1) problems.push(`bottom navigation is at ${Math.round(nav.left)},${Math.round(nav.bottom)} after scrolling`);
+  let edge = top.bottom;
+  const tabs = [...document.querySelectorAll('main .tabs')].find(shown);
+  if (tabs) {
+    if (Math.abs(box(tabs).top - edge) > 1) problems.push(`tabs are at ${Math.round(box(tabs).top)} px after scrolling (should be ${Math.round(edge)})`);
+    edge = box(tabs).bottom;
+  }
+  const bar = [...document.querySelectorAll('main .daybar, main .table-tools')].find(el => shown(el) && !el.closest('.pane-list'));
+  if (bar && box(bar.parentElement).bottom > edge + box(bar).height) {
+    if (Math.abs(box(bar).top - edge) > 1) problems.push(`${bar.className} is at ${Math.round(box(bar).top)} px after scrolling (should be ${Math.round(edge)})`);
+    edge = box(bar).bottom;
+  }
+  // A table that runs under the pinned bars keeps its headings visible right below them.
+  const table = [...document.querySelectorAll('main table.standings')].find(t => t.tHead && box(t).top < edge && box(t).bottom > edge + 80);
+  if (table) {
+    const th = box(table.tHead.rows[0].cells[0]);
+    if (Math.abs(th.top - edge) > 1) problems.push(`table headings are at ${Math.round(th.top)} px after scrolling (should be ${Math.round(edge)})`);
+    edge = th.bottom;
+  }
+  if (edge > 145) problems.push(`pinned bars take ${Math.round(edge)} px (budget about 140)`);
+  if (location.hash.startsWith('#/match/') && document.querySelector('.mh-score') && !document.getElementById('title').textContent.includes('–')) {
+    problems.push(`match title "${document.getElementById('title').textContent}" has no score after scrolling`);
+  }
+  return problems;
+}
+
+// As a page opens: a match page's title has no score while the big score is on screen, and a page that opens
+// scrolled to a day (a competition's month) shows that day's heading right under the pinned bars.
+function atLoad() {
+  const big = document.querySelector('.mh-score');
+  if (big && big.getBoundingClientRect().top > 100 && document.getElementById('title').textContent.includes('–')) return ['match title shows the score while the score header is on screen'];
+  // At the top, or at the very bottom (the day is near the month's end and can't come any higher), there is nothing to judge.
+  if (scrollY === 0 || scrollY + innerHeight >= document.documentElement.scrollHeight - 1) return [];
+  const bars = [...document.querySelectorAll('.topbar, main .tabs, main .daybar')].map(el => el.getBoundingClientRect().bottom);
+  const edge = Math.max(...bars);
+  const day = [...document.querySelectorAll('.group[id]')].find(g => g.getBoundingClientRect().bottom > edge + 2);
+  const at = day?.getBoundingClientRect().top;
+  return at === undefined || Math.abs(at - edge) <= 2 ? [] : [`opened at a day whose heading is at ${Math.round(at)} px, under the pinned bars ending at ${Math.round(edge)} px`];
+}
+
+// S2: tapping the other language keeps the page against both edges and the Language row on screen.
+async function switchLanguage(page, lang) {
+  await page.evaluate(() => document.getElementById('set-lang').scrollIntoView({ block: 'center' }));
+  await page.locator(`[aria-labelledby="set-lang"] input[value="${lang === 'en' ? 'he' : 'en'}"]`).check();
+  await page.waitForTimeout(150);
+  return (await page.evaluate(([vw, vh]) => {
+    const row = document.getElementById('set-lang').getBoundingClientRect(), out = [];
+    if (scrollX !== 0 || document.documentElement.scrollWidth > vw) out.push(`after switching language the page is shifted (${scrollX}) or ${document.documentElement.scrollWidth} px wide`);
+    if (row.top < 0 || row.bottom > vh) out.push(`after switching language the Language row is off screen (top ${Math.round(row.top)} px)`);
+    return out;
+  }, [W, H])).concat(await page.evaluate(inspect, [W, H]));
+}
+
+async function launch() {
+  const { chromium } = await import('playwright-core'); // loaded here, so npm test can import fixtureFor without it
+  for (const channel of ['chrome', 'msedge']) {
+    try { return await chromium.launch({ channel }); } catch { /* try the next */ }
+  }
+  throw new Error('check-layout needs Chrome or Edge installed');
+}
+
+async function run() {
+  const only = process.argv.slice(2).find(a => !a.startsWith('--'));
+  const routes = ROUTES.filter(r => !only || r.includes(only));
+  mkdirSync(SHOTS, { recursive: true });
+  const browser = await launch();
+  const missing = new Set();
+  let failed = 0;
+  const variants = [['en', 'light'], ['en', 'dark'], ['he', 'light'], ['he', 'dark']];
+  await Promise.all(variants.map(async ([lang, theme]) => {
+    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Asia/Jerusalem', locale: 'en-GB', colorScheme: theme, serviceWorkers: 'block' });
+    await context.route('**/*', route => {
+      const url = route.request().url();
+      if (url.startsWith(ORIGIN) && LIVE) return route.continue();
+      if (url.startsWith(ORIGIN)) {
+        const path = new URL(url).pathname.replace(/^\/$/, '/index.html').slice(1);
+        const file = new URL(path, APP);
+        return existsSync(file) ? route.fulfill({ body: readFileSync(file), contentType: TYPES[extname(path)] ?? 'application/octet-stream' }) : route.fulfill({ status: 404 });
+      }
+      if (url.startsWith('https://a.espncdn.com/')) return route.fulfill({ body: CREST, contentType: 'image/svg+xml' });
+      if (/espn\.com\//.test(url)) {
+        const json = fixtureFor(url);
+        if (!json) missing.add(url.replace(/^https:\/\//, ''));
+        return route.fulfill(json ? { json } : { status: 404, json: {} });
+      }
+      return route.abort();
+    });
+    const prefs = { teams: [ARSENAL], primary: '359', welcomed: true, hintSeen: true, wakeHintSeen: true, lang, theme };
+    await context.addInitScript(p => { try { localStorage.setItem('csp:prefs', p); } catch {} }, JSON.stringify(prefs));
+    const page = await context.newPage();
+    await page.clock.setFixedTime(NOW);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    for (const hash of routes) {
+      errors.length = 0;
+      await page.goto('about:blank');
+      await page.goto(ORIGIN + '/' + hash);
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(150);
+      const name = `${hash.replace(/^#\/?/, '').replace(/\//g, '_') || 'matches'}-${lang}-${theme}`;
+      await page.screenshot({ path: fileURLToPath(new URL(name + '.png', SHOTS)) });
+      const problems = [...await page.evaluate(inspect, [W, H]), ...await page.evaluate(atLoad), ...errors.map(e => 'script error: ' + e)];
+      // A spacer makes every screen scrollable, even a short one; real wheel scrolls so scroll-direction code runs.
+      await page.evaluate(h => { const d = document.createElement('div'); d.style.height = h + 'px'; document.querySelector('main').append(d); }, H);
+      for (const dy of [500, 40000]) {
+        await page.mouse.wheel(0, dy);
+        await page.waitForTimeout(400);
+        problems.push(...await page.evaluate(pinned, [W, H]));
+      }
+      if (hash === '#/settings') problems.push(...await switchLanguage(page, lang));
+      if (problems.length) { failed++; console.log(`FAIL ${hash} (${lang}, ${theme})\n  ${[...new Set(problems)].join('\n  ')}`); }
+    }
+    await context.close();
+  }));
+  await browser.close();
+  if (missing.size) console.log(`No saved response for ${missing.size} request(s) (answered 404):\n  ${[...missing].sort().join('\n  ')}`);
+  const total = routes.length * variants.length;
+  console.log(`${total - failed}/${total} screen loads clean at ${W} × ${H}${LIVE ? ' on ' + ORIGIN : ''}. Screenshots: layout-shots/`);
+  process.exit(failed ? 1 : 0);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch(e => { console.error(e); process.exit(1); });

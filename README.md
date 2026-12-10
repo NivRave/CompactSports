@@ -63,7 +63,7 @@ Browsers don't load JavaScript modules from `file://` pages, so serve the folder
 python -m http.server 8000 -d app
 ```
 
-Then open <http://localhost:8000>. There is no build step and there are no dependencies.
+Then open <http://localhost:8000>. There is no build step, and the app has no dependencies. The only package in `package.json` is `playwright-core`, a development dependency for the layout check below; nothing from it ships in `app/`.
 
 ## Test
 
@@ -77,6 +77,26 @@ The tests use Node's built-in test runner (Node 20 or newer). They check the ESP
 - the app grows past 360 KB (125 KB gzipped), or any file grows past 40 KB
 - a text colour drops below 4.5:1 contrast in either theme
 - the shell loses basic accessibility markers
+
+## Check the layout in a real browser
+
+```sh
+npm install                          # once: installs playwright-core (development only)
+npm run check-layout                 # every screen
+npm run check-layout -- settings     # only screens whose route contains "settings"
+npm run check-layout -- --live       # the deployed site instead of app/
+```
+
+Node tests can't lay out a page, so this opens 36 screens in headless Chrome (or Edge, if Chrome isn't installed) at 360 × 800, in English and Hebrew, light and dark. That's 144 loads. ESPN is answered from `tests/fixtures/espn/` and the clock is fixed at 9 Dec 2026, 18:30 UTC, so no network is needed except for `--live`. It exits 1 if:
+- the page is wider than the screen, or any element sticks out past either edge
+- after scrolling, the title bar, tabs, day or month bar, table headings or bottom navigation have moved; the pinned bars take more than about 140 px; or a match page's title has no score
+- a match page shows the score in its title while the score header is still on screen, or a month opens with a day heading hidden under the bars
+- a day or month bar's title is off its arrows' centre
+- switching language on Settings shifts the page or loses the Language row
+- visible text contains `[object`, `undefined`, `NaN`, `null` or `false`
+- a control is smaller than 40 × 40 px (its label counts; links inside running text don't) or has no accessible name
+
+It saves a screenshot of each load in `layout-shots/` (not committed) to review by eye. Run it with `npm test` before every merge to `master`. Screens reached only through a tap (dialogs, the player sheet, the day picker) aren't covered.
 
 ## Check ESPN still answers the way the app expects
 
@@ -121,6 +141,7 @@ Either:
   - `styles/`: `tokens.css` (colour and size tokens) and `app.css`
 - `relay/`: the optional push relay
 - `scripts/espn-check.mjs`: the ESPN change detector
+- `scripts/check-layout.mjs`: the layout check (development only)
 - `tests/`: tests and saved ESPN responses (`tests/fixtures/espn/`)
 - `design-system/compactsports/MASTER.md`: the design rules
 - `docs/superpowers/`: specs and plans for each step

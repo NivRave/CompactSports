@@ -201,3 +201,11 @@ main:has(.table-tools) .standings thead th { top: calc(var(--pin) + var(--strip-
 .pins-down main:has(.standings thead) .table-tools { visibility: hidden; }
 .pins-down main:has(.standings thead) .standings thead th { top: var(--pin); }
 .group[id] { scroll-margin-top: calc(var(--pin) + var(--strip-h)); }
+
+/* L1: every control is at least 40 × 40 px. Links in 40 px table rows fill the row; standalone links get the height. */
+.standings a.team { min-height: 40px; }
+.standings a.name, a.pname { display: block; line-height: 40px; }
+.mh-link { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
+.player { min-height: 40px; }
+.pl-hit { fill: transparent; }
+.compare-side, .team-id a, .team-meta a, p.empty > a:only-child { display: inline-flex; align-items: center; min-height: 40px; min-width: 40px; }

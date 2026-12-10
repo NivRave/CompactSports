@@ -464,6 +464,7 @@ Fixes from `review/2026-12-10-settings-and-sticky-findings.md` (the owner's Andr
 | S2 Switching language moves the screen | `review/s2-language` | done |
 | S3 Tabs and day bar scroll away | `review/s3-pinned` | done |
 | N1 Month title not centred | `review/n1-l1` | done |
+| L1 Layout check (`npm run check-layout`) | `review/n1-l1` | done |
 
 ## Calls made
 - **S1 cause, confirmed in the browser:** the review's diagnosis was right. The floated full-width `legend` pushed each `.checks` block beside it, starting at 344 px on a 360 px screen. Chrome in phone mode then widened the layout viewport to 482 px (English) or shifted it 107 px left (Hebrew), which is why the bottom navigation disappeared.
@@ -486,5 +487,18 @@ Fixes from `review/2026-12-10-settings-and-sticky-findings.md` (the owner's Andr
 - **S3 jump targets:** `.group[id]` has `scroll-margin-top` equal to the stack above it (134 px on a competition's month). With room to scroll, 11 Dec landed with its heading exactly at 134 px. None of the saved months has room below its jump target, so the layout check judges the landing only when the page isn't already scrolled to the bottom; the margin was checked by hand with a spacer.
 - **S3 desktop:** at 1280 px the list pane, its day bar (now pinned to the top of the pane, which scrolls on its own) and the match tabs all stayed at 48 px after scrolling.
 - **S3 check:** run against the code before S3, the layout check fails on tabs (164 loads), day bars (16), match titles (28) and table headings (4). Every screen is made scrollable with an 800 px spacer, then checked after 500 px and again at the bottom, so short screens are checked too.
+- **S3 not merged on its own:** with `npm test` passing (253 tests) and the layout check finding no overflow, stray text or pinning problem on 144 loads, the check still failed on tap targets under 40 px that were already there. Unlike S1, nothing was urgent, so S3 and N1 waited on their branches and were merged together with L1 once the whole check passed.
 - **N1 cause:** in a competition's month bar the title is a `span`. As a flex item it becomes a block 40 px tall (the bar's `min-height`), and its text sits at the top, 10 px above the arrows' centre in English and Hebrew. The Matches day bar uses a `button`, which centres its text, so it was already centred (0.1 px).
 - **N1 fix:** `.daybar .day` is a grid that centres its content. The month title is now 0.1 px off centre in both languages. The layout check measures every day and month bar's title against its arrows and fails beyond 2 px; it fails on 12 loads without the fix.
+- **L1 tool:** `playwright-core` as the only development dependency. It drives the installed Chrome (or Edge), so no browser download, and nothing from it ships in `app/` (the app has no `package.json` imports; the size budget test covers `app/` only). `npm test` doesn't need it: the script loads it only when it launches a browser.
+- **L1 setup:** each screen is served from `app/` on a made-up origin (`http://cs.test`, not a secure context, so no service worker), with every ESPN request answered from `tests/fixtures/espn/`, crests replaced by a grey circle, and the clock fixed at 9 Dec 2026, 18:30 UTC (the saved Champions League evening, with live matches). Arsenal is followed and is my team. 36 routes × English and Hebrew × light and dark = 144 loads, in about four minutes.
+- **L1 what it checks:** overflow against the 360 px screen (not `innerWidth`, see S1); stray text; controls under 40 × 40 px (a checkbox's label counts, links inside running text are exempt) or with no accessible name; script errors; pinned bars after a 500 px scroll and at the bottom, and their height budget; the match title with and without the score; landing on a day; bar titles centred; and Settings' language switch.
+- **L1 found 1,112 undersized controls on 72 loads, all present before this batch.** Fixed:
+  - Team links in tables, scorer and assist names, and squad names now fill their 40 px row (they were 20 px tall).
+  - A match header's crest is now part of its team link, so the link is 62 px tall instead of 18, with no visual change; the crest now opens the team too.
+  - Lineup list rows are 40 px tall (were 36).
+  - Pitch markers have a transparent 9 × 10.5 unit tap area, about 41 × 48 px at 360 px (were 32 px wide).
+  - The compare heading's team links, My team's team name, the player page's "Team" link, and links that make up a whole paragraph ("Skip for now", "Go to matches", "Add or hide competitions in Settings") are at least 40 × 40 px.
+- **L1 result:** 144 of 144 loads clean, and 254 tests pass. `--live` runs the same check against the deployed site.
+- **Not covered by L1:** screens reached only through a tap (dialogs, the player sheet, the day picker, the competition catalogue), player compare (`#/pvs`, no second saved player), and six requests with no saved response: five teams' schedules (from the team, My team and compare pages) and Manchester United's season stats (compare). Those parts show the app's error state; the check lists them.
+- **Noticed, not fixed:** on a Hebrew player page the height `5' 10"` shows its quote marks out of place (a right-to-left ordering problem in ESPN's text). It isn't part of this review.
