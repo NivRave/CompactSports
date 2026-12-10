@@ -3,7 +3,35 @@
 
 export const contactEmail = c => (c.email?.length === 2 ? c.email.join('@') : null);
 
+const two = n => String(n).padStart(2, '0');
+// Local time in ISO form with its offset from UTC in minutes, e.g. 2026-12-10T09:41:05+02:00.
+const localIso = (now, offset) => new Date(now.getTime() + offset * 60000).toISOString().slice(0, 19)
+  + (offset < 0 ? '-' : '+') + two(Math.floor(Math.abs(offset) / 60)) + ':' + two(Math.abs(offset) % 60);
+const onOff = v => (v ? 'on' : 'off');
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 // The lines of the details block. Labels and values stay in English, so the owner can always read them.
+// Only what helps reproduce a problem: settings that change behaviour, and counts (never names) of what is followed.
 export function reportDetails(e) {
-  return [`App: ${e.app || 'unknown'}`, `Page: ${e.page}`];
+  const p = e.prefs;
+  const lines = [
+    `App: ${e.app || 'unknown'}`,
+    `Page: ${e.page}`,
+    `Time: ${localIso(e.now, e.offset)} (${e.timeZone})`,
+    `Language: ${e.lang}`,
+    `Theme: ${p.theme} → ${e.dark ? 'dark' : 'light'}`,
+    `Display: ${e.standalone ? 'installed app' : 'browser tab'}, ${e.width} × ${e.height}, pixel ratio ${e.dpr}`,
+    `Browser: ${e.ua}`,
+    `Online: ${e.online ? 'yes' : 'no'}`,
+    `Settings: data saver ${onOff(p.dataSaver)}, refresh ${p.refresh ? p.refresh + ' s' : 'manual'}, spoiler-free ${p.spoilers}, `
+      + `team colours ${onOff(p.teamColours)}, time ${p.time}-hour, basketball ${onOff(p.sports?.nba)}`,
+    `Followed: ${count(p.teams.length, 'team')}, ${count(p.players.length, 'player')}`,
+  ];
+  if (e.failed?.length) lines.push('Recent failed requests:', ...e.failed.map(f => `  ${f.time} ${f.what} (${f.status})`));
+  if (e.error) {
+    const head = `${e.error.name}: ${e.error.message}`;
+    const stack = String(e.error.stack ?? '').split('\n').map(l => l.trim()).filter(l => l && l !== head);
+    lines.push(`Error: ${head}`, ...stack.slice(0, 3).map(l => '  ' + l));
+  }
+  return lines;
 }

@@ -1,6 +1,8 @@
 // B2: report a problem. Everything is prepared here and shown in full; the reporter sends it themselves.
 import { h, put } from './dom.js';
-import { t } from '../lib/i18n.js';
+import { t, getLang } from '../lib/i18n.js';
+import { getPrefs } from '../lib/prefs.js';
+import { standalone } from './alerts.js';
 import { CONTACT } from '../config.js';
 import { contactEmail, reportDetails } from '../lib/report.js';
 
@@ -16,7 +18,14 @@ export function render(el, route, shell) {
   const box = h('pre', { className: 'report-details', dir: 'ltr', tabindex: '0', 'aria-label': t('Details') });
   const include = h('input', { type: 'checkbox', checked: true, onchange: () => draw() });
   const mail = h('a', { className: 'btn report-btn' }, t('Send an email'));
-  let env = { app: null, page: page ?? (location.hash || '#/') };
+  const root = document.documentElement, now = new Date();
+  let env = {
+    app: null, page: page ?? (location.hash || '#/'),
+    now, offset: -now.getTimezoneOffset(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    lang: getLang(), dark: root.dataset.theme === 'dark' || (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches),
+    standalone: standalone(), width: innerWidth, height: innerHeight, dpr: devicePixelRatio,
+    ua: navigator.userAgent, online: navigator.onLine, prefs: getPrefs(), failed: [], error: null,
+  };
   const draw = () => {
     const lines = reportDetails(env);
     box.textContent = lines.join('\n');
