@@ -192,6 +192,7 @@ main:has(.tabs) { --pin: calc(var(--bar-h) + var(--tabs-h)); } /* or under the t
 .tabs { position: sticky; top: var(--bar-h); z-index: 1; height: var(--tabs-h); }
 .daybar { position: sticky; top: var(--pin); z-index: 1; height: var(--strip-h); }
 .daybar .icon-btn, .daybar .day { height: 40px; min-height: 40px; }
+.daybar .day { display: grid; place-items: center; } /* N1: the month bar's title is a span; centre it like the day bar's button */
 .pane-list .daybar { top: 0; } /* inside the desktop list pane, which scrolls on its own */
 .table-tools { position: sticky; top: var(--pin); z-index: 1; height: var(--strip-h); padding-block: 0; flex-wrap: nowrap; }
 .standings thead th { position: sticky; top: var(--pin); z-index: 1; background: var(--color-surface); }

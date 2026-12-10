@@ -463,6 +463,7 @@ Fixes from `review/2026-12-10-settings-and-sticky-findings.md` (the owner's Andr
 | S1 Settings runs off the screen | `review/s1-settings` | done |
 | S2 Switching language moves the screen | `review/s2-language` | done |
 | S3 Tabs and day bar scroll away | `review/s3-pinned` | done |
+| N1 Month title not centred | `review/n1-l1` | done |
 
 ## Calls made
 - **S1 cause, confirmed in the browser:** the review's diagnosis was right. The floated full-width `legend` pushed each `.checks` block beside it, starting at 344 px on a 360 px screen. Chrome in phone mode then widened the layout viewport to 482 px (English) or shifted it 107 px left (Hebrew), which is why the bottom navigation disappeared.
@@ -485,3 +486,5 @@ Fixes from `review/2026-12-10-settings-and-sticky-findings.md` (the owner's Andr
 - **S3 jump targets:** `.group[id]` has `scroll-margin-top` equal to the stack above it (134 px on a competition's month). With room to scroll, 11 Dec landed with its heading exactly at 134 px. None of the saved months has room below its jump target, so the layout check judges the landing only when the page isn't already scrolled to the bottom; the margin was checked by hand with a spacer.
 - **S3 desktop:** at 1280 px the list pane, its day bar (now pinned to the top of the pane, which scrolls on its own) and the match tabs all stayed at 48 px after scrolling.
 - **S3 check:** run against the code before S3, the layout check fails on tabs (164 loads), day bars (16), match titles (28) and table headings (4). Every screen is made scrollable with an 800 px spacer, then checked after 500 px and again at the bottom, so short screens are checked too.
+- **N1 cause:** in a competition's month bar the title is a `span`. As a flex item it becomes a block 40 px tall (the bar's `min-height`), and its text sits at the top, 10 px above the arrows' centre in English and Hebrew. The Matches day bar uses a `button`, which centres its text, so it was already centred (0.1 px).
+- **N1 fix:** `.daybar .day` is a grid that centres its content. The month title is now 0.1 px off centre in both languages. The layout check measures every day and month bar's title against its arrows and fails beyond 2 px; it fails on 12 loads without the fix.
