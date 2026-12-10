@@ -28,9 +28,26 @@ export const standingsUrl = (slug, season) => `${v2(slug)}standings` + (season ?
 export const summaryUrl = (slug, id) => `${site(slug)}summary?event=${encodeURIComponent(id)}`;
 export const statisticsUrl = slug => `${site(slug)}statistics`;
 
+// B7: the last five failed requests, for a problem report. Memory only, cleared on reload. Each is labelled in
+// the app's own terms ("eng.1 scoreboard 20261210"), never a full address, and a search never keeps its text.
+const failed = [];
+export const failedRequests = () => [...failed];
+const requestLabel = url => {
+  if (url.startsWith(SEARCH)) return 'search';
+  if (url === LEAGUES) return 'leagues';
+  const u = new URL(url);
+  return [...u.pathname.replace(/^\/(?:apis\/(?:site\/v2|v2|common\/v3)\/)?(?:v2\/)?sports\/\w+\/(?:leagues\/)?/, '').split('/'), ...u.searchParams.values()]
+    .filter(Boolean).join(' ');
+};
+const noteFailure = (url, status) => {
+  failed.push({ time: new Date().toTimeString().slice(0, 8), what: requestLabel(url), status });
+  if (failed.length > 5) failed.shift();
+};
+
 async function getJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('ESPN ' + res.status);
+  let res;
+  try { res = await fetch(url); } catch (err) { noteFailure(url, 'network'); throw err; }
+  if (!res.ok) { noteFailure(url, res.status); throw new Error('ESPN ' + res.status); }
   return res.json();
 }
 

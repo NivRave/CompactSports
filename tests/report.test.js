@@ -170,3 +170,26 @@ test('B3: a plain Error is not labelled twice', async () => {
   const lines = reportDetails({ ...ENV, error: { name: 'Error', message: 'test crash', stack: 'Error: test crash\n    at render (about.js:1:34)' } });
   assert.deepEqual(lines.slice(-2), ['Error: test crash', '  at render (about.js:1:34)']);
 });
+
+test('B7: the provider remembers the last five failed requests, as labels, in memory', async () => {
+  const espn = await import('../app/providers/espn.js');
+  const real = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });
+    await assert.rejects(espn.fetchStandings('eng.1'));
+    await assert.rejects(espn.fetchScoreboard('eng.1', '20261210'));
+    await assert.rejects(espn.fetchSearch('my secret team name', 'team'));
+    globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+    await assert.rejects(espn.fetchSummary('eng.1', '401879212'));
+    const log = espn.failedRequests();
+    assert.deepEqual(log.map(f => [f.what, f.status]), [
+      ['eng.1 standings', 503], ['eng.1 scoreboard 20261210', 503], ['search', 503], ['eng.1 summary 401879212', 'network']]);
+    assert.ok(log.every(f => /^\d\d:\d\d:\d\d$/.test(f.time)));
+    assert.ok(!JSON.stringify(log).includes('espn.com') && !JSON.stringify(log).includes('secret'), 'labels, not addresses or search text');
+    for (let i = 0; i < 6; i++) await assert.rejects(espn.fetchStatistics('ger.1'));
+    assert.equal(espn.failedRequests().length, 5, 'only the last five');
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ children: [] }) });
+    await espn.fetchStandings('eng.1').catch(() => {});
+    assert.equal(espn.failedRequests().length, 5, 'successes are not logged');
+  } finally { globalThis.fetch = real; }
+});
