@@ -461,6 +461,7 @@ Fixes from `review/2026-12-10-settings-and-sticky-findings.md` (the owner's Andr
 | Item | Branch | Status |
 |---|---|---|
 | S1 Settings runs off the screen | `review/s1-settings` | done |
+| S2 Switching language moves the screen | `review/s2-language` | done |
 
 ## Calls made
 - **S1 cause, confirmed in the browser:** the review's diagnosis was right. The floated full-width `legend` pushed each `.checks` block beside it, starting at 344 px on a 360 px screen. Chrome in phone mode then widened the layout viewport to 482 px (English) or shifted it 107 px left (Hebrew), which is why the bottom navigation disappeared.
@@ -470,3 +471,7 @@ Fixes from `review/2026-12-10-settings-and-sticky-findings.md` (the owner's Andr
   - `html, body { overflow-x: clip }` as the review's safety net. Checked by injecting a 700 px element into Settings in Hebrew: the page stayed 360 px wide and the bottom navigation stayed in place. `clip` rather than `hidden`, so `position: sticky` keeps working for S3.
 - **The headless check had to compare with the screen, not the window:** in phone mode Chrome grows `innerWidth` to fit an overflow (476 px here), so `scrollWidth > innerWidth` passed while the page was broken. The layout check compares with the screen width (360 px).
 - **Merged before the layout check was complete:** the rule is to merge when `npm test` and the layout check pass, but the check is L1, built last, and Settings was unusable on the owner's phone. S1 went in when `npm test` passed (250 tests) and the check, run from the working tree, found no overflow or stray text on any of 35 screens in four states (140 loads) and nothing at all on Settings. Its other failures were already on `master` before this batch: tabs that scroll away (S3) and tap targets under 40 px (fixed with L1).
+- **S1 on the live site:** after the deploy, the layout check run against `https://compactsports.pages.dev` (saved ESPN responses, since ESPN refuses headless browsers) found Settings clean in English and Hebrew, light and dark.
+- **S2 cause:** S1's overflow, as the review said. With S1 fixed, switching language in either direction moved the page by 0 px, with the Language row at the top of the screen or scrolled to 50 px from the top.
+- **S2 fix:** the review's extra step is in anyway. `keepInView()` in `views/settings.js` measures the Language row before the change, lets the page redraw, then scrolls back so the row is where it was, with the page against both edges (`scrollTo({ left: 0 })`). Today it moves nothing in Chrome. It is there for a row above Language whose height differs between the languages, and for browsers that keep a sideways offset after the direction flips.
+- **S2 check:** the layout check now taps the other language on Settings in every state and fails if the page is shifted or wider than the screen, or the Language row has left the screen. On a phone this was checked only in headless Chrome in phone mode, not on the owner's Android phone.
