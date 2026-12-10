@@ -4,7 +4,7 @@ import { t, getLang } from '../lib/i18n.js';
 import { getPrefs } from '../lib/prefs.js';
 import { standalone } from './alerts.js';
 import { CONTACT } from '../config.js';
-import { contactEmail, reportDetails, mailtoLink } from '../lib/report.js';
+import { contactEmail, reportDetails, mailtoLink, issueLink } from '../lib/report.js';
 
 export function render(el, route, shell) {
   const page = shell.from?.() ?? null;
@@ -18,6 +18,7 @@ export function render(el, route, shell) {
   const box = h('pre', { className: 'report-details', dir: 'ltr', tabindex: '0', 'aria-label': t('Details') });
   const include = h('input', { type: 'checkbox', checked: true, onchange: () => draw() });
   const mail = h('a', { className: 'btn report-btn' }, t('Send an email'));
+  const issue = CONTACT.issues && h('a', { className: 'btn report-btn', rel: 'noopener', target: '_blank' }, t('Open a GitHub issue'));
   const root = document.documentElement, now = new Date();
   let env = {
     app: null, page: page ?? (location.hash || '#/'),
@@ -32,11 +33,13 @@ export function render(el, route, shell) {
     box.classList.toggle('is-off', !include.checked);
     const details = include.checked ? lines : null;
     if (email) mail.href = mailtoLink(CONTACT, details, [t('What happened:'), t('What did you expect:')], env.page);
+    if (issue) issue.href = issueLink(CONTACT, details, env.page);
   };
   put(el,
     h('div', { className: 'prose' }, h('p', {}, t('Something broken, wrong data, or an idea? It goes straight to the person who builds CompactSports.'))),
     h('div', { className: 'report-actions' },
       email && mail,
+      issue,
       email && h('p', { className: 'report-address' }, h('span', { dir: 'ltr' }, email),
         h('button', { type: 'button', className: 'btn', onclick: () => copy(email, t('Address copied.')) }, t('Copy address'))),
       h('label', { className: 'report-include' }, include, h('span', {}, t('Include these details'))),

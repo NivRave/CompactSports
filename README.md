@@ -25,7 +25,7 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
 - **Players:** follow a player from their page; they are marked in lineups and listed on My team with their season numbers.
 - **Recap:** after full time, a followed team's match opens with a recap (scorers, key stats, shot map) that can be shared as an image.
 - **Sharing:** a share card for a match, calendar (`.ics`) files, and a floating scoreboard window on desktop Chrome and Edge.
-- **Report a problem** (`#/report`): prepares an email to the developer with the details needed to reproduce the problem, shown in full and editable, which you send from your own mail app; the app sends nothing itself. The address and the details can also be copied.
+- **Report a problem** (`#/report`): prepares an email to the developer with the details needed to reproduce the problem, shown in full and editable, which you send from your own mail app; the app sends nothing itself. The address and the details can also be copied. A button for a prefilled GitHub issue is built but **switched off** (`CONTACT.issues` in `app/config.js`) while the repository is private; it has never been tried.
 - **Languages:** English and Hebrew, with right-to-left layout.
 - **Settings:**
   - time format, theme, language, team colours, spoiler-free mode and start screen

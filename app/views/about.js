@@ -14,6 +14,8 @@ export function render(el, route, shell) {
     ...section(t('Data'),
       h('p', {}, t("Scores and statistics come from ESPN's public website data, which is unofficial and may change. CompactSports is not affiliated with ESPN. Momentum is CompactSports' own estimate."))),
     ...section(t('Open source'),
-      h('p', {}, t('MIT licence. Source code, issues and the privacy statement:'), ' ', h('a', { href: CONTACT.repo, rel: 'noopener', target: '_blank' }, CONTACT.repo.replace('https://', '')))),
+      // B5: the repository is private until CONTACT.issues is on, so no link to it until then.
+      CONTACT.issues ? h('p', {}, t('MIT licence. Source code, issues and the privacy statement:'), ' ', h('a', { href: CONTACT.repo, rel: 'noopener', target: '_blank' }, CONTACT.repo.replace('https://', '')))
+        : h('p', {}, t('Open source under the MIT licence.'))),
   );
 }

@@ -120,3 +120,27 @@ test('B4: a link over 1,900 characters drops Settings, then Followed, then Brows
   for (const [, l] of sizes) assert.ok(l.length <= 1900, `${l.length} characters`);
   assert.ok(has(sizes.at(-1)[1], 'App:'), 'past the three, lines go from the end, so the top lines stay');
 });
+
+test('B5: an issue link only while issues are on, prefilling the bug form, within 1,900 characters', async () => {
+  const { issueLink, reportDetails } = await import('../app/lib/report.js');
+  const details = reportDetails(ENV);
+  assert.equal(issueLink(ME, details, ENV.page), null, 'issues off: no link');
+  const link = issueLink({ ...ME, issues: true }, details, ENV.page);
+  const u = new URL(link);
+  assert.equal(u.origin + u.pathname, 'https://github.com/someone/app/issues/new');
+  assert.equal(u.searchParams.get('template'), 'bug.yml');
+  assert.equal(u.searchParams.get('title'), 'CompactSports: problem on #/competition/eng.1/table');
+  assert.equal(u.searchParams.get('details'), details.join('\n'));
+  assert.equal(new URL(issueLink({ ...ME, issues: true }, null, '#/')).searchParams.get('details'), null, 'details off: no details field');
+  const long = reportDetails({ ...ENV, ua: 'x'.repeat(3000) });
+  assert.ok(issueLink({ ...ME, issues: true }, long, ENV.page).length <= 1900);
+});
+
+test('B5: the bug form has a details field the link fills, and an idea form exists', () => {
+  const read = f => readFileSync(new URL('../.github/ISSUE_TEMPLATE/' + f, import.meta.url), 'utf8');
+  assert.match(read('bug.yml'), /id: details/);
+  assert.match(read('bug.yml'), /id: what/);
+  assert.match(read('bug.yml'), /id: expected/);
+  assert.match(read('idea.yml'), /id: idea/);
+  assert.match(read('config.yml'), /blank_issues_enabled/);
+});

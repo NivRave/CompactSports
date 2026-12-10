@@ -32,6 +32,13 @@ const localIso = (now, offset) => new Date(now.getTime() + offset * 60000).toISO
 const onOff = v => (v ? 'on' : 'off');
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+// B5: a new GitHub issue on the bug form, its "details" field prefilled (issue forms take field ids as parameters).
+export function issueLink(contact, details, page) {
+  if (!contact.issues || !contact.repo) return null;
+  const enc = encodeURIComponent;
+  return fit(lines => `${contact.repo}/issues/new?template=bug.yml&title=${enc(subject(page))}${lines.length ? '&details=' + enc(lines.join('\n')) : ''}`, details);
+}
+
 // The lines of the details block. Labels and values stay in English, so the owner can always read them.
 // Only what helps reproduce a problem: settings that change behaviour, and counts (never names) of what is followed.
 export function reportDetails(e) {

@@ -443,6 +443,8 @@ export default {
   "The sun button keeps the screen on during the match.": "כפתור השמש משאיר את המסך דלוק במהלך המשחק.",
   "Report a problem": "דיווח על בעיה",
   "What happened:": "מה קרה:",
+  "Open a GitHub issue": "פתיחת דיווח ב-GitHub",
+  "Open source under the MIT licence.": "קוד פתוח ברישיון MIT.",
   "What did you expect:": "מה ציפית:",
   "Something broken, wrong data, or an idea? It goes straight to the person who builds CompactSports.": "משהו לא עובד, נתון שגוי או רעיון? זה מגיע ישירות למי שבונה את CompactSports.",
   "Send an email": "שליחת מייל",

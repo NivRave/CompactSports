@@ -17,6 +17,7 @@ const LIVE = process.argv.includes('--live');
 const ORIGIN = LIVE ? 'https://compactsports.pages.dev' : 'http://cs.test';
 const NOW = new Date('2026-12-09T18:30:00Z'); // the saved Champions League evening: live matches, Arsenal at home later
 const W = 360, H = 800;
+const { CONTACT } = await import('../app/config.js');
 
 export const ROUTES = [
   '#/', '#/matches/20261208', '#/ticker', '#/big', '#/search', '#/my', '#/my/pick', '#/settings', '#/about', '#/report', '#/competitions',
@@ -59,7 +60,7 @@ const CREST = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circ
 const ARSENAL = { id: '359', name: 'Arsenal', short: 'ARS', logo: 'https://a.espncdn.com/i/teamlogos/soccer/500/359.png', color: '#e20520', altColor: '#132257', league: 'eng.1' };
 
 // Runs in the page after it settles; returns a list of problems.
-function inspect([vw, vh]) {
+function inspect([vw, vh, issues]) {
   const problems = [];
   const visible = el => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !el.closest('[hidden], .sr-only, dialog:not([open])'); };
   const label = el => el.closest('.topbar, .bottomnav, .tabs, .daybar') ? `${el.tagName.toLowerCase()}${el.className ? '.' + String(el.className).split(' ')[0] : ''} in ${el.closest('.topbar, .bottomnav, .tabs, .daybar').className.split(' ')[0]}`
@@ -89,6 +90,9 @@ function inspect([vw, vh]) {
     const off = (text.top + text.bottom) / 2 - (a.top + a.bottom) / 2;
     if (Math.abs(off) > 2) problems.push(`"${day.textContent}" sits ${Math.round(off)} px off its arrows' centre`);
   }
+
+  // B5: while GitHub issues are off the repository is private, so no screen links to it.
+  if (!issues && document.querySelector('a[href*="github.com"]')) problems.push('links to the private repository');
 
   // 2. Stray text from a bad render.
   const text = document.body.innerText;
@@ -169,7 +173,7 @@ async function switchLanguage(page, lang) {
     if (scrollX !== 0 || document.documentElement.scrollWidth > vw) out.push(`after switching language the page is shifted (${scrollX}) or ${document.documentElement.scrollWidth} px wide`);
     if (row.top < 0 || row.bottom > vh) out.push(`after switching language the Language row is off screen (top ${Math.round(row.top)} px)`);
     return out;
-  }, [W, H])).concat(await page.evaluate(inspect, [W, H]));
+  }, [W, H])).concat(await page.evaluate(inspect, [W, H, CONTACT.issues]));
 }
 
 async function launch() {
@@ -221,7 +225,7 @@ async function run() {
       await page.waitForTimeout(150);
       const name = `${hash.replace(/^#\/?/, '').replace(/\//g, '_') || 'matches'}-${lang}-${theme}`;
       await page.screenshot({ path: fileURLToPath(new URL(name + '.png', SHOTS)) });
-      const problems = [...await page.evaluate(inspect, [W, H]), ...await page.evaluate(atLoad), ...errors.map(e => 'script error: ' + e)];
+      const problems = [...await page.evaluate(inspect, [W, H, CONTACT.issues]), ...await page.evaluate(atLoad), ...errors.map(e => 'script error: ' + e)];
       // A spacer makes every screen scrollable, even a short one; real wheel scrolls so scroll-direction code runs.
       await page.evaluate(h => { const d = document.createElement('div'); d.style.height = h + 'px'; document.querySelector('main').append(d); }, H);
       for (const dy of [500, 40000]) {
