@@ -60,6 +60,8 @@ Enforced by the Content-Security-Policy in `app/_headers`:
 - `a.espncdn.com`: team crests.
 - Your own relay, only if you add it to `connect-src` and turn on push alerts.
 
+`app/_headers` also sets `Strict-Transport-Security`, so browsers only ever load the site over HTTPS. That includes a custom domain if you add one.
+
 ## Run locally
 
 Browsers don't load JavaScript modules from `file://` pages, so serve the folder:
