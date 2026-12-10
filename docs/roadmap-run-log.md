@@ -554,6 +554,7 @@ Items B1 to B9 from `design/2026-12-10-report-a-problem.md`, built in order on `
   - every script in `app/` parses
   - Each of these was made to fail once by planting the fault.
 - **At the end:** 272 tests pass; the layout check is clean on 148 of 148 loads (37 screens × English and Hebrew × light and dark); `app/_headers` is unchanged; the service worker's cache is `cs-shell-v21` with the two new files in its list. The app is 364.7 KB raw and 128.7 KB gzipped, so the next feature will need room again.
+- **On the live site:** after the deploy (`cs-shell-v21` live in about 30 s), `npm run check-layout -- --live` was clean on 148 of 148 loads against `https://compactsports.pages.dev`.
 
 ## Not verified
 - **Sending:** no email was sent and no mail app opened; the `mailto:` link was checked as text in headless Chrome. Whether every phone's mail app keeps the body's line breaks, and how one with no mail app behaves, was not seen.
