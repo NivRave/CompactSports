@@ -462,7 +462,7 @@ Fixes from `review/2026-12-10-settings-and-sticky-findings.md` (the owner's Andr
 |---|---|---|
 | S1 Settings runs off the screen | `review/s1-settings` | done |
 | S2 Switching language moves the screen | `review/s2-language` | done |
-| S3 Tabs and day bar scroll away | `review/s3-pinned` | done |
+| S3 Tabs and day bar scroll away | `review/s3-pinned` (merged with `review/n1-l1`) | done |
 | N1 Month title not centred | `review/n1-l1` | done |
 | L1 Layout check (`npm run check-layout`) | `review/n1-l1` | done |
 
@@ -502,3 +502,23 @@ Fixes from `review/2026-12-10-settings-and-sticky-findings.md` (the owner's Andr
 - **L1 result:** 144 of 144 loads clean, and 254 tests pass. `--live` runs the same check against the deployed site.
 - **Not covered by L1:** screens reached only through a tap (dialogs, the player sheet, the day picker, the competition catalogue), player compare (`#/pvs`, no second saved player), and six requests with no saved response: five teams' schedules (from the team, My team and compare pages) and Manchester United's season stats (compare). Those parts show the app's error state; the check lists them.
 - **Noticed, not fixed:** on a Hebrew player page the height `5' 10"` shows its quote marks out of place (a right-to-left ordering problem in ESPN's text). It isn't part of this review.
+- **On the live site after the S3, N1 and L1 deploy:** `npm run check-layout -- --live` came back 144 of 144 clean against `https://compactsports.pages.dev`.
+
+## Not verified
+- **Not on a phone:** every check ran in headless Chrome in phone mode at 360 × 800, with saved ESPN responses. None of it was seen on the owner's Android phone, Safari or Firefox. In particular:
+  - Sticky bars with the on-screen keyboard open.
+  - Hiding the season bar on scroll during momentum scrolling.
+  - The top safe-area inset on a phone with a notch (`env()` is 0 in headless Chrome).
+- **The language switch on the phone (S2):** it no longer shifts anything in Chrome. Whether the owner's phone kept a sideways offset after the direction flipped, which `keepInView()` now resets, can only be seen there.
+- **Jump to a day (S3):** none of the saved months leaves room below the target day, so the check skips the landing; it was confirmed by hand with a spacer.
+- **Screens behind a tap** (dialogs, sheets, the day picker, the catalogue) were not part of the layout check.
+
+## Summary
+All of S1 to S3, N1 and L1 are done, in the owner's order:
+1. S1: Settings fits the screen again, with every checkbox's label beside it, in two columns. It was merged first, before the layout check existed in full, because Settings was unusable.
+2. S2: switching language leaves the page in place; the cause was S1.
+3. S3: tabs, day and month bars and table headings stay pinned, within about 140 px, and a scrolled match page shows the score in the title bar.
+4. N1: the month title is centred on its arrows.
+5. L1: `npm run check-layout` checks 36 screens in 4 states in headless Chrome and passes on all 144 loads, after 1,112 tap targets under 40 px were fixed.
+
+S3, N1 and L1 were merged together once `npm test` (254 tests) and the layout check both passed, then checked on the live site.
