@@ -16,3 +16,12 @@ test('B1: contact details live in config.js, the address in two parts', () => {
 test('B1: no other file in app/ holds the repository address', () => {
   assert.deepEqual(text.filter(([f, s]) => f !== 'config.js' && /github\.com\/NivRave/i.test(s)).map(([f]) => f), []);
 });
+
+test('B2: #/report is a route, and the address is joined only when used', async () => {
+  const { parseRoute, href } = await import('../app/lib/router.js');
+  const { contactEmail } = await import('../app/lib/report.js');
+  assert.deepEqual(parseRoute('#/report'), { name: 'report' });
+  assert.equal(href.report(), '#/report');
+  assert.equal(contactEmail({ email: ['a.b+c', 'example.org'] }), 'a.b+c@example.org');
+  assert.equal(contactEmail({ email: null }), null, 'no email configured: the channel is hidden');
+});

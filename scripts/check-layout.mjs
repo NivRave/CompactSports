@@ -19,7 +19,7 @@ const NOW = new Date('2026-12-09T18:30:00Z'); // the saved Champions League even
 const W = 360, H = 800;
 
 export const ROUTES = [
-  '#/', '#/matches/20261208', '#/ticker', '#/big', '#/search', '#/my', '#/my/pick', '#/settings', '#/about', '#/competitions',
+  '#/', '#/matches/20261208', '#/ticker', '#/big', '#/search', '#/my', '#/my/pick', '#/settings', '#/about', '#/report', '#/competitions',
   '#/competition/eng.1', '#/competition/eng.1/matches/202612', '#/competition/fra.1/matches/202612', '#/competition/eng.1/scorers', '#/competition/eng.1/assists',
   '#/competition/eng.1/insights', '#/competition/eng.1/whatif',
   '#/competition/uefa.champions', '#/competition/uefa.champions/matches/202612', '#/competition/uefa.champions/bracket',
