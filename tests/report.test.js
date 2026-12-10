@@ -81,3 +81,42 @@ test('B3: failed requests and a crash are listed when present', async () => {
     '  at async run (poll.js:20:3)',
   ]);
 });
+
+const ME = { email: ['me', 'example.org'], repo: 'https://github.com/someone/app', issues: false };
+const EN = ['What happened:', 'What did you expect:'];
+const rawBody = link => link.split('&body=')[1];
+
+test('B4: the email has a subject, two prompts, then the details, encoded with CRLF line breaks', async () => {
+  const { mailtoLink, reportDetails } = await import('../app/lib/report.js');
+  const details = reportDetails(ENV);
+  const link = mailtoLink(ME, details, EN, ENV.page);
+  assert.ok(link.startsWith('mailto:me@example.org?subject=CompactSports%3A%20problem%20on%20%23%2Fcompetition%2Feng.1%2Ftable&body='));
+  assert.ok(rawBody(link).includes('%0D%0A') && !/(?<!%0D)%0A/.test(rawBody(link)), 'every line break is %0D%0A');
+  assert.equal(decodeURIComponent(rawBody(link)).replace(/\r\n/g, '\n'), `What happened:\n\n\nWhat did you expect:\n\n\n${details.join('\n')}`);
+  assert.ok(link.length <= 1900);
+});
+
+test('B4: details switched off, Hebrew prompts, and no address configured', async () => {
+  const { mailtoLink, reportDetails } = await import('../app/lib/report.js');
+  const he = (await import('../app/i18n/he.js')).default;
+  const off = decodeURIComponent(rawBody(mailtoLink(ME, null, EN, '#/')));
+  assert.ok(!off.includes('App:') && off.startsWith('What happened:'));
+  const hebrew = mailtoLink(ME, reportDetails(ENV), [he['What happened:'], he['What did you expect:']], ENV.page);
+  assert.ok(hebrew.length <= 1900, `Hebrew link is ${hebrew.length} characters`);
+  assert.ok(decodeURIComponent(rawBody(hebrew)).includes(he['What happened:']) && decodeURIComponent(rawBody(hebrew)).includes('Browser:'), 'short Hebrew prompts leave room for every line');
+  assert.equal(mailtoLink({ ...ME, email: null }, reportDetails(ENV), EN, '#/'), null);
+});
+
+test('B4: a link over 1,900 characters drops Settings, then Followed, then Browser', async () => {
+  const { mailtoLink, reportDetails } = await import('../app/lib/report.js');
+  const has = (link, label) => decodeURIComponent(rawBody(link)).includes(label);
+  const fill = n => reportDetails({ ...ENV, failed: Array.from({ length: n }, (_, i) => ({ time: '09:40:1' + (i % 10), what: 'eng.1 scoreboard 2026121' + (i % 10), status: 503 })) });
+  const sizes = [...Array(40).keys()].map(n => [n, mailtoLink(ME, fill(n), EN, ENV.page)]);
+  const first = (pred) => sizes.find(([, l]) => pred(l))?.[1];
+  const a = first(l => !has(l, 'Settings:')), b = first(l => !has(l, 'Followed:')), c = first(l => !has(l, 'Browser:'));
+  assert.ok(a && has(a, 'Followed:') && has(a, 'Browser:'), 'Settings goes first');
+  assert.ok(b && !has(b, 'Settings:') && has(b, 'Browser:'), 'then Followed');
+  assert.ok(c && !has(c, 'Settings:') && !has(c, 'Followed:'), 'then Browser');
+  for (const [, l] of sizes) assert.ok(l.length <= 1900, `${l.length} characters`);
+  assert.ok(has(sizes.at(-1)[1], 'App:'), 'past the three, lines go from the end, so the top lines stay');
+});

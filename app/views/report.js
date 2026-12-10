@@ -4,7 +4,7 @@ import { t, getLang } from '../lib/i18n.js';
 import { getPrefs } from '../lib/prefs.js';
 import { standalone } from './alerts.js';
 import { CONTACT } from '../config.js';
-import { contactEmail, reportDetails } from '../lib/report.js';
+import { contactEmail, reportDetails, mailtoLink } from '../lib/report.js';
 
 export function render(el, route, shell) {
   const page = shell.from?.() ?? null;
@@ -30,7 +30,8 @@ export function render(el, route, shell) {
     const lines = reportDetails(env);
     box.textContent = lines.join('\n');
     box.classList.toggle('is-off', !include.checked);
-    if (email) mail.href = 'mailto:' + email;
+    const details = include.checked ? lines : null;
+    if (email) mail.href = mailtoLink(CONTACT, details, [t('What happened:'), t('What did you expect:')], env.page);
   };
   put(el,
     h('div', { className: 'prose' }, h('p', {}, t('Something broken, wrong data, or an idea? It goes straight to the person who builds CompactSports.'))),

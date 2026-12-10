@@ -3,6 +3,28 @@
 
 export const contactEmail = c => (c.email?.length === 2 ? c.email.join('@') : null);
 
+// Mail apps and GitHub refuse very long links. Hebrew costs six characters a letter once encoded.
+export const MAX_LINK = 1900;
+const subject = page => `CompactSports: problem on ${page}`;
+// Builds the link, dropping detail lines until it fits: these three first, then lines from the end.
+function fit(build, details) {
+  let lines = details ?? [], link = build(lines);
+  for (const label of ['Settings:', 'Followed:', 'Browser:']) {
+    if (link.length <= MAX_LINK) break;
+    lines = lines.filter(l => !l.startsWith(label));
+    link = build(lines);
+  }
+  while (link.length > MAX_LINK && lines.length) link = build(lines = lines.slice(0, -1));
+  return link;
+}
+
+// B4: a draft email. prompts are the two questions in the reporter's language; details is null when switched off.
+export function mailtoLink(contact, details, prompts, page) {
+  const to = contactEmail(contact);
+  const enc = s => encodeURIComponent(s).replace(/%0A/g, '%0D%0A');
+  return to && fit(lines => `mailto:${to}?subject=${enc(subject(page))}&body=${enc([prompts[0], '', '', prompts[1], '', '', ...lines].join('\n'))}`, details);
+}
+
 const two = n => String(n).padStart(2, '0');
 // Local time in ISO form with its offset from UTC in minutes, e.g. 2026-12-10T09:41:05+02:00.
 const localIso = (now, offset) => new Date(now.getTime() + offset * 60000).toISOString().slice(0, 19)
