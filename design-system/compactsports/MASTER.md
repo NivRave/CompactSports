@@ -68,6 +68,18 @@ From the owner's phone review (`review/2026-12-09-phone-review-findings.md`). ui
   - The treatment never changes row height. The tint sits over a zone tint, and the zone stripe stays.
 - **Hover** styles apply only under `@media (hover: hover)`, so a tap never leaves a row looking highlighted.
 
+### 10 Dec review additions (take precedence too)
+
+From `review/2026-12-10-settings-and-sticky-findings.md`.
+
+- **Settings rows:** every row is one of three shapes, in normal flow. Never float a label beside a control.
+  - A group (segmented control, checkbox list, time pair): `div.setting[role=group][aria-labelledby]` holding a `span.setting-label` on top and the control below. Built by `group()` in `views/settings.js`.
+  - A single field: `label.setting` holding a `span.setting-label` and the input, so the label names it.
+  - A switch: `label.setting.toggle`, with the text (bold title, muted line under it) at the start and the checkbox at the end.
+  - Checkbox lists (`.checks`) are a grid of columns at least 140 px wide, two on a phone, each label beside its box.
+  - `legend` only ever goes as the first child of a `fieldset`; settings use neither.
+- **No sideways scroll, ever:** `html, body { overflow-x: clip }` is a safety net, not a fix. A screen that overflows at 360 px is a bug, and `npm run check-layout` fails on it.
+
 ---
 
 ## Global Rules
