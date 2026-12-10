@@ -66,7 +66,11 @@ function tone(beeps) {
   } catch { /* audio unavailable: the toast is enough */ }
 }
 
-export const liveTitle = m => `${m.home.short || m.home.name} ${m.home.score ?? 0}–${m.away.score ?? 0} ${m.away.short || m.away.name}${m.clock ? ' ' + m.clock : ''} · CompactSports`;
+const score = m => `${m.home.short || m.home.name} ${m.home.score ?? 0}–${m.away.score ?? 0} ${m.away.short || m.away.name}`;
+export const liveTitle = m => `${score(m)}${m.clock ? ' ' + m.clock : ''} · CompactSports`;
+// S3: the match page's title bar once its score header has scrolled away: "ARS 2–4 RMA · 67'" while live.
+// Isolated left to right (U+2066…U+2069), so in Hebrew the minute's apostrophe stays after the minute.
+export const scoreLine = m => `\u2066${score(m)}${m.state === 'in' && m.clock ? ' · ' + m.clock : ''}\u2069`;
 
 // Match mode: keep the screen awake while a live match page is open. Returns a cleanup function.
 export function wakeLockButton(shell) {

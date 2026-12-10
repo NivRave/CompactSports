@@ -59,6 +59,7 @@ export function lineupPitch(lineups, onPick) {
         const xx = side === 0 ? x : 68 - x; // away team faces the other way
         const short = p.name.split(' ').slice(-1)[0];
         const btn = svg('g', { class: `pl ${side ? 'away' : 'home'}${p.id && isFollowedPlayer(getPrefs(), p.id) ? ' is-followed' : ''}`, tabindex: '0', role: 'button', 'aria-label': t('{player}. Show match stats', { player: `${p.jersey} ${p.name}, ${p.position}` }) },
+          svg('rect', { x: xx - 4.5, y: y - 3.5, width: 9, height: 10.5, class: 'pl-hit' }), // L1: a tap area of at least 40 × 40 px
           svg('circle', { cx: xx, cy: y, r: 3 }),
           // Sizes are pitch units: at phone width one unit is about 4.76 px, so 2.55 renders at about 12.1 px.
           svg('text', { x: xx, y: y + 1, class: 'pl-num', 'font-size': 2.8 }, p.jersey),

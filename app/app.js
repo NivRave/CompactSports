@@ -55,6 +55,7 @@ const shell = {
     parent = parentHref;
     back.hidden = !parentHref;
   },
+  heading: text => { title.textContent = text; }, // the title bar's text only (S3: the score on a scrolled match page)
   rerender: () => render(),
   action: el => put(actions, el), // optional buttons in the top bar, cleared on every route
   from: () => from,
@@ -63,7 +64,7 @@ const shell = {
 // G10: on wide screens a match page keeps the day's match list in a pane beside it; moving between matches
 // replaces only the match. The list pane uses a quiet shell: no title or buttons of its own.
 let split = null; // { day, main, stop }
-const listShell = { header() {}, action() {}, rerender: () => { split?.stop(); split = null; render(); }, from: () => null };
+const listShell = { header() {}, heading() {}, action() {}, rerender: () => { split?.stop(); split = null; render(); }, from: () => null };
 function placeView(route) {
   const pane = splitPane(route, innerWidth, from);
   // Moving from match to match keeps the list's day.
@@ -101,6 +102,11 @@ function render(navigated = false) {
   markOpen();
   if (navigated) view.focus({ preventScroll: true }); // the tapped link is gone; give keyboard/screen-reader focus a home
 }
+
+// S3: where the pinned bars would pass the height budget, scrolling down slides the season bar away (see more.css)
+// and any scroll up brings it back.
+let lastY = scrollY;
+addEventListener('scroll', () => { document.documentElement.classList.toggle('pins-down', scrollY > lastY && scrollY > 200); lastY = scrollY; }, { passive: true });
 
 // Back is "up": it goes to the screen's parent and never leaves the app (e.g. after opening a shared link).
 back.addEventListener('click', () => { location.hash = parent; });

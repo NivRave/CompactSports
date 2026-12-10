@@ -15,6 +15,7 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
 - **Matches:** matches by day with live scores, a day picker with match-day dots, a "My matches" group for followed teams, a "Rival" mark on teams within three points of yours, and a short "While you were away" list of their results since your last visit.
 - **Goal ticker and big screen:** every goal and red card of the day in one feed (with the live matches side by side on wide screens), and a full-screen scoreboard that cycles through live matches for a TV or second monitor.
 - **Spoiler-free mode:** hide scores for your teams or for every match until you choose to see them (Settings → Display). It covers match rows, match pages, alerts (push too), head-to-head, the ticker and the big screen, not tables or form.
+- **Navigation stays in reach:** the title bar, tabs, day or month bar and table column headings stay pinned while a list scrolls. On a table, the season bar slides away while you scroll down and comes back as soon as you scroll up, so the pinned bars never take more than about 140 px of a phone screen. Once a match page's score header has scrolled away, the title bar shows the score and minute ("ARS 2–4 RMA · 67'").
 - **Match pages:** events with icons (ball, penalty, own goal, cards, substitution arrows) and the score after each goal, a preview before kick-off, lineups on a pitch with player stats, a shot map with "chance quality" (CompactSports' own experimental estimate of how good the chances were; not xG), a replay slider that shows the match up to any minute, a momentum chart (also CompactSports' own experimental measure), team stats and commentary.
 - **Competition pages:** open on the table (cups without one open on their matches); every fixture and result by month, league insights worked out from the season's results (form, home and away tables, discipline, clean sheets), a what-if table where you enter scores for coming matches, opening at the next match day (UEFA rounds named), tables divided into colour-coded zones from ESPN's notes (leader or champion, Champions League, Europa League, Conference League, promotion, relegation play-off, relegation) with a legend above them, past seasons, a live table while matches are in play, top scorers and assists, and brackets for UEFA knockout rounds.
 - **Compare:** two teams from the same table (from a team's Stats tab), or two players from the same league (from a player page opened in a league, not a cup or UEFA competition), side by side.
@@ -62,7 +63,7 @@ Browsers don't load JavaScript modules from `file://` pages, so serve the folder
 python -m http.server 8000 -d app
 ```
 
-Then open <http://localhost:8000>. There is no build step and there are no dependencies.
+Then open <http://localhost:8000>. There is no build step, and the app has no dependencies. The only package in `package.json` is `playwright-core`, a development dependency for the layout check below; nothing from it ships in `app/`.
 
 ## Test
 
@@ -76,6 +77,26 @@ The tests use Node's built-in test runner (Node 20 or newer). They check the ESP
 - the app grows past 360 KB (125 KB gzipped), or any file grows past 40 KB
 - a text colour drops below 4.5:1 contrast in either theme
 - the shell loses basic accessibility markers
+
+## Check the layout in a real browser
+
+```sh
+npm install                          # once: installs playwright-core (development only)
+npm run check-layout                 # every screen
+npm run check-layout -- settings     # only screens whose route contains "settings"
+npm run check-layout -- --live       # the deployed site instead of app/
+```
+
+Node tests can't lay out a page, so this opens 36 screens in headless Chrome (or Edge, if Chrome isn't installed) at 360 × 800, in English and Hebrew, light and dark. That's 144 loads. ESPN is answered from `tests/fixtures/espn/` and the clock is fixed at 9 Dec 2026, 18:30 UTC, so no network is needed except for `--live`. It exits 1 if:
+- the page is wider than the screen, or any element sticks out past either edge
+- after scrolling, the title bar, tabs, day or month bar, table headings or bottom navigation have moved; the pinned bars take more than about 140 px; or a match page's title has no score
+- a match page shows the score in its title while the score header is still on screen, or a month opens with a day heading hidden under the bars
+- a day or month bar's title is off its arrows' centre
+- switching language on Settings shifts the page or loses the Language row
+- visible text contains `[object`, `undefined`, `NaN`, `null` or `false`
+- a control is smaller than 40 × 40 px (its label counts; links inside running text don't) or has no accessible name
+
+It saves a screenshot of each load in `layout-shots/` (not committed) to review by eye. Run it with `npm test` before every merge to `master`. Screens reached only through a tap (dialogs, the player sheet, the day picker) aren't covered.
 
 ## Check ESPN still answers the way the app expects
 
@@ -120,6 +141,7 @@ Either:
   - `styles/`: `tokens.css` (colour and size tokens) and `app.css`
 - `relay/`: the optional push relay
 - `scripts/espn-check.mjs`: the ESPN change detector
+- `scripts/check-layout.mjs`: the layout check (development only)
 - `tests/`: tests and saved ESPN responses (`tests/fixtures/espn/`)
 - `design-system/compactsports/MASTER.md`: the design rules
 - `docs/superpowers/`: specs and plans for each step

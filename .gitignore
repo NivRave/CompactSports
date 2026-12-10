@@ -3,3 +3,4 @@ node_modules/
 relay/.env
 relay/subscriptions.json
 relay/subscriptions.json.tmp
+layout-shots/

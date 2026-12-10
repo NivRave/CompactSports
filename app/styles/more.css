@@ -6,7 +6,6 @@
 /* G12: a competition's schedule */
 .day-title .round { color: var(--color-text-muted); font-weight: 400; }
 .day-title .round::before { content: " · "; }
-.group[id] { scroll-margin-top: 56px; }
 
 /* T1, T4, T7: My team */
 .intro { margin: 0; padding: var(--space-md) var(--space-xl); color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.5; }
@@ -108,7 +107,7 @@
 @media (min-width: 1100px) {
   main:has(.split-view) { max-width: none; }
   .split-view { display: grid; grid-template-columns: minmax(340px, 400px) minmax(0, 760px); gap: var(--space-xl); justify-content: center; }
-  .pane-list { position: sticky; top: 52px; align-self: start; max-height: calc(100dvh - 52px - 64px); overflow-y: auto; border-inline-end: 1px solid var(--color-border); }
+  .pane-list { position: sticky; top: var(--bar-h); align-self: start; max-height: calc(100dvh - var(--bar-h) - 64px); overflow-y: auto; border-inline-end: 1px solid var(--color-border); }
   .pane-list a.match[aria-current="true"] { background: var(--color-surface-alt); box-shadow: inset 3px 0 0 var(--color-primary); }
 }
 kbd { min-width: 32px; padding: 2px var(--space-sm); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; font-weight: 600; text-align: center; }
@@ -183,3 +182,30 @@ kbd { min-width: 32px; padding: 2px var(--space-sm); border: 1px solid var(--col
   .pick-row:hover { background: var(--color-surface-alt); }
 }
 .tabs a { flex: 1 0 auto; padding-inline: var(--space-md); }
+
+/* S3: pinned navigation. From the top: the title bar, the tabs, one secondary bar (day, month or season), then
+   table headings. Every offset comes from these heights; the stack stays within about 140 px on a phone. */
+:root { --bar-h: calc(48px + env(safe-area-inset-top)); --tabs-h: 45px; --strip-h: 41px; }
+main { --pin: var(--bar-h); } /* where the next pinned element goes: under the title bar, */
+main:has(.tabs) { --pin: calc(var(--bar-h) + var(--tabs-h)); } /* or under the tabs */
+.topbar { height: var(--bar-h); min-height: 0; }
+.tabs { position: sticky; top: var(--bar-h); z-index: 1; height: var(--tabs-h); }
+.daybar { position: sticky; top: var(--pin); z-index: 1; height: var(--strip-h); }
+.daybar .icon-btn, .daybar .day { height: 40px; min-height: 40px; }
+.daybar .day { display: grid; place-items: center; } /* N1: the month bar's title is a span; centre it like the day bar's button */
+.pane-list .daybar { top: 0; } /* inside the desktop list pane, which scrolls on its own */
+.table-tools { position: sticky; top: var(--pin); z-index: 1; height: var(--strip-h); padding-block: 0; flex-wrap: nowrap; }
+.standings thead th { position: sticky; top: var(--pin); z-index: 1; background: var(--color-surface); }
+main:has(.table-tools) .standings thead th { top: calc(var(--pin) + var(--strip-h)); }
+/* Tabs, season bar and headings together pass the budget: scrolling down slides the season bar away, scrolling up brings it back. */
+.pins-down main:has(.standings thead) .table-tools { visibility: hidden; }
+.pins-down main:has(.standings thead) .standings thead th { top: var(--pin); }
+.group[id] { scroll-margin-top: calc(var(--pin) + var(--strip-h)); }
+
+/* L1: every control is at least 40 × 40 px. Links in 40 px table rows fill the row; standalone links get the height. */
+.standings a.team { min-height: 40px; }
+.standings a.name, a.pname { display: block; line-height: 40px; }
+.mh-link { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
+.player { min-height: 40px; }
+.pl-hit { fill: transparent; }
+.compare-side, .team-id a, .team-meta a, p.empty > a:only-child { display: inline-flex; align-items: center; min-height: 40px; min-width: 40px; }
