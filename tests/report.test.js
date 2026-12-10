@@ -193,3 +193,38 @@ test('B7: the provider remembers the last five failed requests, as labels, in me
     assert.equal(espn.failedRequests().length, 5, 'successes are not logged');
   } finally { globalThis.fetch = real; }
 });
+
+test('B9: no file in app/ holds a complete email address, and no document holds the contact address', () => {
+  const full = /[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}/i;
+  assert.deepEqual(text.filter(([, s]) => full.test(s)).map(([f]) => f), []);
+  const address = CONTACT.email.join('@');
+  const ROOT = new URL('../', import.meta.url);
+  const docs = d => readdirSync(new URL(d, ROOT), { withFileTypes: true })
+    .flatMap(e => (e.name === 'node_modules' || e.name.startsWith('.git') && e.name !== '.github' ? [] : e.isDirectory() ? docs(d + e.name + '/') : [d + e.name]))
+    .filter(f => /\.(md|yml|json)$/.test(f));
+  assert.deepEqual(docs('').filter(f => readFileSync(new URL(f, ROOT), 'utf8').includes(address)), []);
+});
+
+test('B9: a report never holds a followed name, the relay address or a push subscription', async () => {
+  const { reportDetails, mailtoLink, issueLink } = await import('../app/lib/report.js');
+  const env = { ...ENV, prefs: { ...ENV.prefs, subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/SECRET' } } };
+  const details = reportDetails(env);
+  const all = [details.join('\n'), decodeURIComponent(mailtoLink(ME, details, EN, ENV.page)), decodeURIComponent(issueLink({ ...ME, issues: true }, details, ENV.page))].join('\n');
+  for (const secret of ['Arsenal', 'Liverpool', 'Real Madrid', 'Saka', 'Declan Rice', 'Ligat', 'isr.1', 'relay.example.net', 'SECRET', 'fcm.googleapis']) {
+    assert.ok(!all.includes(secret), `report leaks "${secret}"`);
+  }
+});
+
+test('B9: the layout check covers the report page and About; nothing in app/ is a form that submits', async () => {
+  const { ROUTES } = await import('../scripts/check-layout.mjs');
+  assert.ok(ROUTES.includes('#/report') && ROUTES.includes('#/about'));
+  assert.deepEqual(text.filter(([, s]) => /<form\b|h\('form'/.test(s)).map(([f]) => f), []);
+});
+
+// Node tests import only some views, so a syntax error in another one would pass npm test (it happened in B2).
+test('B9: every script in app/ parses', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const bad = files().filter(f => f.endsWith('.js'))
+    .filter(f => spawnSync(process.execPath, ['--check', new URL(f, APP).pathname.replace(/^\/(\w:)/, '$1')]).status !== 0);
+  assert.deepEqual(bad, []);
+});

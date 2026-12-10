@@ -545,3 +545,24 @@ Items B1 to B9 from `design/2026-12-10-report-a-problem.md`, built in order on `
 - **B6 links styled as buttons** now centre their text (`a.btn { display: inline-flex }`); the crash screen's link had its text at the top, like N1. The full layout check (148 loads) stayed clean.
 - **B7:** `getJson()` in `providers/espn.js` records each failure (HTTP status or `network`) with the local time and a label built from the app's own path: "ita.1 standings", "eng.1 scoreboard 20261210", "eng.1 summary 401879212". Searches are labelled "search" with no text, and the catalogue "leagues". It keeps the last five, in memory only. `espn.js` stays the only file that knows ESPN's addresses. In the browser, a report opened after a competition's table failed listed "20:30:00 ita.1 standings (503)".
 - **B8:** README has a "Report a problem" section under the introduction (in the app under Settings; GitHub issues off until the repository is public) and the feature line. CONTRIBUTING's "Reporting problems" points to the in-app page first, issues second, and says to report a security problem by email, pointing to the address on the app's page. PRIVACY replaces "open an issue" with the in-app page and says the report is a draft the reporter sees, can change and sends, holding no names, relay address or push subscription. No document contains the email address (B9 tests that).
+- **B9:** `tests/report.test.js` covers `reportDetails`, `mailtoLink` and `issueLink` (encoding, the limit and each step of the drop order, Hebrew prompts, details off, no address, issues off and on), the crash handoff, the failed-request log, and the issue forms. Cross-cutting tests:
+  - no file in `app/` holds a complete email address, and no document in the repository holds the contact address
+  - only `config.js` holds the repository address
+  - a report never contains a followed team, player or competition name, the relay address or a push subscription (all planted in the test's settings)
+  - the layout check covers `#/report` and About
+  - nothing in `app/` is a `<form>`
+  - every script in `app/` parses
+  - Each of these was made to fail once by planting the fault.
+- **At the end:** 272 tests pass; the layout check is clean on 148 of 148 loads (37 screens × English and Hebrew × light and dark); `app/_headers` is unchanged; the service worker's cache is `cs-shell-v21` with the two new files in its list. The app is 364.7 KB raw and 128.7 KB gzipped, so the next feature will need room again.
+
+## Not verified
+- **Sending:** no email was sent and no mail app opened; the `mailto:` link was checked as text in headless Chrome. Whether every phone's mail app keeps the body's line breaks, and how one with no mail app behaves, was not seen.
+- **GitHub (B5):** built behind `CONTACT.issues = false` and never tried, because the repository is private. Prefilling the form's `details` field follows GitHub's documentation, untested.
+- **App version on a device:** "App: cs-shell-v21" comes from the service worker's cache, which the headless check doesn't run ("unknown" there).
+- **Copy buttons:** the clipboard is refused in the check's insecure test origin, so only the fallback message was seen; copying on the live site was not tried.
+- **Crashes after drawing:** an exception in a view's asynchronous code (after the first draw) is not caught by the crash screen.
+
+## For the owner, before making the repository public
+- The commit author's email address in the git history becomes public.
+- Everything under `review/`, `research/` and `design/`, including the phone screenshots, becomes public.
+- Enable Issues in the repository settings, then set `CONTACT.issues` to `true` in `app/config.js`. That is the only code change needed; the README line saying GitHub is switched off should change with it.
