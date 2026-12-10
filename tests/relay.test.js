@@ -102,6 +102,25 @@ test('D: relay HTTP API (key, subscribe, unsubscribe, CORS)', async () => {
   });
 });
 
+test('D: one address can add only a few new subscriptions a day; filter updates and other addresses are not limited', async () => {
+  const store = { subs: [], save() {} };
+  let clock = new Date('2026-12-09T20:30Z');
+  const relay = createRelay({ store, vapid: generateVapidKeys(), subject: 'mailto:x@example.invalid', origin: 'https://compactsports.pages.dev',
+    send: async () => 201, now: () => clock, maxNewPerIpPerDay: 2 });
+  await serve(relay, async base => {
+    const sub = (id, ip = '203.0.113.1') => fetch(base + '/subscribe', { method: 'POST', headers: { 'CF-Connecting-IP': ip },
+      body: JSON.stringify(subscriber('https://fcm.googleapis.com/fcm/send/' + id, ['359'])) }).then(r => r.status);
+    assert.equal(await sub('a'), 201);
+    assert.equal(await sub('b'), 201);
+    assert.equal(await sub('c'), 429, 'third new subscription from the same address');
+    assert.equal(await sub('a'), 201, 'updating a known subscription still works');
+    assert.equal(await sub('c', '198.51.100.7'), 201, 'another address has its own allowance');
+    clock = new Date('2026-12-10T20:31Z');
+    assert.equal(await sub('d'), 201, 'the allowance resets after a day');
+    assert.equal(store.subs.length, 4);
+  });
+});
+
 test('D: a goal reaches only the subscriber who follows the team; gone subscriptions are removed', async () => {
   const { relay, store, sent, next, fail } = setup([{ 'uefa.champions': [match(0, 0)] }, { 'uefa.champions': [match(1, 0)] }]);
   store.subs.push(subscriber('https://fcm.googleapis.com/fcm/send/fan', ['359']), subscriber('https://fcm.googleapis.com/fcm/send/other', ['999']));

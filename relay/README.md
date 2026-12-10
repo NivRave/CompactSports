@@ -2,7 +2,7 @@
 
 A closed web app can't watch scores, so push alerts need something that does: this relay. It runs on a machine you own, polls ESPN from your home connection (ESPN refuses most cloud and datacenter traffic), and sends Web Push to the phones and browsers that subscribed. No dependencies: Node 20 or newer is enough.
 
-What it stores: each subscriber's push subscription (an address at Apple's, Google's or Mozilla's push service plus encryption keys) and their filter (followed team and match ids, competitions, event types, quiet hours, time zone). Nothing else.
+What it stores: each subscriber's push subscription (an address at Apple's, Google's or Mozilla's push service plus encryption keys) and their filter (followed team and match ids, competitions, event types, quiet hours, time zone). Nothing else is saved. In memory only, for up to a day, it also counts new subscriptions per IP address (see "How it behaves").
 
 ## Set up (once)
 
@@ -41,7 +41,7 @@ Check it with `https://<your relay>/health`, which returns the number of subscri
 - **Morning digest:** once per local day, between 9:00 and noon in the subscriber's time zone and outside quiet hours, one push lists today's fixtures of their teams. It only covers competitions the subscriber shows.
 - Uses the app's own parser and change detection (`app/providers/espn.js`, `app/lib/alerts.js`, `app/lib/push.js`), so the relay and the app agree.
 - Drops subscriptions the push service reports as gone (HTTP 404 or 410).
-- Accepts browser requests only from `APP_ORIGIN` (default `https://compactsports.pages.dev`). That stops other websites, not other programs: anyone who knows the address can call it. So the relay only sends to the real push services (Google, Mozilla, Apple, Microsoft), validates every competition id, keeps at most 1,000 subscribers and 60 competitions, and gives each push 10 seconds.
+- Accepts browser requests only from `APP_ORIGIN` (default `https://compactsports.pages.dev`). That stops other websites, not other programs: anyone who knows the address can call it. So the relay only sends to the real push services (Google, Mozilla, Apple, Microsoft), validates every competition id, keeps at most 1,000 subscribers and 60 competitions, and gives each push 10 seconds. Each IP address can add at most 10 new subscriptions a day (HTTP 429 after that); updating an existing subscription's filter doesn't count. The address is taken from Cloudflare's `CF-Connecting-IP` header, which the Cloudflare Tunnel sets. Don't expose the relay any other way: without Cloudflare in front, a caller could fake that header and get around the limit.
 
 ## D0 spike: could a Cloudflare Worker do this instead?
 

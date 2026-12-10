@@ -38,8 +38,9 @@ const SLUG = /^[a-z0-9_.]+$/;
 
 export function createRelay({ store, vapid, subject, origin, fetchScoreboard = espnScoreboard, fetchSummary = espnSummary,
   send = (sub, payload) => sendPush(sub, payload, { vapid, subject }), now = () => new Date(),
-  maxSubscribers = 1000, maxCompetitions = 60, sendTimeoutMs = 10_000 }) {
+  maxSubscribers = 1000, maxCompetitions = 60, sendTimeoutMs = 10_000, maxNewPerIpPerDay = 10 }) {
   let seen = new Map(), last = [], dates = {};
+  const newByIp = new Map(); // IP address -> { since, n }: new subscriptions in the last day, in memory only
   const hourSent = new Set(), lineupsSent = new Set(), digestSent = new Map();
 
   const reply = (res, status, body, headers = {}) => {
@@ -73,10 +74,17 @@ export function createRelay({ store, vapid, subject, origin, fetchScoreboard = e
           return reply(res, 400, { error: 'bad subscription' }, cors);
         }
         const known = store.subs.some(x => x.subscription.endpoint === s.endpoint);
+        // Limit new subscriptions per address, so one caller can't fill the relay with fake ones. Filter updates don't count.
+        // shortcut: trusts CF-Connecting-IP (set by the Cloudflare Tunnel); if the relay is ever exposed without Cloudflare, use only the socket address.
+        const ip = req.headers['cf-connecting-ip'] || req.socket.remoteAddress, t = now().getTime();
+        for (const [k, v] of newByIp) if (t - v.since >= 86_400_000) newByIp.delete(k);
+        const used = newByIp.get(ip) ?? { since: t, n: 0 };
+        if (!known && used.n >= maxNewPerIpPerDay) return reply(res, 429, { error: 'too many new subscriptions' }, cors);
         if (!known && store.subs.length >= maxSubscribers) return reply(res, 503, { error: 'relay is full' }, cors);
         store.subs = store.subs.filter(x => x.subscription.endpoint !== s.endpoint);
         store.subs.push({ subscription: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, filter: cleanFilter(filter) });
         store.save();
+        if (!known) newByIp.set(ip, { ...used, n: used.n + 1 });
         return reply(res, 201, { ok: true }, cors);
       }
       if (req.method === 'POST' && path === '/unsubscribe') {

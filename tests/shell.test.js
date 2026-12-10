@@ -50,4 +50,5 @@ test('_headers sets a CSP that only allows ESPN hosts', () => {
   assert.deepEqual(connect, ["'self'", 'https://site.api.espn.com', 'https://site.web.api.espn.com', 'https://sports.core.api.espn.com'].sort());
   assert.match(h, /img-src 'self' https:\/\/a\.espncdn\.com/);
   assert.match(h, /script-src 'self';/);
+  assert.match(h, /Strict-Transport-Security: max-age=\d+/);
 });
