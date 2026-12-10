@@ -20,7 +20,7 @@ const W = 360, H = 800;
 const { CONTACT } = await import('../app/config.js');
 
 export const ROUTES = [
-  '#/', '#/matches/20261208', '#/ticker', '#/big', '#/search', '#/my', '#/my/pick', '#/settings', '#/about', '#/report', '#/competitions',
+  '#/', '#/matches/20261208', '#/ticker', '#/big', '#/search', '#/my', '#/my/pick', '#/settings', '#/about', '#/report', '#/report/idea', '#/competitions',
   '#/competition/eng.1', '#/competition/eng.1/matches/202612', '#/competition/fra.1/matches/202612', '#/competition/eng.1/scorers', '#/competition/eng.1/assists',
   '#/competition/eng.1/insights', '#/competition/eng.1/whatif',
   '#/competition/uefa.champions', '#/competition/uefa.champions/matches/202612', '#/competition/uefa.champions/bracket',
