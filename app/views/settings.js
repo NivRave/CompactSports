@@ -8,10 +8,14 @@ import { cached, TTL } from '../lib/cache.js';
 import { h, emptyNote, svg, starButton, put, fill } from './dom.js';
 import { canPrompt, promptInstall, standalone, iosHint } from './alerts.js';
 
+// S1: a setting row is a labelled group in normal flow: its label on top, its control below. No floats, so a
+// control can never be pushed beside the label and off the screen.
+const group = (id, label, ...controls) => h('div', { className: 'setting', role: 'group', 'aria-labelledby': 'set-' + id },
+  h('span', { className: 'setting-label', id: 'set-' + id }, label), ...controls);
+
 // A row of radio buttons styled as a segmented control.
 function choice(legend, name, options, value, onPick) {
-  return h('fieldset', { className: 'setting' },
-    h('legend', {}, legend),
+  return group(name, legend,
     h('div', { className: 'segmented' }, options.map(([v, label]) => h('label', {},
       h('input', { type: 'radio', name, value: String(v), checked: v === value, onchange: () => onPick(v) }),
       h('span', {}, label)))));
@@ -173,7 +177,7 @@ function pushSection(p, set, redraw) {
       } catch (e) { say(e.message); toggle.disabled = false; }
     };
   }, () => { toggle.textContent = t('Turn on push alerts'); });
-  const relay = h('input', { type: 'url', className: 'search', value: p.relay, placeholder: 'https://your-relay.example', 'aria-label': t('Relay address'), autocomplete: 'off',
+  const relay = h('input', { type: 'url', className: 'search', value: p.relay, placeholder: 'https://your-relay.example', autocomplete: 'off',
     onchange: async e => {
       const v = e.target.value.trim();
       const before = getPrefs().relay;
@@ -188,14 +192,14 @@ function pushSection(p, set, redraw) {
   return h('div', {},
     !pushSupported() && h('p', { className: 'empty' }, t('This browser does not support push. On iPhone and iPad, install CompactSports to the Home Screen, then open it from there.')),
     h('div', { className: 'settings' },
-      h('div', { className: 'setting' }, h('legend', {}, t('Relay address')), relay),
-      h('fieldset', { className: 'setting' }, h('legend', {}, t('Alert me about')),
+      h('label', { className: 'setting' }, h('span', { className: 'setting-label' }, t('Relay address')), relay),
+      group('push-events', t('Alert me about'),
         h('div', { className: 'checks' }, PUSH_EVENTS.map(k => h('label', {},
           h('input', { type: 'checkbox', checked: !!p.pushEvents[k], onchange: e => set(q => ({ ...q, pushEvents: { ...q.pushEvents, [k]: e.target.checked } })) }),
           t(EVENT_LABEL[k]))))),
-      h('fieldset', { className: 'setting' }, h('legend', {}, t('Quiet hours (no alerts)')),
+      group('quiet', t('Quiet hours (no alerts)'),
         h('div', { className: 'checks' }, time(t('From'), 'quietFrom'), time(t('To'), 'quietTo'))),
-      h('fieldset', { className: 'setting' }, h('legend', {}, t('Competitions with alerts')),
+      group('muted', t('Competitions with alerts'),
         h('div', { className: 'checks' }, shown.map(c => h('label', {},
           h('input', { type: 'checkbox', checked: !p.muted.includes(c.slug), onchange: e => set(q => ({ ...q, muted: e.target.checked ? q.muted.filter(s => s !== c.slug) : [...q.muted, c.slug] })) }),
           c.name))))),

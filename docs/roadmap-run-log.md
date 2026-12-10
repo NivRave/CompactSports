@@ -451,3 +451,22 @@ All of P1 to P6 and N1 to N5 are done, in the owner's order:
 
 Every item was merged with a passing suite (250 tests) and checked on the live site after deploy.
 
+
+# 10 Dec review
+
+Fixes from `review/2026-12-10-settings-and-sticky-findings.md` (the owner's Android phone, dark theme, 10 Dec 2026, 08:54), in the order asked: S1, then S2, S3 and N1, then L1. Each item was merged to `master` and checked on the live site after Cloudflare deployed it.
+
+## Progress
+
+| Item | Branch | Status |
+|---|---|---|
+| S1 Settings runs off the screen | `review/s1-settings` | done |
+
+## Calls made
+- **S1 cause, confirmed in the browser:** the review's diagnosis was right. The floated full-width `legend` pushed each `.checks` block beside it, starting at 344 px on a 360 px screen. Chrome in phone mode then widened the layout viewport to 482 px (English) or shifted it 107 px left (Hebrew), which is why the bottom navigation disappeared.
+- **S1 fix:**
+  - No floats. A setting row with several controls is a `div` with `role="group"` and `aria-labelledby` pointing at its visible label, built by `group()` in `views/settings.js`. The relay address is a `label` around its input, which replaces the `legend` that sat inside a `div`.
+  - Checkbox lists are a grid of columns at least 140 px wide: two columns on a phone, each label beside its box.
+  - `html, body { overflow-x: clip }` as the review's safety net. Checked by injecting a 700 px element into Settings in Hebrew: the page stayed 360 px wide and the bottom navigation stayed in place. `clip` rather than `hidden`, so `position: sticky` keeps working for S3.
+- **The headless check had to compare with the screen, not the window:** in phone mode Chrome grows `innerWidth` to fit an overflow (476 px here), so `scrollWidth > innerWidth` passed while the page was broken. The layout check compares with the screen width (360 px).
+- **Merged before the layout check was complete:** the rule is to merge when `npm test` and the layout check pass, but the check is L1, built last, and Settings was unusable on the owner's phone. S1 went in when `npm test` passed (250 tests) and the check, run from the working tree, found no overflow or stray text on any of 35 screens in four states (140 loads) and nothing at all on Settings. Its other failures were already on `master` before this batch: tabs that scroll away (S3) and tap targets under 40 px (fixed with L1).
