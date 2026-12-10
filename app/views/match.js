@@ -15,7 +15,7 @@ import { minuteOf } from '../lib/ticker.js';
 import { svg } from './dom.js';
 import { statusLines, statusLong } from './matches.js';
 import { shotMap, lineupPitch, openPlayerSheet } from './pitchview.js';
-import { watch, liveTitle, wakeLockButton } from './alerts.js';
+import { watch, liveTitle, scoreLine, wakeLockButton } from './alerts.js';
 import { iconButton, shareCard, addToCalendar } from './extras.js';
 import { svg as svgEl } from './dom.js';
 import { spoilerHidden, reveal } from '../lib/spoilers.js';
@@ -269,6 +269,14 @@ export function render(el, route, shell) {
   let actionsAdded = false;
   const ui = { lineup: 'pitch', shots: 'all' }; // view options survive the 30 s refresh
   let lastData = null;
+  // S3: once the score header has gone under the pinned bars, the title bar shows the score instead of "ARS v RMA".
+  let titles = null; // [plain, with the score]
+  const syncTitle = () => {
+    if (!titles) return;
+    const pinned = document.querySelector('.topbar').getBoundingClientRect().bottom + (el.querySelector('.tabs')?.offsetHeight ?? 0);
+    shell.heading(head.getBoundingClientRect().bottom <= pinned ? titles[1] : titles[0]);
+  };
+  addEventListener('scroll', syncTitle, { passive: true });
   const draw = () => {
     if (!lastData) return;
     const d = lastData, m = d.match;
@@ -300,6 +308,9 @@ export function render(el, route, shell) {
     shell.header({ title: t('{home} v {away}', { home: m.home.short || m.home.name, away: m.away.short || m.away.name }), back: fromList ?? href.matches(day && day !== dayKey() ? day : null) });
     const hide = spoilerHidden(m, getPrefs());
     fill(head, header(m, route.slug, hide), ...(r.stale ? [staleNote(r.savedAt)] : []));
+    const plain = t('{home} v {away}', { home: m.home.short || m.home.name, away: m.away.short || m.away.name });
+    titles = m.state === 'pre' || hide ? null : [plain, scoreLine(m)];
+    syncTitle();
     lastData = d;
     draw();
     watch([m], m.id);
@@ -316,5 +327,5 @@ export function render(el, route, shell) {
 
   const every = refreshMs(getPrefs());
   const stop = startPoll(every ? load : async ctx => { await load(ctx); return false; }, every || 30_000);
-  return () => { stop(); releaseWake?.(); };
+  return () => { stop(); releaseWake?.(); removeEventListener('scroll', syncTitle); };
 }

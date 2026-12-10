@@ -78,6 +78,16 @@ From `review/2026-12-10-settings-and-sticky-findings.md`.
   - A switch: `label.setting.toggle`, with the text (bold title, muted line under it) at the start and the checkbox at the end.
   - Checkbox lists (`.checks`) are a grid of columns at least 140 px wide, two on a phone, each label beside its box.
   - `legend` only ever goes as the first child of a `fieldset`; settings use neither.
+- **Pinned navigation:** what you act with never scrolls away. From the top:
+  1. The title bar (`--bar-h`: 48 px plus `env(safe-area-inset-top)`).
+  2. The tabs (`--tabs-h`, 45 px), on every page that has them.
+  3. One secondary bar (`--strip-h`, 41 px): the day bar, a month bar or the season and compare bar (`.table-tools`). Its controls are 40 px tall, not the review's suggested 36, so they stay at least 40 × 40 px.
+  4. A table's column headings (`.standings thead th`).
+  - Every `top` is derived from these variables (`main { --pin }` is the title bar, plus the tabs when there are any). Never hard-code an offset.
+  - Pinned elements have a solid surface background and `z-index: 1`, under the title bar and bottom navigation (2), the install hint (4), and toasts and the update bar (5).
+  - The whole stack stays within about 140 px on a phone. Where it would not (tabs, season bar and table headings), the secondary bar hides on scroll down and comes back on the first scroll up (`html.pins-down`, set in `app.js`).
+  - Jump targets (`.group[id]`) carry `scroll-margin-top` equal to the stack above them.
+  - A match page's title bar shows the score ("ARS 2–4 RMA · 67'") once the score header has scrolled under the bars, isolated left to right so it reads correctly in Hebrew.
 - **No sideways scroll, ever:** `html, body { overflow-x: clip }` is a safety net, not a fix. A screen that overflows at 360 px is a bug, and `npm run check-layout` fails on it.
 
 ---
