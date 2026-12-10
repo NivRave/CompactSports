@@ -6,6 +6,10 @@ There is no backend. Your browser fetches data directly from ESPN's public API. 
 
 Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what the app does with data (nothing leaves your device except requests to ESPN and, if you set one up, your own push relay). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
 
+## Report a problem
+
+In the app: **Settings → Report a problem** (also in About, and on any page that fails to load). It prepares an email with the details needed to reproduce the problem; you see all of it, can change it, and send it from your own mail app. Once the repository is public, a GitHub issue will be the other way; for now it is switched off.
+
 ## What it does
 
 - **Competitions:** Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League and Conference League. You can add more from ESPN's catalogue of about 220 (Settings → Competitions → Add competitions), and switch on basketball (NBA) under Settings → Other sports.
