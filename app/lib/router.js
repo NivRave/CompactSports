@@ -31,6 +31,7 @@ export function parseRoute(hash = '') {
   if (page === 'my' && a === 'pick' && !b) return { name: 'my', pick: true };
   if (page === 'about' && !a) return { name: 'about' };
   if (page === 'report' && !a) return { name: 'report' };
+  if (page === 'report' && a === 'idea' && !b) return { name: 'report', idea: true };
   if (page === 'competition' && SLUG.test(a ?? '') && COMP_TABS.includes(b ?? 'table') && (!c || (b === 'matches' && /^\d{6}$/.test(c)))) {
     return { name: 'competition', slug: a, tab: b ?? 'table', month: c ?? null };
   }
@@ -52,7 +53,7 @@ export const href = {
   big: () => '#/big',
   my: pick => (pick ? '#/my/pick' : '#/my'),
   about: () => '#/about',
-  report: () => '#/report',
+  report: idea => (idea ? '#/report/idea' : '#/report'),
 };
 
 // P5: a competition page's tabs, table first. Competitions without a table (cups) open on Matches instead.

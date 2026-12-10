@@ -567,3 +567,22 @@ Items B1 to B9 from `design/2026-12-10-report-a-problem.md`, built in order on `
 - The commit author's email address in the git history becomes public.
 - Everything under `review/`, `research/` and `design/`, including the phone screenshots, becomes public.
 - Enable Issues in the repository settings, then set `CONTACT.issues` to `true` in `app/config.js`. That is the only code change needed; the README line saying GitHub is switched off should change with it.
+
+# Feedback buttons (10 Dec, owner's phone screenshot)
+
+The owner found "Report a problem" too easy to miss: a plain link at the very end of Settings, under the competitions list.
+
+## Calls made
+- **A "Help and feedback" group at the top of Settings** with three buttons: Report a problem, Suggest a feature, About. The owner asked for something more visible "at least for now"; the top of Settings is the most visible place that doesn't add a button to every screen. The old footer links are gone; the "Source code" link stays at the end, shown only while `CONTACT.issues` is on.
+- **The footer was nested inside the paragraph above it** (a missing bracket), which is why it sat indented in the screenshot. It no longer exists; the paragraph is closed properly.
+- **Suggest a feature is the report page in an idea mode** (`#/report/idea`), not a new page: title, intro and the two prompts change ("Your idea:", "Why it would help:"), the email subject is "CompactSports: an idea", and the GitHub link (still off) uses the `idea.yml` form. The device details start switched off there, since an idea rarely needs them; the reporter can tick them on.
+- The button keeps the app's existing wording "Report a problem" rather than "Report a bug", so it matches the page title, the crash screen and the not-found page.
+- "About CompactSports" was used only by the old footer, so its Hebrew entry was removed.
+
+## Checked
+- 274 tests pass (two new: the idea route, subject and form; Settings opening with the three buttons). Both failed before the code was written.
+- The layout check is clean on 152 of 152 loads; `#/report/idea` was added to its screens. Settings and the idea page were looked at in English and Hebrew, light and dark.
+- `app/_headers` unchanged; cache `cs-shell-v22` (no new files, changed ones).
+
+## Not verified
+- Same as "Report a problem": no email was sent from the idea page either.

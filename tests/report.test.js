@@ -228,3 +228,23 @@ test('B9: every script in app/ parses', async () => {
     .filter(f => spawnSync(process.execPath, ['--check', new URL(f, APP).pathname.replace(/^\/(\w:)/, '$1')]).status !== 0);
   assert.deepEqual(bad, []);
 });
+
+test('Feedback: #/report/idea is the idea page, with its own subject and GitHub form', async () => {
+  const { parseRoute, href } = await import('../app/lib/router.js');
+  const { mailtoLink, issueLink } = await import('../app/lib/report.js');
+  assert.deepEqual(parseRoute('#/report/idea'), { name: 'report', idea: true });
+  assert.equal(href.report(true), '#/report/idea');
+  assert.equal(parseRoute('#/report/other').name, 'notfound');
+  const mail = mailtoLink(ME, null, ['Your idea:', 'Why it would help:'], '#/settings', true);
+  assert.ok(mail.startsWith('mailto:me@example.org?subject=CompactSports%3A%20an%20idea&body=Your%20idea%3A'));
+  const u = new URL(issueLink({ ...ME, issues: true }, null, '#/settings', true));
+  assert.equal(u.searchParams.get('template'), 'idea.yml');
+  assert.equal(u.searchParams.get('title'), 'CompactSports: an idea');
+});
+
+test('Feedback: Settings opens with Report a problem, Suggest a feature and About', () => {
+  const src = readFileSync(new URL('views/settings.js', APP), 'utf8');
+  const first = src.indexOf("className: 'group-title'");
+  assert.ok(src.slice(first, first + 60).includes("t('Help and feedback')"), 'the first Settings group');
+  for (const to of ['href.report()', 'href.report(true)', 'href.about()']) assert.ok(src.includes(to), to);
+});

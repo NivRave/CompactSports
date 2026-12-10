@@ -5,6 +5,7 @@ import { pushSupported, currentSubscription, enablePush, disablePush } from './p
 import { PUSH_EVENTS } from '../lib/push.js';
 import { fetchLeagues } from '../providers/espn.js';
 import { CONTACT } from '../config.js';
+import { href } from '../lib/router.js';
 import { cached, TTL } from '../lib/cache.js';
 import { h, emptyNote, svg, starButton, put, fill } from './dom.js';
 import { canPrompt, promptInstall, standalone, iosHint } from './alerts.js';
@@ -45,7 +46,13 @@ export function render(el, route, shell) {
     const slugs = all.map(c => c.slug);
     const ordered = [...orderedCompetitions(all, { ...p, hidden: [] })];
 
-    fill(el, 
+    fill(el,
+      h('h2', { className: 'group-title' }, t('Help and feedback')),
+      h('p', { className: 'empty button-row' },
+        h('a', { className: 'btn', href: href.report() }, t('Report a problem')),
+        h('a', { className: 'btn', href: href.report(true) }, t('Suggest a feature')),
+        h('a', { className: 'btn', href: href.about() }, t('About'))),
+
       h('h2', { className: 'group-title' }, t('Display')),
       h('div', { className: 'settings' },
         choice(t('Time format'), 'time', [['24', t('24-hour')], ['12', t('12-hour')]], p.time, v => set(q => ({ ...q, time: v }))),
@@ -131,8 +138,8 @@ export function render(el, route, shell) {
           } }))),
       status,
       h('p', { className: 'empty' }, t('Settings, favourites and added competitions are saved as a small file you keep. There is no account and nothing is uploaded.')),
-      h('p', { className: 'empty' }, t('Followed competitions are listed first on the Matches screen. Hidden ones are not loaded at all. Each shown competition adds one request per refresh. Everything here is stored on this device only.'),
-      h('p', { className: 'empty' }, h('a', { href: '#/about' }, t('About CompactSports')), ' · ', h('a', { href: '#/report' }, t('Report a problem')), CONTACT.issues && [' · ', h('a', { href: CONTACT.repo, rel: 'noopener', target: '_blank' }, t('Source code (MIT)'))])));
+      h('p', { className: 'empty' }, t('Followed competitions are listed first on the Matches screen. Hidden ones are not loaded at all. Each shown competition adds one request per refresh. Everything here is stored on this device only.')),
+      CONTACT.issues && h('p', { className: 'empty' }, h('a', { href: CONTACT.repo, rel: 'noopener', target: '_blank' }, t('Source code (MIT)'))));
   };
   draw();
 }

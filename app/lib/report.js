@@ -10,7 +10,7 @@ export const contactEmail = c => (c.email?.length === 2 ? c.email.join('@') : nu
 
 // Mail apps and GitHub refuse very long links. Hebrew costs six characters a letter once encoded.
 export const MAX_LINK = 1900;
-const subject = page => `CompactSports: problem on ${page}`;
+const subject = (page, idea) => (idea ? 'CompactSports: an idea' : `CompactSports: problem on ${page}`);
 // Builds the link, dropping detail lines until it fits: these three first, then lines from the end.
 function fit(build, details) {
   let lines = details ?? [], link = build(lines);
@@ -24,10 +24,10 @@ function fit(build, details) {
 }
 
 // B4: a draft email. prompts are the two questions in the reporter's language; details is null when switched off.
-export function mailtoLink(contact, details, prompts, page) {
+export function mailtoLink(contact, details, prompts, page, idea = false) {
   const to = contactEmail(contact);
   const enc = s => encodeURIComponent(s).replace(/%0A/g, '%0D%0A');
-  return to && fit(lines => `mailto:${to}?subject=${enc(subject(page))}&body=${enc([prompts[0], '', '', prompts[1], '', '', ...lines].join('\n'))}`, details);
+  return to && fit(lines => `mailto:${to}?subject=${enc(subject(page, idea))}&body=${enc([prompts[0], '', '', prompts[1], '', '', ...lines].join('\n'))}`, details);
 }
 
 const two = n => String(n).padStart(2, '0');
@@ -37,11 +37,11 @@ const localIso = (now, offset) => new Date(now.getTime() + offset * 60000).toISO
 const onOff = v => (v ? 'on' : 'off');
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// B5: a new GitHub issue on the bug form, its "details" field prefilled (issue forms take field ids as parameters).
-export function issueLink(contact, details, page) {
+// B5: a new GitHub issue on the bug (or idea) form, its "details" field prefilled (issue forms take field ids as parameters).
+export function issueLink(contact, details, page, idea = false) {
   if (!contact.issues || !contact.repo) return null;
   const enc = encodeURIComponent;
-  return fit(lines => `${contact.repo}/issues/new?template=bug.yml&title=${enc(subject(page))}${lines.length ? '&details=' + enc(lines.join('\n')) : ''}`, details);
+  return fit(lines => `${contact.repo}/issues/new?template=${idea ? 'idea' : 'bug'}.yml&title=${enc(subject(page, idea))}${lines.length ? '&details=' + enc(lines.join('\n')) : ''}`, details);
 }
 
 // The lines of the details block. Labels and values stay in English, so the owner can always read them.

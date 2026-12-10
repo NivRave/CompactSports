@@ -8,8 +8,8 @@ import { failedRequests } from '../providers/espn.js';
 import { contactEmail, reportDetails, mailtoLink, issueLink, crashFor } from '../lib/report.js';
 
 export function render(el, route, shell) {
-  const page = shell.from?.() ?? null;
-  shell.header({ title: t('Report a problem'), back: page ?? '#/settings' });
+  const page = shell.from?.() ?? null, idea = !!route.idea;
+  shell.header({ title: idea ? t('Suggest a feature') : t('Report a problem'), back: page ?? '#/settings' });
   const email = contactEmail(CONTACT);
   const status = h('p', { className: 'empty', role: 'status' });
   const copy = (text, done) => {
@@ -17,7 +17,8 @@ export function render(el, route, shell) {
     try { navigator.clipboard.writeText(text).then(() => { status.textContent = done; }, fail); } catch { fail(); }
   };
   const box = h('pre', { className: 'report-details', dir: 'ltr', tabindex: '0', 'aria-label': t('Details') });
-  const include = h('input', { type: 'checkbox', checked: true, onchange: () => draw() });
+  // An idea rarely needs the device details, so they start switched off there.
+  const include = h('input', { type: 'checkbox', checked: !idea, onchange: () => draw() });
   const mail = h('a', { className: 'btn report-btn' }, t('Send an email'));
   const issue = CONTACT.issues && h('a', { className: 'btn report-btn', rel: 'noopener', target: '_blank' }, t('Open a GitHub issue'));
   const root = document.documentElement, now = new Date();
@@ -33,11 +34,14 @@ export function render(el, route, shell) {
     box.textContent = lines.join('\n');
     box.classList.toggle('is-off', !include.checked);
     const details = include.checked ? lines : null;
-    if (email) mail.href = mailtoLink(CONTACT, details, [t('What happened:'), t('What did you expect:')], env.page);
-    if (issue) issue.href = issueLink(CONTACT, details, env.page);
+    const prompts = idea ? [t('Your idea:'), t('Why it would help:')] : [t('What happened:'), t('What did you expect:')];
+    if (email) mail.href = mailtoLink(CONTACT, details, prompts, env.page, idea);
+    if (issue) issue.href = issueLink(CONTACT, details, env.page, idea);
   };
   put(el,
-    h('div', { className: 'prose' }, h('p', {}, t('Something broken, wrong data, or an idea? It goes straight to the person who builds CompactSports.'))),
+    h('div', { className: 'prose' }, h('p', {}, idea
+      ? t('An idea for CompactSports? It goes straight to the person who builds it.')
+      : t('Something broken, wrong data, or an idea? It goes straight to the person who builds CompactSports.'))),
     h('div', { className: 'report-actions' },
       email && mail,
       issue,
