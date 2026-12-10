@@ -22,3 +22,11 @@ export const zoneFor = (rank, zones) => zones?.find(z => rank >= z.from && rank 
 
 // Other sports: off by default, switched on in Settings.
 export const OTHER_SPORTS = [{ slug: 'nba', name: 'NBA', sport: 'basketball' }];
+
+// B1: where problem reports go. The address is kept in two parts and joined only when used, so this file never
+// holds it as one string for scrapers. issues: true once the repository is public (see README).
+export const CONTACT = {
+  email: ['nivikr+compactsports', 'gmail.com'],
+  repo: 'https://github.com/NivRave/CompactSports',
+  issues: false,
+};

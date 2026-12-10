@@ -522,3 +522,10 @@ All of S1 to S3, N1 and L1 are done, in the owner's order:
 5. L1: `npm run check-layout` checks 36 screens in 4 states in headless Chrome and passes on all 144 loads, after 1,112 tap targets under 40 px were fixed.
 
 S3, N1 and L1 were merged together once `npm test` (254 tests) and the layout check both passed, then checked on the live site.
+
+# Report a problem
+
+Items B1 to B9 from `design/2026-12-10-report-a-problem.md`, built in order on `report/b1-b9`, one commit each, and merged to `master` once `npm test` and `npm run check-layout` both passed. Contact email from the owner's prompt; GitHub issues off (`CONTACT.issues = false`, the repository is private), with B5 built behind the flag.
+
+## Calls made
+- **B1:** `CONTACT` in `app/config.js` holds the email in two parts, the repository address and `issues: false`. About and Settings take the repository address from it; a test fails if any other file in `app/` contains it.
