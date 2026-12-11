@@ -150,6 +150,7 @@ Either:
 - `scripts/espn-check.mjs`: the ESPN change detector
 - `scripts/check-layout.mjs`: the layout check (development only)
 - `tests/`: tests and saved ESPN responses (`tests/fixtures/espn/`)
+- `PRODUCT.md`: who the app is for, what it promises and its accessibility bar (read by the Impeccable design skill)
 - `design-system/compactsports/MASTER.md`: the design rules
 - `docs/superpowers/`: specs and plans for each step
 - `docs/roadmap-run-log.md`: decisions, blockers and verification notes
