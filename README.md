@@ -13,7 +13,7 @@ In the app: the **Help and feedback** buttons at the top of Settings (**Report a
 ## What it does
 
 - **Competitions:** Premier League, La Liga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League and Conference League. You can add more from ESPN's catalogue of about 220 (Settings → Competitions → Add competitions), and switch on basketball (NBA) under Settings → Other sports.
-- **My team:** a tab for your primary team (the first team you follow, or any team you pick) with its next match and countdown, the head-to-head record with that opponent over three seasons, last result, its next five fixtures with each opponent's position and form, the table around it in every competition it plays in, a season summary, and its top scorer. The app takes on your team's colour where that colour is easy to read (Settings → Display → Team colours), and its crest marks the tab.
+- **My team:** a tab for your primary team (the first team you follow, or any team you pick) with its next match and countdown, the head-to-head record with that opponent over three seasons, last result, its next five fixtures with each opponent's position and form, the table around it in every competition it plays in, a season summary, and its top scorer. The app takes on your team's colour where that colour is easy to read (Settings → Display → Team colours), its two colours run as a woven band along the top of every screen, and its crest marks the tab. Every match of a team you follow carries that team's colours on its edge in the match lists.
 - **Your teams stand out everywhere:** followed teams are bold with a small star in match lists, tables, scorers and assists, brackets, the ticker, the big screen, search, insights, what-if and team pages; your own team's rows are also lightly tinted. Followed players get the star in lineups, scorers and assists.
 - **Search:** teams, players and competitions from the search button in the top bar. On the very first open, the app offers a team picker with search.
 - **Matches:** matches by day with live scores, a day picker with match-day dots, a "My matches" group for followed teams, a "Rival" mark on teams within three points of yours, and a short "While you were away" list of their results since your last visit.
@@ -81,7 +81,7 @@ npm test
 The tests use Node's built-in test runner (Node 20 or newer). They check the ESPN parsing against real responses saved in `tests/fixtures/espn/` and need no network access.
 
 `npm test` also enforces a size and accessibility budget. It fails if:
-- the app grows past 380 KB (130 KB gzipped), or any file grows past 40 KB
+- the app grows past 380 KB (132 KB gzipped), or any file grows past 40 KB (the font files in `app/fonts/` are not counted)
 - a text colour drops below 4.5:1 contrast in either theme
 - the shell loses basic accessibility markers
 
@@ -145,12 +145,15 @@ Either:
   - `lib/`: caching, polling, days, routing, settings, alerts, translation
   - `views/`: one module per screen, plus shared pieces
   - `i18n/he.js`: Hebrew text
-  - `styles/`: `tokens.css` (colour and size tokens) and `app.css`
+  - `styles/`: `tokens.css` (colour, font and size tokens), `app.css` and `more.css`
+  - `fonts/`: Rubik (Latin, accented Latin and Hebrew), served from the app itself under the SIL Open Font License (`fonts/OFL.txt`)
 - `relay/`: the optional push relay
 - `scripts/espn-check.mjs`: the ESPN change detector
 - `scripts/check-layout.mjs`: the layout check (development only)
 - `tests/`: tests and saved ESPN responses (`tests/fixtures/espn/`)
-- `design-system/compactsports/MASTER.md`: the design rules
+- `PRODUCT.md`: who the app is for, what it promises and its accessibility bar (read by the Impeccable design skill)
+- `DESIGN.md`: the visual system (the "Bar Scarf" look: palette, type, the woven team-colour bars); `.impeccable/` holds the design skill's settings and working files
+- `design-system/compactsports/MASTER.md`: the layout, density, pinned-navigation, zone, icon and settings-row rules (where it disagrees with `DESIGN.md` on looks, `DESIGN.md` wins)
 - `docs/superpowers/`: specs and plans for each step
 - `docs/roadmap-run-log.md`: decisions, blockers and verification notes
 - `research/`: the roadmaps

@@ -15,9 +15,11 @@ body {
 }
 
 a { color: inherit; text-decoration: none; }
-button { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 a, button { cursor: pointer; transition: background-color var(--transition), color var(--transition); }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+::selection { background: color-mix(in srgb, var(--color-primary) 24%, transparent); }
+html { caret-color: var(--color-primary); scrollbar-color: color-mix(in srgb, var(--color-text-muted) 45%, transparent) transparent; }
 
 [hidden] { display: none !important; }
 
@@ -31,13 +33,16 @@ a, button { cursor: pointer; transition: background-color var(--transition), col
   position: sticky; top: 0; z-index: 2;
   display: flex; align-items: center; gap: var(--space-sm);
   min-height: 48px;
-  padding: env(safe-area-inset-top) max(var(--space-sm), env(safe-area-inset-right)) 0 max(var(--space-sm), env(safe-area-inset-left));
-  background: var(--color-surface);
+  /* The scarf: a woven band in my team's colours across the top of the bar, under the phone's status area. */
+  /* A hairline under it keeps a white kit visible on the white bar. */
+  padding: calc(env(safe-area-inset-top) + 6px) max(var(--space-sm), env(safe-area-inset-right)) 0 max(var(--space-sm), env(safe-area-inset-left));
+  background: linear-gradient(var(--hairline), var(--hairline)) 0 calc(env(safe-area-inset-top) + 6px) / 100% 1px no-repeat,
+    var(--weave) 0 env(safe-area-inset-top) / 100% 6px no-repeat, var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
 #title {
   flex: 1; margin: 0 var(--space-md); min-width: 0;
-  font-size: var(--fs-lg); font-weight: 600;
+  font-size: var(--fs-lg); font-weight: 700; letter-spacing: -0.01em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #back:not([hidden]) + #title { margin-inline-start: 0; }
@@ -74,11 +79,17 @@ main {
   border-top: 1px solid var(--color-border);
 }
 .bottomnav a {
+  position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-xs);
   min-height: 56px;
   font-size: var(--fs-xs); color: var(--color-text-muted);
 }
 .bottomnav a[aria-current="page"] { color: var(--color-primary); font-weight: 600; }
+/* The current tab sits under a short woven bar, the same bar the title bar and followed teams wear. */
+.bottomnav a[aria-current="page"]::before {
+  content: ""; position: absolute; top: -1px; width: 36px; height: 4px;
+  background: linear-gradient(90deg, currentColor 0 22px, transparent 22px 25px, currentColor 25px 28px, transparent 28px 31px, currentColor 31px);
+}
 
 /* Shared states */
 .empty, .error-row { margin: 0; padding: var(--space-lg) var(--space-xl); color: var(--color-text-muted); }
@@ -88,10 +99,11 @@ main {
   font-size: var(--fs-sm); color: var(--color-text-muted);
   background: var(--color-surface-alt);
 }
+/* Buttons are filled wool, not outlined boxes. */
 .btn {
   min-height: 44px; padding: 0 var(--space-xl);
-  border: 1px solid var(--color-primary); border-radius: var(--radius);
-  background: none; color: var(--color-primary); font-weight: 600;
+  border: 0; border-radius: var(--radius);
+  background: var(--color-surface-alt); color: var(--color-text); font-weight: 600;
 }
 
 /* Tabs */
@@ -104,7 +116,7 @@ main {
   flex: 1; display: grid; place-items: center; min-height: 44px;
   font-size: var(--fs-sm); color: var(--color-text-muted);
 }
-.tabs a[aria-current="page"] { color: var(--color-primary); font-weight: 600; box-shadow: inset 0 -2px 0 var(--color-primary); }
+.tabs a[aria-current="page"] { color: var(--color-text); font-weight: 600; box-shadow: inset 0 -3px 0 var(--color-primary); }
 
 /* Crests */
 .crest { flex: none; width: var(--crest); height: var(--crest); object-fit: contain; }
@@ -123,14 +135,16 @@ main {
 }
 .day { margin: 0; font-weight: 600; }
 
+/* Section heads: the name in bold sentence case, by weight alone. More room above than below. */
 .group-title {
-  margin: 0; padding: 0 var(--space-xl);
-  font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
-  color: var(--color-text-muted);
+  margin: 0; padding: var(--space-md) var(--space-xl) 6px;
+  font-size: var(--fs-base); font-weight: 700;
+  color: var(--color-text);
 }
-.group-title a { display: flex; align-items: center; min-height: 44px; }
+.group-title a { display: flex; align-items: flex-end; min-height: 40px; }
 
 .match {
+  position: relative;
   display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: var(--space-md);
   min-height: var(--row-h);
   padding: var(--space-sm) var(--space-xl);
@@ -142,6 +156,14 @@ main {
 .status span + span { font-size: var(--fs-xs); }
 .is-live .status { color: var(--color-live); font-weight: 600; }
 .is-alert .status span:first-child { color: var(--color-accent); font-weight: 600; }
+/* A followed team's match wears that team's colours as a woven bar on the leading edge (set in dom.js teamBar). */
+.match.has-bar::before {
+  content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: 5px;
+  border-inline-end: 1px solid var(--hairline); /* keeps a white half visible on a white row */
+  background: linear-gradient(var(--bar-a) 0 50%, var(--bar-b) 50%);
+}
+/* Postponed and cancelled print in grey: nothing will happen in them today. */
+.match.is-off .teams { color: var(--color-text-muted); }
 .teams { display: grid; gap: var(--space-xs); min-width: 0; }
 .team { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
 .team .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -155,11 +177,11 @@ main {
 
 /* Match page */
 .match-head { padding: 0 var(--space-xl) var(--space-md); background: var(--color-surface); text-align: center; }
-.mh-comp { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-text-muted); }
+.mh-comp { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }
 .mh-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-md); }
 .mh-team { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); font-size: var(--fs-sm); font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .mh-team .crest { --crest: 40px; }
-.mh-score { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mh-score { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mh-time { font-size: var(--fs-xl); }
 .mh-status { margin: var(--space-sm) 0 0; font-size: var(--fs-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .is-live .mh-status { color: var(--color-live); font-weight: 600; }
@@ -180,7 +202,7 @@ main {
 
 .lineups { display: grid; }
 @media (min-width: 600px) { .lineups { grid-template-columns: 1fr 1fr; gap: 1px; background: var(--color-border); } .lineup { background: var(--color-bg); } }
-.formation { margin-inline-start: var(--space-md); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.formation { margin-inline-start: var(--space-md); font-weight: 400; color: var(--color-text-muted); }
 .players { list-style: none; margin: 0; padding: 0; background: var(--color-surface); }
 .player {
   display: flex; align-items: center; gap: var(--space-md);
@@ -190,7 +212,7 @@ main {
 .jersey { width: 2.5ch; text-align: end; color: var(--color-text-muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .pname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pos { min-width: 4ch; text-align: end; white-space: nowrap; font-size: var(--fs-xs); color: var(--color-text-muted); }
-.tag { font-size: var(--fs-xs); color: var(--color-text-muted); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 0 var(--space-sm); }
+.tag { font-size: var(--fs-xs); font-weight: 500; color: var(--color-text-muted); background: var(--color-surface-alt); border-radius: var(--radius); padding: 1px var(--space-sm); }
 
 .stats { list-style: none; margin: 0; padding: 0; background: var(--color-surface); }
 .stat {
@@ -238,15 +260,20 @@ main {
 .bottomnav { grid-template-columns: repeat(4, 1fr); }
 #actions:empty { display: none; }
 .time-12 .match { grid-template-columns: 66px 1fr; }
-.group.is-mine .group-title { color: var(--color-primary); }
-.group-title > span { display: flex; align-items: center; min-height: 44px; }
+.group-title > span { display: flex; align-items: flex-end; min-height: 40px; }
+/* "My matches" is headed by a swatch of my team's scarf. */
+.group.is-mine .group-title > span::before {
+  content: ""; flex: none; width: 18px; height: 10px; margin-inline-end: var(--space-md);
+  background: linear-gradient(90deg, var(--bar-a) 0 8px, var(--bar-b) 8px 10px, var(--bar-a) 10px 12px, var(--bar-b) 12px 14px, var(--bar-a) 14px);
+  box-shadow: 0 0 0 1px var(--hairline);
+}
 
 .star-btn {
   display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
   border: 0; background: none; color: var(--color-text-muted);
 }
 .star-btn svg { width: 18px; height: 18px; }
-.star-btn[aria-pressed="true"] { color: var(--color-accent); }
+.star-btn[aria-pressed="true"] { color: var(--color-star); }
 .star-btn[aria-pressed="true"] svg { fill: currentColor; }
 .mh-team .star-btn { margin: -10px 0; }
 
@@ -261,11 +288,11 @@ main {
 .setting { display: block; margin: 0; padding: var(--space-md) var(--space-xl); border: 0; border-bottom: 1px solid var(--color-border); min-width: 0; }
 .setting:last-child { border-bottom: 0; }
 .setting-label { display: block; margin-bottom: var(--space-sm); font-size: var(--fs-sm); color: var(--color-text-muted); }
-.segmented { display: flex; border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; }
+/* Segmented controls: a wool track, the chosen option filled in claret. No outlines. */
+.segmented { display: flex; gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--color-surface-alt); }
 .segmented label { flex: 1; position: relative; }
 .segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.segmented span { display: grid; place-items: center; min-height: 40px; font-size: var(--fs-sm); color: var(--color-text-muted); }
-.segmented label + label span { border-inline-start: 1px solid var(--color-border); }
+.segmented span { display: grid; place-items: center; min-height: 40px; border-radius: 3px; font-size: var(--fs-sm); color: var(--color-text); }
 .segmented input:checked + span { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
 .segmented input:focus-visible + span { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xl); min-height: 56px; cursor: pointer; }
@@ -336,9 +363,8 @@ main {
 /* Tier B step 3: shot map, pitch lineups, player sheet, better tables */
 .view-switch { padding: var(--space-md) var(--space-xl) 0; background: var(--color-surface); }
 .segmented.switch button {
-  flex: 1; min-height: 40px; border: 0; background: none; color: var(--color-text-muted); font-size: var(--fs-sm);
+  flex: 1; min-height: 40px; border: 0; border-radius: 3px; background: none; color: var(--color-text); font-size: var(--fs-sm);
 }
-.segmented.switch button + button { border-inline-start: 1px solid var(--color-border); }
 .segmented.switch button[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
 .pitch-wrap { padding: var(--space-md) var(--space-xl); background: var(--color-surface); }
 .pitch { display: block; width: 100%; height: auto; stroke: none; stroke-width: 0; } /* not an icon: don't inherit the icon stroke */
@@ -374,7 +400,7 @@ main {
 .jersey.big { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--color-primary); color: var(--color-on-primary); font-weight: 700; }
 .sheet-stats .list-row { min-height: 40px; }
 .table-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-sm) var(--space-xl); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
-.season select { min-height: 40px; padding: 0 var(--space-md); border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--fs-sm); }
+.season select { min-height: 40px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius); background: var(--color-surface-alt); color: var(--color-text); font: inherit; font-size: var(--fs-sm); font-weight: 600; }
 .live-note { font-size: var(--fs-sm); font-weight: 600; color: var(--color-live); }
 .zone-down { --zone: var(--color-red-card); }
 .move { display: block; font-size: var(--fs-xs); font-weight: 700; }
@@ -384,17 +410,20 @@ main {
 
 /* Tier C step 4: alerts while open, install hint */
 #toasts {
-  position: fixed; top: calc(52px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5;
+  position: fixed; top: calc(58px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 5;
   display: grid; gap: var(--space-sm); width: min(calc(100% - 32px), 480px); pointer-events: none;
 }
+/* A toast leads with a dot in its event's colour; the text always says what happened. */
 .toast {
-  pointer-events: auto; display: block; padding: var(--space-md) var(--space-lg);
-  border-radius: var(--radius); border-inline-start: 4px solid var(--color-primary);
+  --dot: var(--color-primary);
+  pointer-events: auto; display: flex; align-items: center; gap: var(--space-md); padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-border); border-radius: var(--radius);
   background: var(--color-surface); color: var(--color-text); font-weight: 600; font-size: var(--fs-sm);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
 }
-.toast-goal { border-inline-start-color: var(--color-live); }
-.toast-red { border-inline-start-color: var(--color-red-card); }
+.toast::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+.toast-goal { --dot: var(--color-live); }
+.toast-red { --dot: var(--color-red-card); }
 @media (prefers-reduced-motion: no-preference) {
   .toast { animation: toast-in 180ms ease-out; }
   @keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
@@ -438,7 +467,7 @@ main {
 
 /* Step 6: share, calendar, export/import, floating scoreboard */
 .group-title.split { display: flex; align-items: center; justify-content: space-between; padding-inline-end: var(--space-md); }
-.group-title.split .mini-btn { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.group-title.split .mini-btn { font-weight: 600; }
 .button-row { display: flex; flex-wrap: wrap; gap: var(--space-md); }
 .file-btn { display: inline-flex; align-items: center; cursor: pointer; }
 .file-btn:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
@@ -479,7 +508,7 @@ main {
 /* N4: hover tints only where there is a mouse, so a tapped row never stays tinted on a phone */
 @media (hover: hover) {
   .icon-btn:hover { background: var(--color-surface-alt); color: var(--color-text); }
-  .btn:hover { background: var(--color-surface-alt); }
+  .btn:hover { background: color-mix(in srgb, var(--color-text) 12%, var(--color-surface-alt)); }
   .tabs a:hover { color: var(--color-text); }
   .group-title a:hover { color: var(--color-primary); }
   .match:hover { background: var(--color-surface-alt); }

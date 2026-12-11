@@ -14,9 +14,10 @@ test('E4: app shell stays within the size budget', () => {
   const raw = code.reduce((s, f) => s + read(f).length, 0);
   const gz = code.reduce((s, f) => s + gzipSync(read(f)).length, 0);
   // Raised from 240/80 KB for roadmap 2 (about 30 features), then to 125 KB gzipped for the phone review's icons,
-  // zones and highlights, then to 380/130 KB for the report page (B1 to B9); see the run log.
+  // zones and highlights, then to 380/130 KB for the report page (B1 to B9), then to 132 KB gzipped for the Bar Scarf
+  // redesign (font faces, woven bars); see the run log.
   assert.ok(raw <= 380 * 1024, `app shell is ${(raw / 1024).toFixed(1)} KB, budget 380 KB`);
-  assert.ok(gz <= 130 * 1024, `app shell gzipped is ${(gz / 1024).toFixed(1)} KB, budget 130 KB`);
+  assert.ok(gz <= 132 * 1024, `app shell gzipped is ${(gz / 1024).toFixed(1)} KB, budget 132 KB`);
   for (const f of code) assert.ok(read(f).length <= 40 * 1024, `${f} is over 40 KB`);
 });
 

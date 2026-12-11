@@ -43,7 +43,7 @@ test('P3: first place is "Champion" once the season is over or the title is deci
 test('P3: zone colours are tokens in both themes, readable as UI (3:1) on every surface', () => {
   const css = readFileSync(new URL('../app/styles/tokens.css', import.meta.url), 'utf8');
   const light = css.split('@media')[0], dark = css.split(':root[data-theme="dark"] {')[1];
-  for (const [block, bgs] of [[light, ['#f8fafc', '#ffffff', '#e9eef6']], [dark, ['#0b1220', '#111a2e', '#1a2540']]]) {
+  for (const [block, bgs] of [[light, ['#f2f2ee', '#ffffff', '#e7e6e0']], [dark, ['#121214', '#1b1b1f', '#28282d']]]) {
     for (const k of ['champion', 'ucl', 'uel', 'uecl', 'promo', 'relpo', 'down', 'other']) {
       const c = new RegExp(`--zone-${k}:[ ]*(#[0-9A-Fa-f]{6})`).exec(block)?.[1]?.toLowerCase();
       assert.ok(c, k);

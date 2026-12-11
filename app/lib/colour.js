@@ -1,8 +1,8 @@
 // T3: the primary team's colour as the app's accent, only where it stays readable.
 // Light and dark surfaces from tokens.css (a test keeps them in step): bg, surface, surface-alt, on-primary.
 export const THEMES = {
-  light: ['#f8fafc', '#ffffff', '#e9eef6', '#ffffff'],
-  dark: ['#0b1220', '#111a2e', '#1a2540', '#0b1220'],
+  light: ['#f2f2ee', '#ffffff', '#e7e6e0', '#ffffff'],
+  dark: ['#121214', '#1b1b1f', '#28282d', '#121214'],
 };
 
 const lum = hex => {

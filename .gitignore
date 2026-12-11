@@ -4,3 +4,5 @@ relay/.env
 relay/subscriptions.json
 relay/subscriptions.json.tmp
 layout-shots/
+.impeccable/config.local.json
+.impeccable/hook.cache.json

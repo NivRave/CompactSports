@@ -20,7 +20,7 @@ test('S3: the title bar shows the score, with the minute only while live, isolat
 });
 
 test('S3: pinned bars take their offsets from the title bar height', () => {
-  assert.match(css, /--bar-h: calc\(48px \+ env\(safe-area-inset-top\)\)/);
+  assert.match(css, /--bar-h: calc\(54px \+ env\(safe-area-inset-top\)\)/); // 48 px of controls under the 6 px scarf band
   for (const sel of ['.tabs', '.daybar', '.table-tools', '.standings thead th']) {
     assert.match(css, new RegExp(`${sel.replace(/\./g, '\\.')} \\{ position: sticky; top: var\\(--(bar-h|pin)\\)`), sel);
   }

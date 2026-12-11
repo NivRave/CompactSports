@@ -18,6 +18,8 @@ Token files are master-level only; `--page` overrides do not emit tokens.
 
 ## CompactSports overrides (take precedence over everything below)
 
+> **Superseded in part (11 Dec 2026):** the palette, fonts and component styling are now the Bar Scarf world in `DESIGN.md` (wool-white and charcoal grounds, claret, Rubik self-hosted from `app/fonts/`, woven team-colour bars). Where this file and `DESIGN.md` disagree on how something looks, `DESIGN.md` wins. The layout, density, pinned-navigation, zone, icon and settings-row rules below still hold.
+
 Generated with `search.py "calm minimal data dashboard" --design-system --density 9 --motion 2 --variance 3`. A first query ("live sports scores app") returned a team-red and gold palette with Bebas Neue: loud and ad-like, so it was rejected. The palette, Swiss style and dense spacing below are kept; these rules adapt the rest to the product.
 
 - **Source of truth for values:** `app/styles/tokens.css`. It holds the light values below plus a dark set under `@media (prefers-color-scheme: dark)`. Components use tokens only, never raw hex.

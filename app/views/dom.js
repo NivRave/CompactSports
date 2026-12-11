@@ -1,6 +1,6 @@
 import { t } from '../lib/i18n.js';
 import { getPrefs, isFollowedPlayer } from '../lib/prefs.js';
-import { markClass, crestSrc, tabFade } from '../lib/mark.js';
+import { markClass, barColours, crestSrc, tabFade } from '../lib/mark.js';
 // All rendering goes through h(): strings become text nodes, so ESPN data can never inject markup.
 export function h(tag, props, ...children) {
   const el = document.createElement(tag);
@@ -120,5 +120,13 @@ export function teamName(id, name, tag = 'span', props = {}) {
     name, mark && markStar(), mark && h('span', { className: 'sr-only' }, ', ' + t('followed')));
 }
 export const rowMark = (...ids) => (ids.some(id => id && getPrefs().primary === id) ? ' is-mine-row' : '');
+// The woven bar: a match row involving a followed team wears that team's two colours on its edge (barColours).
+export function teamBar(el, ...ids) {
+  const c = barColours(ids, getPrefs());
+  if (!c) return el;
+  el.classList.add('has-bar');
+  if (c.length) { el.style.setProperty('--bar-a', c[0]); el.style.setProperty('--bar-b', c[1]); } // CSSOM: allowed by the CSP
+  return el;
+}
 // A followed player's star (lineups, scorers and assists).
 export const playerStar = id => id && isFollowedPlayer(getPrefs(), id) ? [markStar(), h('span', { className: 'sr-only' }, ', ' + t('followed'))] : null;
