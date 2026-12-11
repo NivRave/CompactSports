@@ -20,7 +20,7 @@ import { fetchStandings } from '../providers/espn.js';
 import { primaryTeam } from '../lib/prefs.js';
 import { lastVisit } from '../lib/visit.js';
 import { spoilerHidden } from '../lib/spoilers.js';
-import { h, crest, staleNote, errorRow, emptyNote, put, fill, teamName, rowMark, failNote } from './dom.js';
+import { h, crest, staleNote, errorRow, emptyNote, put, fill, teamName, rowMark, teamBar, failNote } from './dom.js';
 
 const SHORT = { halftime: 'HT', ft: 'FT', aet: 'AET', pens: 'Pens', postponed: 'Postp.', cancelled: 'Canc.', delayed: 'Delayed' };
 const LONG = { halftime: 'Half time', ft: 'Full time', aet: 'After extra time', pens: 'After penalties', postponed: 'Postponed', cancelled: 'Cancelled', delayed: 'Delayed' };
@@ -56,6 +56,7 @@ export function statusLong(m, now = Date.now()) {
 
 export const finished = m => m.phase === 'ft' || m.phase === 'aet' || m.phase === 'pens';
 const ALERT = new Set(['postponed', 'suspended', 'abandoned', 'cancelled', 'delayed', 'other']);
+const OFF = new Set(['postponed', 'cancelled']); // printed in grey: nothing will happen in them today
 
 const redCards = (m, side) => m.events.filter(e => e.kind === 'red' && e.teamId === side.id).length;
 
@@ -84,13 +85,13 @@ export async function loadRivals() {
 export const matchRow = (m, i, list, { markRivals = false } = {}) => {
   const hide = spoilerHidden(m, getPrefs());
   const rival = markRivals && [m.home.id, m.away.id].find(id => rivals.has(id));
-  return h('a', {
-    className: 'match' + (m.state === 'in' ? ' is-live' : '') + (ALERT.has(m.phase) ? ' is-alert' : '') + rowMark(m.home.id, m.away.id),
+  return teamBar(h('a', {
+    className: 'match' + (m.state === 'in' ? ' is-live' : '') + (ALERT.has(m.phase) ? ' is-alert' : '') + (OFF.has(m.phase) ? ' is-off' : '') + rowMark(m.home.id, m.away.id),
     href: href.match(m.slug, m.id),
   },
   h('span', { className: 'status', title: statusLong(m) }, statusLines(m).map(line => h('span', {}, line))),
   h('span', { className: 'teams' }, teamLine(m, m.home, m.away, hide, rival), teamLine(m, m.away, m.home, hide, rival),
-    hide && h('span', { className: 'sr-only' }, t('Score hidden'))));
+    hide && h('span', { className: 'sr-only' }, t('Score hidden')))), m.home.id, m.away.id);
 };
 
 export function groupsView(groups, favourites = {}) {

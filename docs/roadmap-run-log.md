@@ -586,3 +586,28 @@ The owner found "Report a problem" too easy to miss: a plain link at the very en
 
 ## Not verified
 - Same as "Report a problem": no email was sent from the idea page either.
+
+# Bar Scarf redesign (11 Dec, owner: "make it feel less AI made")
+
+The owner named four tells of the old look: the stock slate/navy palette (and its navy dark mode), the template feel, uppercase spaced-out section labels with outlined buttons, and the plain system font. Done with the Impeccable design skill: a dice roll over seven directions taken from football culture assigned the bar scarf, and the owner chose it on the decision page over the pink sports daily and the category standard.
+
+## Calls made
+- **Visual world only.** Every screen keeps its layout, density, pinned bars and behaviour; colour, type and component styling changed.
+- **Palette:** wool-white ground (`#F2F2EE`) and warm charcoal in dark (`#121214`, not navy), charcoal ink, claret (`#8A1538`, dusty rose `#D98E9F` in dark) as the one interaction colour. Status, card and zone colours keep their meaning.
+- **Rubik, self-hosted** in `app/fonts/` (Latin, accented Latin, Hebrew; 64 KB of woff2 together, variable 400 to 700). Same origin, so the CSP and the "nothing leaves the device but ESPN" promise are unchanged. The Hebrew and accented files load only when a page uses those letters.
+- **The woven bar** is the one ornament: a band in my team's two colours across the top of the title bar (claret and white with no team, or with Team colours off), a swatch beside "My matches", the active bottom-nav item, and a two-colour bar on the leading edge of every match row of a followed team (`barColours` in `lib/mark.js`).
+- Section heads are bold sentence case; buttons, tags and segmented controls are filled, not outlined. Inputs and selects keep a visible border (WCAG 1.4.11).
+- Postponed and cancelled matches print their team names in grey.
+- The app icon keeps its two-row mark on claret with two woven bars; PNGs re-rendered from `icons/icon.svg` in headless Chrome.
+- **Title bar 48 → 54 px** (6 px band over 48 px of controls); the pinned stack is 140 px on a phone, at the limit of about 140.
+- **Zone colours re-derived** off the stock Tailwind values into duller wool-and-ink versions of the same meanings (blue Champions League, orange Europa League, red relegation), each still at least 3:1 on every surface in both themes.
+- A 1 px hairline (`--hairline`) runs under the band and beside each row bar, so a white kit stays visible on white.
+- **Size budget raised to 132 KB gzipped** (from 130): the shell was at 128.4 KB (LF) and the redesign adds about 1.8 KB, mostly `@font-face` and the bar rules. On Windows with CRLF checkouts the test measures about 0.5 KB more.
+- Test sample colour for T3 changed from `#d11317` to `#c8102e`: the old sample sat at exactly 4.5:1 on the old muted surface and fails on the new one, which is the function working.
+
+## Checked
+- Impeccable's finish reviewer (a fresh agent) returned five fixes (outlined season select, Tailwind zone colours, 4 px band instead of the chosen 6, no hairline for white kits, a second bar style on the desktop selected row); all five applied.
+- 276 tests pass (one new: which team's colours a row wears). Layout check 152 of 152 clean at 360 × 800, English and Hebrew, light and dark. Rubik confirmed loading from the app's own files in headless Chrome, with the Hebrew file only on pages showing Hebrew.
+
+## Not verified
+- On a real phone: the band under a notch or status bar in the installed app, and how team colour pairs look across a whole season of fixtures. A white kit leads with its second colour, and a team with nothing but white wears the house claret (`barColours`); real ESPN colour pairs for every club were not reviewed.

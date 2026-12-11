@@ -19,8 +19,8 @@ test('T3: the theme surfaces used for the contrast check are the ones in tokens.
 
 test('T3: a team colour is used in a theme only where it is readable, else the alternate, else none', () => {
   assert.ok(contrast('#ffffff', '#000000') > 20);
-  assert.equal(teamAccent(['#d11317', null], 'light'), '#d11317');
-  assert.equal(teamAccent(['#d11317', null], 'dark'), null, 'red on dark navy is too dim');
+  assert.equal(teamAccent(['#c8102e', null], 'light'), '#c8102e');
+  assert.equal(teamAccent(['#c8102e', null], 'dark'), null, 'red on dark charcoal is too dim');
   assert.equal(teamAccent(['#e20520'], 'light'), null, 'Arsenal red is just short of 4.5:1 on the muted surface');
   assert.equal(teamAccent(['#f8ea2c', '#000000'], 'light'), '#000000', 'yellow fails in light; the alternate is used');
   assert.equal(teamAccent(['#f8ea2c'], 'dark'), '#f8ea2c');

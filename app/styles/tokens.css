@@ -1,32 +1,47 @@
-/* CompactSports design tokens. Source: design-system/compactsports/MASTER.md (Swiss minimal, dense). */
+/* CompactSports design tokens: the Bar Scarf world (DESIGN.md). Wool-white and charcoal grounds, charcoal ink,
+   claret for interaction, and the woven bar (a team's two colours) as the only ornament. */
+
+/* Rubik, self-hosted (SIL OFL, fonts/OFL.txt), one variable file per script. The last face is checked first, so
+   Hebrew and accented Latin load only when a page uses them; the plain Latin file takes everything else. */
+@font-face { font-family: Rubik; font-weight: 400 700; font-display: swap; src: url(../fonts/rubik-latin.woff2) format("woff2"); }
+@font-face { font-family: Rubik; font-weight: 400 700; font-display: swap; src: url(../fonts/rubik-latin-ext.woff2) format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: Rubik; font-weight: 400 700; font-display: swap; src: url(../fonts/rubik-hebrew.woff2) format("woff2"); unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA; }
+
 :root {
   color-scheme: light dark;
 
-  --color-bg: #F8FAFC;
+  --color-bg: #F2F2EE;
   --color-surface: #FFFFFF;
-  --color-surface-alt: #E9EEF6;
-  --color-text: #0F1E4A;
-  --color-text-muted: #475569;
-  --color-border: #DBE3EF;
-  --color-primary: #1E40AF;
+  --color-surface-alt: #E7E6E0;
+  --color-text: #17181B;
+  --color-text-muted: #56575C;
+  --color-border: #DAD9D2;
+  --color-primary: #8A1538;
   --color-on-primary: #FFFFFF;
-  --color-live: #166534;
-  --color-accent: #92400E;
-  --color-yellow-card: #EAB308;
-  --color-red-card: #B91C1C;
-  --color-win: #166534;
-  --zone-champion: #A16207;
-  --zone-ucl: #1D4ED8;
-  --zone-uel: #C2410C;
-  --zone-uecl: #15803D;
-  --zone-promo: #0F766E;
-  --zone-relpo: #BE185D;
-  --zone-down: #B91C1C;
-  --zone-other: #64748B;
-  --color-star: #A16207;
+  --color-live: #11703A;
+  --color-accent: #8A3D00;
+  --color-yellow-card: #E9B10C;
+  --color-red-card: #B0141C;
+  --color-win: #11703A;
+  --zone-champion: #946609;
+  --zone-ucl: #2D53A0;
+  --zone-uel: #B04E16;
+  --zone-uecl: #3A7A46;
+  --zone-promo: #22706A;
+  --zone-relpo: #A33D6B;
+  --zone-down: #A32828;
+  --zone-other: #6B6B70;
+  --color-star: #A15C07;
   --icon-event: 20px;
 
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* The woven bar: a team's colour with its second colour between the bars. Claret and wool white until
+     app.js sets my team's colours (when Team colours is on). */
+  --bar-a: #8A1538;
+  --bar-b: #F2F2EE;
+  --hairline: color-mix(in srgb, var(--color-text) 14%, transparent);
+  --weave: repeating-linear-gradient(90deg, var(--bar-a) 0 28px, var(--bar-b) 28px 33px, var(--bar-a) 33px 37px, var(--bar-b) 37px 42px);
+
+  --font-body: "Rubik", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --fs-xs: 12px;
   --fs-sm: 13px;
@@ -44,63 +59,65 @@
   --space-2xl: 24px;
   --space-3xl: 32px;
 
-  --radius: 6px;
+  --radius: 4px;
   --row-h: 44px;
   --crest: 20px;
   --content-max: 720px;
-  --transition: 150ms ease;
+  --transition: 150ms ease-out;
 }
 
-/* Dark: follows the device unless Settings picks a theme (data-theme on <html>). */
+/* Dark: follows the device unless Settings picks a theme (data-theme on <html>). Warm charcoal, not navy. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-bg: #0B1220;
-    --color-surface: #111A2E;
-    --color-surface-alt: #1A2540;
-    --color-text: #E2E8F0;
-    --color-text-muted: #94A3B8;
-    --color-border: #23304A;
-    --color-primary: #93C5FD;
-    --color-on-primary: #0B1220;
-    --color-live: #4ADE80;
-    --color-accent: #FBBF24;
-    --color-yellow-card: #FACC15;
-    --color-red-card: #F87171;
-    --color-win: #4ADE80;
-    --zone-champion: #FACC15;
-    --zone-ucl: #60A5FA;
-    --zone-uel: #FB923C;
-    --zone-uecl: #4ADE80;
-    --zone-promo: #2DD4BF;
-    --zone-relpo: #F472B6;
-    --zone-down: #F87171;
-    --zone-other: #7C8BA1;
-    --color-star: #FACC15;
+    --color-bg: #121214;
+    --color-surface: #1B1B1F;
+    --color-surface-alt: #28282D;
+    --color-text: #ECEBE6;
+    --color-text-muted: #A5A4A0;
+    --color-border: #323238;
+    --color-primary: #D98E9F;
+    --color-on-primary: #121214;
+    --color-live: #5BD68A;
+    --color-accent: #F2B544;
+    --color-yellow-card: #F5C842;
+    --color-red-card: #F47A74;
+    --color-win: #5BD68A;
+    --zone-champion: #E0BA58;
+    --zone-ucl: #7FA0E2;
+    --zone-uel: #E6965E;
+    --zone-uecl: #77C087;
+    --zone-promo: #69BFB5;
+    --zone-relpo: #E28AB2;
+    --zone-down: #EC8076;
+    --zone-other: #8E8D92;
+    --color-star: #F5C842;
+    --bar-b: #ECEBE6;
   }
 }
 :root[data-theme="dark"] {
-  --color-bg: #0B1220;
-  --color-surface: #111A2E;
-  --color-surface-alt: #1A2540;
-  --color-text: #E2E8F0;
-  --color-text-muted: #94A3B8;
-  --color-border: #23304A;
-  --color-primary: #93C5FD;
-  --color-on-primary: #0B1220;
-  --color-live: #4ADE80;
-  --color-accent: #FBBF24;
-  --color-yellow-card: #FACC15;
-  --color-red-card: #F87171;
-  --color-win: #4ADE80;
-  --zone-champion: #FACC15;
-  --zone-ucl: #60A5FA;
-  --zone-uel: #FB923C;
-  --zone-uecl: #4ADE80;
-  --zone-promo: #2DD4BF;
-  --zone-relpo: #F472B6;
-  --zone-down: #F87171;
-  --zone-other: #7C8BA1;
-  --color-star: #FACC15;
+  --color-bg: #121214;
+  --color-surface: #1B1B1F;
+  --color-surface-alt: #28282D;
+  --color-text: #ECEBE6;
+  --color-text-muted: #A5A4A0;
+  --color-border: #323238;
+  --color-primary: #D98E9F;
+  --color-on-primary: #121214;
+  --color-live: #5BD68A;
+  --color-accent: #F2B544;
+  --color-yellow-card: #F5C842;
+  --color-red-card: #F47A74;
+  --color-win: #5BD68A;
+  --zone-champion: #E0BA58;
+  --zone-ucl: #7FA0E2;
+  --zone-uel: #E6965E;
+  --zone-uecl: #77C087;
+  --zone-promo: #69BFB5;
+  --zone-relpo: #E28AB2;
+  --zone-down: #EC8076;
+  --zone-other: #8E8D92;
+  --color-star: #F5C842;
+  --bar-b: #ECEBE6;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }

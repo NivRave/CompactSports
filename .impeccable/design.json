@@ -1,0 +1,701 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T08:47:47.659Z",
+  "title": "Design System: CompactSports",
+  "extensions": {
+    "colorMeta": {
+      "wool-white": {
+        "role": "neutral",
+        "displayName": "Wool White",
+        "canonical": "#F2F2EE",
+        "purpose": "Light page ground; section heads sit on it.",
+        "tonalRamp": [
+          "#494947",
+          "#797977",
+          "#A9A9A7",
+          "#D5D5D1",
+          "#F5F5F1",
+          "#F8F8F6",
+          "#FBFBFA",
+          "#FDFDFD"
+        ]
+      },
+      "surface-white": {
+        "role": "neutral",
+        "displayName": "Surface White",
+        "canonical": "#FFFFFF",
+        "purpose": "Rows, bars, lists, title bar and bottom nav (light).",
+        "tonalRamp": [
+          "#4D4D4D",
+          "#808080",
+          "#B3B3B3",
+          "#E0E0E0",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "wool-grey": {
+        "role": "neutral",
+        "displayName": "Wool Grey",
+        "canonical": "#E7E6E0",
+        "purpose": "Filled buttons, segmented tracks, chips, tags, hover tint (light).",
+        "tonalRamp": [
+          "#454543",
+          "#747370",
+          "#A2A19D",
+          "#CBCAC5",
+          "#ECEBE6",
+          "#F2F1EE",
+          "#F8F8F6",
+          "#FCFCFB"
+        ]
+      },
+      "charcoal-ink": {
+        "role": "neutral",
+        "displayName": "Charcoal Ink",
+        "canonical": "#17181B",
+        "purpose": "Primary text (light).",
+        "tonalRamp": [
+          "#070708",
+          "#0C0C0E",
+          "#101113",
+          "#141518",
+          "#454649",
+          "#7F8082",
+          "#B9BABB",
+          "#E3E3E4"
+        ]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#56575C",
+        "purpose": "Secondary text, times, captions, postponed teams (light).",
+        "tonalRamp": [
+          "#1A1A1C",
+          "#2B2C2E",
+          "#3C3D40",
+          "#4C4D51",
+          "#78797D",
+          "#A2A3A5",
+          "#CCCDCE",
+          "#EBEBEB"
+        ]
+      },
+      "stitch-line": {
+        "role": "neutral",
+        "displayName": "Stitch Line",
+        "canonical": "#DAD9D2",
+        "purpose": "1 px dividers and bar borders (light).",
+        "tonalRamp": [
+          "#41413F",
+          "#6D6D69",
+          "#999893",
+          "#C0BFB9",
+          "#E1E1DB",
+          "#EBEAE6",
+          "#F4F4F2",
+          "#FBFAFA"
+        ]
+      },
+      "claret": {
+        "role": "primary",
+        "displayName": "Claret",
+        "canonical": "#8A1538",
+        "purpose": "The one interaction colour (light); replaced by a readable team colour when Team colours is on.",
+        "tonalRamp": [
+          "#290611",
+          "#450B1C",
+          "#610F27",
+          "#791231",
+          "#A14460",
+          "#BF7E92",
+          "#DCB9C3",
+          "#F1E3E7"
+        ]
+      },
+      "on-claret": {
+        "role": "primary",
+        "displayName": "On Claret",
+        "canonical": "#FFFFFF",
+        "purpose": "Text on filled claret (light).",
+        "tonalRamp": [
+          "#4D4D4D",
+          "#808080",
+          "#B3B3B3",
+          "#E0E0E0",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF",
+          "#FFFFFF"
+        ]
+      },
+      "pitch-green": {
+        "role": "status",
+        "displayName": "Pitch Green",
+        "canonical": "#11703A",
+        "purpose": "In play, wins, goals, moves up (light).",
+        "tonalRamp": [
+          "#052211",
+          "#09381D",
+          "#0C4E29",
+          "#0F6333",
+          "#418D61",
+          "#7CB093",
+          "#B8D4C4",
+          "#E2EEE7"
+        ]
+      },
+      "alert-amber": {
+        "role": "secondary",
+        "displayName": "Alert Amber",
+        "canonical": "#8A3D00",
+        "purpose": "Away side in charts, suspended status, rival tags (light).",
+        "tonalRamp": [
+          "#291200",
+          "#451F00",
+          "#612B00",
+          "#793600",
+          "#A16433",
+          "#BF9473",
+          "#DCC5B3",
+          "#F1E8E0"
+        ]
+      },
+      "yellow-card": {
+        "role": "status",
+        "displayName": "Yellow Card",
+        "canonical": "#E9B10C",
+        "purpose": "Yellow card events.",
+        "tonalRamp": [
+          "#463504",
+          "#755906",
+          "#A37C08",
+          "#CD9C0B",
+          "#EDC13D",
+          "#F3D479",
+          "#F8E8B6",
+          "#FCF6E2"
+        ]
+      },
+      "red-card": {
+        "role": "status",
+        "displayName": "Red Card",
+        "canonical": "#B0141C",
+        "purpose": "Red cards, losses, own goals, moves down (light).",
+        "tonalRamp": [
+          "#350608",
+          "#580A0E",
+          "#7B0E14",
+          "#9B1219",
+          "#C04349",
+          "#D47E82",
+          "#E7B9BB",
+          "#F6E3E4"
+        ]
+      },
+      "star-gold": {
+        "role": "status",
+        "displayName": "Star Gold",
+        "canonical": "#A15C07",
+        "purpose": "Followed-team star (light).",
+        "tonalRamp": [
+          "#301C02",
+          "#512E04",
+          "#714005",
+          "#8E5106",
+          "#B47D39",
+          "#CBA577",
+          "#E3CEB5",
+          "#F4EBE1"
+        ]
+      },
+      "night-charcoal": {
+        "role": "neutral",
+        "displayName": "Night Charcoal",
+        "canonical": "#121214",
+        "purpose": "Dark page ground; warm, never navy.",
+        "tonalRamp": [
+          "#050506",
+          "#09090A",
+          "#0D0D0E",
+          "#101012",
+          "#414143",
+          "#7D7D7E",
+          "#B8B8B9",
+          "#E3E3E3"
+        ]
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "#1B1B1F",
+        "purpose": "Rows and bars (dark).",
+        "tonalRamp": [
+          "#080809",
+          "#0E0E10",
+          "#131316",
+          "#18181B",
+          "#49494C",
+          "#828284",
+          "#BBBBBC",
+          "#E4E4E4"
+        ]
+      },
+      "night-wool": {
+        "role": "neutral",
+        "displayName": "Night Wool",
+        "canonical": "#28282D",
+        "purpose": "Filled controls and hover (dark).",
+        "tonalRamp": [
+          "#0C0C0E",
+          "#141417",
+          "#1C1C20",
+          "#232328",
+          "#535357",
+          "#89898C",
+          "#BFBFC0",
+          "#E5E5E6"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#ECEBE6",
+        "purpose": "Primary text (dark); also the bar second colour with no team.",
+        "tonalRamp": [
+          "#474745",
+          "#767673",
+          "#A5A5A1",
+          "#D0CFCA",
+          "#F0EFEB",
+          "#F5F4F1",
+          "#F9F9F8",
+          "#FDFDFC"
+        ]
+      },
+      "night-muted-ink": {
+        "role": "neutral",
+        "displayName": "Night Muted Ink",
+        "canonical": "#A5A4A0",
+        "purpose": "Secondary text (dark).",
+        "tonalRamp": [
+          "#323130",
+          "#535250",
+          "#747370",
+          "#91908D",
+          "#B7B6B3",
+          "#CECDCB",
+          "#E4E4E3",
+          "#F4F4F4"
+        ]
+      },
+      "night-stitch-line": {
+        "role": "neutral",
+        "displayName": "Night Stitch Line",
+        "canonical": "#323238",
+        "purpose": "Dividers (dark).",
+        "tonalRamp": [
+          "#0F0F11",
+          "#19191C",
+          "#232327",
+          "#2C2C31",
+          "#5B5B60",
+          "#8E8E92",
+          "#C2C2C3",
+          "#E6E6E7"
+        ]
+      },
+      "rose-claret": {
+        "role": "primary",
+        "displayName": "Rose Claret",
+        "canonical": "#D98E9F",
+        "purpose": "Interaction colour in dark theme.",
+        "tonalRamp": [
+          "#412B30",
+          "#6D4750",
+          "#98636F",
+          "#BF7D8C",
+          "#E1A5B2",
+          "#EAC1CA",
+          "#F4DDE2",
+          "#FAF1F3"
+        ]
+      },
+      "night-pitch-green": {
+        "role": "status",
+        "displayName": "Night Pitch Green",
+        "canonical": "#5BD68A",
+        "purpose": "In play and wins (dark).",
+        "tonalRamp": [
+          "#1B4029",
+          "#2E6B45",
+          "#409661",
+          "#50BC79",
+          "#7CDEA1",
+          "#A5E8BF",
+          "#CEF3DC",
+          "#EBFAF1"
+        ]
+      },
+      "night-alert-amber": {
+        "role": "secondary",
+        "displayName": "Night Alert Amber",
+        "canonical": "#F2B544",
+        "purpose": "Away side and alerts (dark).",
+        "tonalRamp": [
+          "#493614",
+          "#795B22",
+          "#A97F30",
+          "#D59F3C",
+          "#F5C469",
+          "#F8D698",
+          "#FBE9C7",
+          "#FDF6E9"
+        ]
+      },
+      "zone-champion": {
+        "role": "zone",
+        "displayName": "Zone Champion",
+        "canonical": "#946609",
+        "purpose": "Qualification-zone stripe, tint and legend (pre-existing; rules in MASTER.md). Dark value differs in tokens.css.",
+        "tonalRamp": [
+          "#2C1F03",
+          "#4A3305",
+          "#684706",
+          "#825A08",
+          "#A9853A",
+          "#C4AB78",
+          "#DFD1B5",
+          "#F2EDE1"
+        ]
+      },
+      "zone-ucl": {
+        "role": "zone",
+        "displayName": "Zone Ucl",
+        "canonical": "#2D53A0",
+        "purpose": "Qualification-zone stripe, tint and legend (pre-existing; rules in MASTER.md). Dark value differs in tokens.css.",
+        "tonalRamp": [
+          "#0E1930",
+          "#172A50",
+          "#203A70",
+          "#28498D",
+          "#5775B3",
+          "#8CA0CB",
+          "#C0CBE3",
+          "#E6EAF4"
+        ]
+      },
+      "zone-uel": {
+        "role": "zone",
+        "displayName": "Zone Uel",
+        "canonical": "#B04E16",
+        "purpose": "Qualification-zone stripe, tint and legend (pre-existing; rules in MASTER.md). Dark value differs in tokens.css.",
+        "tonalRamp": [
+          "#351707",
+          "#58270B",
+          "#7B370F",
+          "#9B4513",
+          "#C07145",
+          "#D49E7F",
+          "#E7CAB9",
+          "#F6EAE3"
+        ]
+      },
+      "zone-uecl": {
+        "role": "zone",
+        "displayName": "Zone Uecl",
+        "canonical": "#3A7A46",
+        "purpose": "Qualification-zone stripe, tint and legend (pre-existing; rules in MASTER.md). Dark value differs in tokens.css.",
+        "tonalRamp": [
+          "#112515",
+          "#1D3D23",
+          "#295531",
+          "#336B3E",
+          "#61956B",
+          "#93B699",
+          "#C4D7C8",
+          "#E7EFE9"
+        ]
+      },
+      "zone-promo": {
+        "role": "zone",
+        "displayName": "Zone Promo",
+        "canonical": "#22706A",
+        "purpose": "Qualification-zone stripe, tint and legend (pre-existing; rules in MASTER.md). Dark value differs in tokens.css.",
+        "tonalRamp": [
+          "#0A2220",
+          "#113835",
+          "#184E4A",
+          "#1E635D",
+          "#4E8D88",
+          "#85B0AD",
+          "#BDD4D2",
+          "#E4EEED"
+        ]
+      },
+      "zone-relpo": {
+        "role": "zone",
+        "displayName": "Zone Relpo",
+        "canonical": "#A33D6B",
+        "purpose": "Qualification-zone stripe, tint and legend (pre-existing; rules in MASTER.md). Dark value differs in tokens.css.",
+        "tonalRamp": [
+          "#311220",
+          "#521F36",
+          "#722B4B",
+          "#8F365E",
+          "#B56489",
+          "#CC94AE",
+          "#E3C5D3",
+          "#F4E8ED"
+        ]
+      },
+      "zone-down": {
+        "role": "zone",
+        "displayName": "Zone Down",
+        "canonical": "#A32828",
+        "purpose": "Qualification-zone stripe, tint and legend (pre-existing; rules in MASTER.md). Dark value differs in tokens.css.",
+        "tonalRamp": [
+          "#310C0C",
+          "#521414",
+          "#721C1C",
+          "#8F2323",
+          "#B55353",
+          "#CC8989",
+          "#E3BFBF",
+          "#F4E5E5"
+        ]
+      },
+      "zone-other": {
+        "role": "zone",
+        "displayName": "Zone Other",
+        "canonical": "#6B6B70",
+        "purpose": "Qualification-zone stripe, tint and legend (pre-existing; rules in MASTER.md). Dark value differs in tokens.css.",
+        "tonalRamp": [
+          "#202022",
+          "#363638",
+          "#4B4B4E",
+          "#5E5E63",
+          "#89898D",
+          "#AEAEB0",
+          "#D3D3D4",
+          "#EDEDEE"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Big-screen score only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Match-page score."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Title bar."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Competition and group heads, bold sentence case on the ground."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, team names, controls; 600 for winners and live, 700 for followed teams."
+      },
+      "prose": {
+        "displayName": "Prose",
+        "purpose": "Commentary, previews, help text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Status column, setting labels, tabs, segments."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Bottom-nav labels, table headings, chips, legends. The floor: nothing smaller."
+      }
+    },
+    "weave": {
+      "value": "repeating-linear-gradient(90deg, var(--bar-a) 0 28px, var(--bar-b) 28px 33px, var(--bar-a) 33px 37px, var(--bar-b) 37px 42px)",
+      "hairline": "color-mix(in srgb, var(--color-text) 14%, transparent)",
+      "defaultBarA": "#8A1538",
+      "defaultBarB": {
+        "light": "#F2F2EE",
+        "dark": "#ECEBE6"
+      },
+      "purpose": "The woven bar, the only ornament. --bar-a/--bar-b are my team colours when Team colours is on (app.js teamLook), per row via dom.js teamBar."
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 4px 16px rgb(0 0 0 / 0.18)",
+        "purpose": "Toasts and the install hint only; the page itself is flat."
+      },
+      {
+        "name": "scrim",
+        "value": "rgb(0 0 0 / 0.45)",
+        "purpose": "Dialog backdrop."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition",
+        "value": "150ms ease-out",
+        "purpose": "Colour and background changes only; 0ms under prefers-reduced-motion."
+      },
+      {
+        "name": "toast-in",
+        "value": "180ms ease-out, translateY(-6px) to 0 with fade",
+        "purpose": "Toast arrival; skipped under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "two-up",
+        "value": "600px"
+      },
+      {
+        "name": "ticker-grid",
+        "value": "1024px"
+      },
+      {
+        "name": "split-view",
+        "value": "1100px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Wool Button",
+      "kind": "button",
+      "refersTo": "button-wool",
+      "description": "Default filled button: wool grey, ink, weight 600. Never outlined.",
+      "html": "<button class=\"ds-btn\">Report a problem</button>",
+      "css": ".ds-btn { min-height: 44px; padding: 0 var(--space-xl, 16px); border: 0; border-radius: var(--radius, 4px); background: var(--color-surface-alt, #E7E6E0); color: var(--color-text, #17181B); font: 600 15px/1.35 Rubik, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms ease-out; } .ds-btn:hover { background: color-mix(in srgb, var(--color-text, #17181B) 12%, var(--color-surface-alt, #E7E6E0)); } .ds-btn:focus-visible { outline: 2px solid var(--color-primary, #8A1538); outline-offset: -2px; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "button",
+      "refersTo": "segment-selected",
+      "description": "Every multi-choice setting: wool track, chosen option solid claret.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button aria-pressed=\"true\">24-hour</button><button aria-pressed=\"false\">12-hour</button></div>",
+      "css": ".ds-seg { display: flex; gap: 2px; padding: 2px; border-radius: 4px; background: var(--color-surface-alt, #E7E6E0); font: 13px/1.35 Rubik, system-ui, sans-serif; } .ds-seg button { flex: 1; min-height: 40px; border: 0; border-radius: 3px; background: none; color: var(--color-text, #17181B); font: inherit; cursor: pointer; } .ds-seg button[aria-pressed=\"true\"] { background: var(--color-primary, #8A1538); color: var(--color-on-primary, #FFFFFF); font-weight: 600; } .ds-seg button:focus-visible { outline: 2px solid var(--color-primary, #8A1538); outline-offset: -2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Search and inputs: the one place a border is drawn.",
+      "html": "<input class=\"ds-input\" type=\"search\" placeholder=\"Search teams, players, competitions\">",
+      "css": ".ds-input { width: 100%; min-height: 44px; padding: 0 8px; border: 1px solid var(--color-border, #DAD9D2); border-radius: 4px; background: var(--color-bg, #F2F2EE); color: var(--color-text, #17181B); font: 16px Rubik, system-ui, sans-serif; } .ds-input:focus-visible { outline: 2px solid var(--color-primary, #8A1538); outline-offset: 1px; }"
+    },
+    {
+      "name": "Title Bar with Scarf Band",
+      "kind": "nav",
+      "description": "White title bar under a 6 px woven band in my team colours (claret and wool white with no team), with a hairline under the band.",
+      "html": "<header class=\"ds-topbar\"><h1>CompactSports</h1></header>",
+      "css": ".ds-topbar { --bar-a: #8A1538; --bar-b: #F2F2EE; display: flex; align-items: center; height: 54px; padding: 6px 12px 0; background: linear-gradient(color-mix(in srgb, #17181B 14%, transparent), color-mix(in srgb, #17181B 14%, transparent)) 0 6px / 100% 1px no-repeat, repeating-linear-gradient(90deg, var(--bar-a) 0 28px, var(--bar-b) 28px 33px, var(--bar-a) 33px 37px, var(--bar-b) 37px 42px) 0 0 / 100% 6px no-repeat, var(--color-surface, #FFFFFF); border-bottom: 1px solid var(--color-border, #DAD9D2); } .ds-topbar h1 { margin: 0; font: 700 17px/1.35 Rubik, system-ui, sans-serif; letter-spacing: -0.01em; color: var(--color-text, #17181B); }"
+    },
+    {
+      "name": "Bottom Nav",
+      "kind": "nav",
+      "refersTo": "bottom-nav",
+      "description": "Four items; the current one in claret 600 under a short woven bar.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>Matches</a><a href=\"#\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 6h16M4 12h16M4 18h16\"/></svg>Competitions</a></nav>",
+      "css": ".ds-nav { display: grid; grid-template-columns: 1fr 1fr; background: var(--color-surface, #FFFFFF); border-top: 1px solid var(--color-border, #DAD9D2); font: 12px/1.35 Rubik, system-ui, sans-serif; } .ds-nav a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; color: var(--color-text-muted, #56575C); text-decoration: none; transition: color 150ms ease-out; } .ds-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .ds-nav a:hover { color: var(--color-text, #17181B); } .ds-nav a:focus-visible { outline: 2px solid var(--color-primary, #8A1538); outline-offset: -2px; } .ds-nav a[aria-current=\"page\"] { color: var(--color-primary, #8A1538); font-weight: 600; } .ds-nav a[aria-current=\"page\"]::before { content: \"\"; position: absolute; top: -1px; width: 36px; height: 4px; background: linear-gradient(90deg, currentColor 0 22px, transparent 22px 25px, currentColor 25px 28px, transparent 28px 31px, currentColor 31px); }"
+    },
+    {
+      "name": "Match Row with Team Bar",
+      "kind": "custom",
+      "refersTo": "match-row",
+      "description": "Signature: a followed team's match wears that team's two colours as a 5 px leading-edge bar. Match lists only.",
+      "html": "<a class=\"ds-match\" href=\"#\" style=\"--bar-a:#EF0107;--bar-b:#063672\"><span class=\"ds-status\">22:00</span><span class=\"ds-teams\"><span class=\"ds-team\"><b>Arsenal</b><span>2</span></span><span class=\"ds-team\"><span>Real Madrid</span><span>1</span></span></span></a>",
+      "css": ".ds-match { position: relative; display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px; background: var(--color-surface, #FFFFFF); border-bottom: 1px solid var(--color-border, #DAD9D2); color: var(--color-text, #17181B); text-decoration: none; font: 15px/1.35 Rubik, system-ui, sans-serif; transition: background-color 150ms ease-out; } .ds-match::before { content: \"\"; position: absolute; inset-block: 0; inset-inline-start: 0; width: 5px; border-inline-end: 1px solid color-mix(in srgb, #17181B 14%, transparent); background: linear-gradient(var(--bar-a) 0 50%, var(--bar-b) 50%); } .ds-match:hover { background: var(--color-surface-alt, #E7E6E0); } .ds-match:focus-visible { outline: 2px solid var(--color-primary, #8A1538); outline-offset: -2px; } .ds-status { font-size: 13px; color: var(--color-text-muted, #56575C); font-variant-numeric: tabular-nums; } .ds-teams { display: grid; gap: 2px; } .ds-team { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; } .ds-team b { font-weight: 600; }"
+    },
+    {
+      "name": "Result Chips",
+      "kind": "chip",
+      "refersTo": "result-chip",
+      "description": "Form guide: win pitch green, loss red card, draw wool grey; the letter always shows.",
+      "html": "<span class=\"ds-form\"><span class=\"ds-chip w\">W</span><span class=\"ds-chip\">D</span><span class=\"ds-chip l\">L</span></span>",
+      "css": ".ds-form { display: inline-flex; gap: 3px; } .ds-chip { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 3px; font: 700 12px Rubik, system-ui, sans-serif; background: var(--color-surface-alt, #E7E6E0); color: var(--color-text-muted, #56575C); } .ds-chip.w { background: var(--color-win, #11703A); color: var(--color-surface, #FFFFFF); } .ds-chip.l { background: var(--color-red-card, #B0141C); color: var(--color-surface, #FFFFFF); }"
+    },
+    {
+      "name": "Section Head",
+      "kind": "custom",
+      "description": "Bold sentence-case head on the ground; \"My matches\" is led by a woven swatch.",
+      "html": "<h2 class=\"ds-head\"><span class=\"ds-swatch\"></span>My matches</h2>",
+      "css": ".ds-head { --bar-a: #8A1538; --bar-b: #F2F2EE; display: flex; align-items: flex-end; min-height: 40px; margin: 0; padding: 8px 16px 6px; font: 700 15px/1.35 Rubik, system-ui, sans-serif; color: var(--color-text, #17181B); background: var(--color-bg, #F2F2EE); } .ds-swatch { flex: none; width: 18px; height: 10px; margin-inline-end: 8px; margin-bottom: 4px; background: linear-gradient(90deg, var(--bar-a) 0 8px, var(--bar-b) 8px 10px, var(--bar-a) 10px 12px, var(--bar-b) 12px 14px, var(--bar-a) 14px); box-shadow: 0 0 0 1px color-mix(in srgb, #17181B 14%, transparent); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Bar Scarf",
+    "overview": "CompactSports is the scarf you check between chants. A fan's teams wear their own colours as woven bars, and everything else is quiet wool and ink: wool-white ground, white rows, charcoal type, one claret for interaction. The woven bar (a team's colour with its second colour stitched between the bars) is the only ornament, and it is drawn the same way wherever it appears: the band across the top of the title bar, the leading edge of a followed team's match row, the swatch beside \"My matches\", and the short bar over the current bottom-nav tab.\n\nDensity is dashboard-tight: 44 px rows, hairline dividers, no cards, no shadows on the page itself. Hierarchy comes from Rubik's weight and size alone. Section heads are bold sentence case on the ground, never uppercase tracked labels, and buttons are filled wool-grey tabs or solid claret, never outline boxes. The world replaced an earlier generated look (stock slate and navy, system font, uppercase tracked headers, outlined buttons); those are the confirmed anti-references.\n\nThis file owns how things look. Layout, density, pinned navigation, the qualification-zone stripes, the icon rules and the settings-row rules live in `design-system/compactsports/MASTER.md` and still hold; where the two disagree on appearance, this file wins.",
+    "keyCharacteristics": [
+      "Wool and ink grounds in both themes; warm charcoal in dark, never navy.",
+      "One woven-bar device, in the team's own colours, as the only decoration.",
+      "Hierarchy by weight and size; sentence case everywhere.",
+      "Filled controls (wool-grey or claret); no outlined buttons.",
+      "Flat page: hairlines separate, nothing floats except transient toasts and the install hint.",
+      "Tabular numerals for every score, minute, clock and table figure."
+    ],
+    "rules": [
+      {
+        "name": "The Woven Bar Rule",
+        "body": "The only ornament is a team's two colours as a woven bar: `--bar-a` with `--bar-b` stitched between (`--weave`: 28 px of colour, then 5/4/5 px alternating). With no team it is claret and wool white. Nothing else decorates the screen.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable Accent Rule",
+        "body": "A team colour becomes the interaction colour only when it passes 4.5:1 on every surface of the theme. A team's colours may appear unadjusted in its bars, because bars carry identity, never text.",
+        "section": "colors"
+      },
+      {
+        "name": "The Kit Never Vanishes Rule",
+        "body": "A bar leads with a colour that shows on white. When a team's first colour is near white (under 1.5:1 against white), its other colour leads and white becomes the stitch; a team with only white, or no colours, wears the house claret (`app/lib/mark.js` `barColours`). Colours are swapped, never adjusted.",
+        "section": "colors"
+      },
+      {
+        "name": "The Colour Is Never Alone Rule",
+        "body": "Live, cards, zones and results always carry text or an icon beside their colour (\"42'\", \"Susp. 33'\", W/L, the zone legend).",
+        "section": "colors"
+      },
+      {
+        "name": "The Weight Not Case Rule",
+        "body": "Hierarchy is weight and size. No uppercase, no positive letter-spacing; the only tracking in the system is negative, on the title and the scores.",
+        "section": "typography"
+      },
+      {
+        "name": "The Numeral Column Rule",
+        "body": "Every score, minute, clock, date and table figure uses tabular numerals, so they line up in one column.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Page Rule",
+        "body": "Rows, bars and lists never carry shadows. A shadow means the element is temporary and floating.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do take every colour, size, space and radius from `app/styles/tokens.css`; components never use raw hex.",
+      "Do draw a team's identity only as the woven bar, in its own two colours, with the hairline beside it.",
+      "Do build hierarchy from Rubik's weight (400 / 500 / 600 / 700) and the 12 / 13 / 15 / 17 / 20 px scale.",
+      "Do fill controls: wool grey at rest, claret when chosen.",
+      "Do use tabular numerals for scores, minutes, clocks and table figures.",
+      "Do pass every team colour used for text or controls through `teamAccent` (4.5:1 on all surfaces) before it replaces claret.",
+      "Do keep transitions to 150 ms on colour and background, and none under reduced motion."
+    ],
+    "donts": [
+      "Don't use uppercase or positively tracked labels.",
+      "Don't draw outline-box buttons; a border belongs to fields only.",
+      "Don't add a second ornament: no gradients beyond the woven bar's hard stops, no glows, no promo badges, no odds-style pills.",
+      "Don't put shadows on rows, bars or lists.",
+      "Don't return to slate and navy, or to system type; dark is warm charcoal.",
+      "Don't add a team bar to a standings row; the zone stripe owns that edge."
+    ]
+  }
+}

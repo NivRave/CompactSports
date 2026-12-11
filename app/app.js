@@ -19,6 +19,7 @@ import { href } from './lib/router.js';
 import { addDays, dayKey } from './lib/day.js';
 import { getPrefs, updatePrefs, firstRun, primaryTeam } from './lib/prefs.js';
 import { teamAccent } from './lib/colour.js';
+import { barColours } from './lib/mark.js';
 import { imagesOn } from './views/dom.js';
 import { setTimeFormat, setLocale } from './lib/day.js';
 import { setImages } from './views/dom.js';
@@ -157,6 +158,9 @@ function teamLook(p = getPrefs()) {
   const dark = root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && darkQuery.matches);
   const accent = p.teamColours && team ? teamAccent([team.color, team.altColor], dark ? 'dark' : 'light') : null;
   if (accent) root.style.setProperty('--color-primary', accent); else root.style.removeProperty('--color-primary');
+  // The scarf band on the title bar and the "My matches" swatch: my team's two colours, or the house claret.
+  const scarf = p.teamColours && team ? barColours([team.id], p) : null;
+  for (const [i, name] of ['--bar-a', '--bar-b'].entries()) if (scarf?.length) root.style.setProperty(name, scarf[i]); else root.style.removeProperty(name);
   const tab = document.querySelector('[data-nav="my"]');
   const icon = tab?.querySelector('svg, img');
   if (!icon) return;
