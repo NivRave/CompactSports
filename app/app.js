@@ -18,7 +18,7 @@ import { shortcutFor, splitPane, SPLIT_MIN } from './lib/keys.js';
 import { href } from './lib/router.js';
 import { addDays, dayKey } from './lib/day.js';
 import { getPrefs, updatePrefs, firstRun, primaryTeam } from './lib/prefs.js';
-import { teamAccent } from './lib/colour.js';
+import { teamAccent, THEMES } from './lib/colour.js';
 import { barColours } from './lib/mark.js';
 import { imagesOn } from './views/dom.js';
 import { setTimeFormat, setLocale } from './lib/day.js';
@@ -156,6 +156,8 @@ const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 function teamLook(p = getPrefs()) {
   const root = document.documentElement, team = primaryTeam(p);
   const dark = root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && darkQuery.matches);
+  // The phone's status bar follows the app's theme, not only the device's (Settings can force light or dark).
+  for (const m of document.querySelectorAll('meta[name="theme-color"]')) m.content = THEMES[dark ? 'dark' : 'light'][1];
   const accent = p.teamColours && team ? teamAccent([team.color, team.altColor], dark ? 'dark' : 'light') : null;
   if (accent) root.style.setProperty('--color-primary', accent); else root.style.removeProperty('--color-primary');
   // The scarf band on the title bar and the "My matches" swatch: my team's two colours, or the house claret.

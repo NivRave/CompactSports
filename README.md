@@ -32,7 +32,7 @@ In the app: the **Help and feedback** buttons at the top of Settings (**Report a
 - **Report a problem** and **Suggest a feature** (buttons at the top of Settings; Report a problem also in About, a page that failed to load while online, a screen that crashed, or an unknown address): prepares an email to the developer with the details needed to reproduce the problem, shown in full and editable, which you send from your own mail app; the app sends nothing itself. Suggest a feature is the same page with idea prompts and the details switched off by default. The address and the details can also be copied. A button for a prefilled GitHub issue is built but **switched off** (`CONTACT.issues` in `app/config.js`) while the repository is private; it has never been tried.
 - **Languages:** English and Hebrew, with right-to-left layout.
 - **Settings:**
-  - time format, theme, language, team colours, spoiler-free mode and start screen
+  - time format, theme (the phone's status bar follows it), language, team colours, spoiler-free mode and start screen
   - live refresh interval and data saver
   - in-app alert scope, sound and vibration
   - push alerts, followed teams (and which one is "my team") and competitions (show, hide, reorder, add)

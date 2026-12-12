@@ -36,3 +36,7 @@ test('L1: the layout check answers ESPN from the saved responses', () => {
   assert.equal(fixtureFor(S + 'eng.1/summary?event=1'), null, 'unknown: answered 404');
   assert.ok(ROUTES.includes('#/settings') && ROUTES.length >= 30);
 });
+
+test('the status bar colour follows the theme chosen in Settings, not only the device', () => {
+  assert.match(src('app.js'), /meta\[name="theme-color"\]'\)\) m\.content = THEMES\[dark \? 'dark' : 'light'\]\[1\]/);
+});
