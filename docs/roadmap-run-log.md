@@ -633,11 +633,12 @@ The repository went public on 13 Dec 2026. Items L1 to L8 from `docs/superpowers
 - **L6, README:** the never-checked list now says "Safari on a real iPhone, and Firefox on a real phone", with what was checked instead and the date. The layout check section had said 36 screens and 144 loads since the report batch; it now says 38 and 152.
 - **L7:** `gh` is signed in as NivRave. The exact `gh repo edit` from the spec ran; `gh repo view` shows the description, the homepage, the six topics, issues on and the repository public.
 - **L8:** four issue drafts, written and not opened, are in the batch's final message to the owner.
+- **On the live site:** the merge (`52d7a4f`) was live about 20 s after the push (`cs-shell-v26` in `sw.js`, `issues: true` in `config.js`). The live page carries all ten tags with the values above, `https://compactsports.pages.dev/og.png` answers 200 with `image/png` (147,213 bytes), and `npm run check-layout -- --live` was clean on 152 of 152 loads.
 
 ## Not verified
 - **The prefilled GitHub form:** "Open a GitHub issue" was checked as a link (form file, field ids, encoding). Opening it needs a signed-in GitHub account, which this check had none of, so the form with its Details field filled in was not seen.
 - **The `idea` label:** `idea.yml` applies a label `idea`, and the repository has no such label (it has `enhancement`). GitHub probably leaves a missing label off the issue; not tried.
-- **Link previews in real apps:** the tags and the image were checked on the live site (see below), not in WhatsApp, Slack, X or any other app's preview.
+- **Link previews in real apps:** the tags and the image were checked on the live site (see above), not in WhatsApp, Slack, X or any other app's preview.
 - **GitHub's social preview** can't be set from `gh`; `docs/social-preview.png` is ready for the owner to upload.
 - **Firefox and WebKit** ran as Playwright's builds on Windows, as desktop browsers at phone size. Safari on an iPhone and Firefox on a phone were not seen.
 - **Noticed, not fixed:** in Firefox the boundary line under a zone's last row is drawn a shade darker in the rank cell than across the rest of the row. The check passes and it is cosmetic.
