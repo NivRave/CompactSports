@@ -91,7 +91,7 @@ npm test
 The tests use Node's built-in test runner (Node 20 or newer). They check the ESPN parsing against real responses saved in `tests/fixtures/espn/` and need no network access.
 
 `npm test` also enforces a size and accessibility budget. It fails if:
-- the app grows past 380 KB (132 KB gzipped), or any file grows past 40 KB (the font files in `app/fonts/` are not counted)
+- the app grows past 380 KB (132 KB gzipped), or any file grows past 40 KB (the font files in `app/fonts/` and the link preview image `app/og.png` are not counted; `og.png` has its own 150 KB limit)
 - a text colour drops below 4.5:1 contrast in either theme
 - the shell loses basic accessibility markers
 
@@ -160,6 +160,7 @@ Either:
 - `relay/`: the optional push relay
 - `scripts/espn-check.mjs`: the ESPN change detector
 - `scripts/check-layout.mjs`: the layout check (development only)
+- `scripts/make-og.mjs`: renders the link preview image `app/og.png` (1200 × 630, linked from the Open Graph tags in `index.html`, not cached by the service worker) and GitHub's social preview `docs/social-preview.png` (1280 × 640) from the README screenshots, in the app's tokens and Rubik (development only; `node scripts/make-og.mjs`)
 - `tests/`: tests and saved ESPN responses (`tests/fixtures/espn/`)
 - `PRODUCT.md`: who the app is for, what it promises and its accessibility bar (read by the Impeccable design skill)
 - `DESIGN.md`: the visual system (the "Bar Scarf" look: palette, type, the woven team-colour bars); `.impeccable/` holds the design skill's settings and working files
