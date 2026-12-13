@@ -9,7 +9,7 @@ const text = files().filter(f => /\.(js|css|html|webmanifest)$/.test(f)).map(f =
 
 test('B1: contact details live in config.js, the address in two parts', () => {
   assert.equal(CONTACT.repo, 'https://github.com/NivRave/CompactSports');
-  assert.equal(CONTACT.issues, false, 'the repository is private');
+  assert.equal(CONTACT.issues, true, 'the repository is public (13 Dec 2026)');
   assert.ok(Array.isArray(CONTACT.email) && CONTACT.email.length === 2 && CONTACT.email.every(p => p && !p.includes('@')));
 });
 
@@ -143,6 +143,18 @@ test('B5: the bug form has a details field the link fills, and an idea form exis
   assert.match(read('bug.yml'), /id: expected/);
   assert.match(read('idea.yml'), /id: idea/);
   assert.match(read('config.yml'), /blank_issues_enabled/);
+});
+
+test('L1: every issue link names an existing form, and every field it fills is an id in that form', async () => {
+  const { issueLink, reportDetails } = await import('../app/lib/report.js');
+  const details = reportDetails(ENV);
+  for (const idea of [false, true]) for (const d of [details, null]) {
+    const u = new URL(issueLink(CONTACT, d, ENV.page, idea));
+    assert.equal(u.origin + u.pathname, CONTACT.repo + '/issues/new');
+    const form = readFileSync(new URL('../.github/ISSUE_TEMPLATE/' + u.searchParams.get('template'), import.meta.url), 'utf8');
+    const ids = [...form.matchAll(/^\s*id: (\S+)/gm)].map(m => m[1]);
+    for (const k of u.searchParams.keys()) if (k !== 'template' && k !== 'title') assert.ok(ids.includes(k), `${u.searchParams.get('template')} has no field "${k}"`);
+  }
 });
 
 test('B6: a crash is offered to the report from that page only, in memory', async () => {

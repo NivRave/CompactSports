@@ -91,8 +91,8 @@ function inspect([vw, vh, issues]) {
     if (Math.abs(off) > 2) problems.push(`"${day.textContent}" sits ${Math.round(off)} px off its arrows' centre`);
   }
 
-  // B5: while GitHub issues are off the repository is private, so no screen links to it.
-  if (!issues && document.querySelector('a[href*="github.com"]')) problems.push('links to the private repository');
+  // B5: while GitHub issues are off (CONTACT.issues), no screen links to the repository.
+  if (!issues && document.querySelector('a[href*="github.com"]')) problems.push('links to the repository while CONTACT.issues is off');
 
   // 2. Stray text from a bad render.
   const text = document.body.innerText;

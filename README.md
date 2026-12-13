@@ -8,7 +8,7 @@ Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what
 
 ## Report a problem
 
-In the app: the **Help and feedback** buttons at the top of Settings (**Report a problem**, **Suggest a feature**, About); Report a problem is also in About and on any page that fails to load. It prepares an email with the details needed to reproduce the problem; you see all of it, can change it, and send it from your own mail app. Once the repository is public, a GitHub issue will be the other way; for now it is switched off.
+In the app: the **Help and feedback** buttons at the top of Settings (**Report a problem**, **Suggest a feature**, About); Report a problem is also in About and on any page that fails to load. It prepares an email with the details needed to reproduce the problem; you see all of it, can change it, and send it from your own mail app. The same page also has **Open a GitHub issue**, which opens this repository's bug or idea form with the details filled in. That prefilled form has not been tried: it needs a signed-in GitHub account, and the check here had none.
 
 ## What it does
 
@@ -29,7 +29,7 @@ In the app: the **Help and feedback** buttons at the top of Settings (**Report a
 - **Players:** follow a player from their page; they are marked in lineups and listed on My team with their season numbers.
 - **Recap:** after full time, a followed team's match opens with a recap (scorers, key stats, shot map) that can be shared as an image.
 - **Sharing:** a share card for a match, calendar (`.ics`) files, and a floating scoreboard window on desktop Chrome and Edge.
-- **Report a problem** and **Suggest a feature** (buttons at the top of Settings; Report a problem also in About, a page that failed to load while online, a screen that crashed, or an unknown address): prepares an email to the developer with the details needed to reproduce the problem, shown in full and editable, which you send from your own mail app; the app sends nothing itself. Suggest a feature is the same page with idea prompts and the details switched off by default. The address and the details can also be copied. A button for a prefilled GitHub issue is built but **switched off** (`CONTACT.issues` in `app/config.js`) while the repository is private; it has never been tried.
+- **Report a problem** and **Suggest a feature** (buttons at the top of Settings; Report a problem also in About, a page that failed to load while online, a screen that crashed, or an unknown address): prepares an email to the developer with the details needed to reproduce the problem, shown in full and editable, which you send from your own mail app; the app sends nothing itself. Suggest a feature is the same page with idea prompts and the details switched off by default. The address and the details can also be copied. The page also offers a GitHub issue on the repository's bug or idea form (`.github/ISSUE_TEMPLATE/`), with the details in the form's Details field; `CONTACT.issues` in `app/config.js` switches it. The link was checked as text; the prefilled form on GitHub has not been tried while signed in.
 - **Languages:** English and Hebrew, with right-to-left layout.
 - **Settings:**
   - time format, theme (the phone's status bar follows it), language, team colours, spoiler-free mode and start screen
