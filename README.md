@@ -42,7 +42,7 @@ Adding it to the home screen uses the browser's own Install or Add to Home scree
 - importing the calendar files
 - the floating scoreboard window
 - wake lock and install prompts
-- Safari and Firefox rendering
+- Safari on a real iPhone, and Firefox on a real phone. What was checked instead: on 13 Dec 2026 every screen of the layout check passed in Playwright's own Firefox and WebKit builds (WebKit is the engine behind Safari), on Windows at 360 × 800 without phone emulation, which Playwright doesn't offer for those two.
 
 The run log ([docs/roadmap-run-log.md](docs/roadmap-run-log.md)) has the details.
 
@@ -99,9 +99,11 @@ npm install                          # once: installs playwright-core (developme
 npm run check-layout                 # every screen
 npm run check-layout -- settings     # only screens whose route contains "settings"
 npm run check-layout -- --live       # the deployed site instead of app/
+npx playwright-core install firefox webkit   # once, for the next line (development only)
+npm run check-layout -- --browser firefox    # or webkit: Playwright's own build instead of Chrome
 ```
 
-Node tests can't lay out a page, so this opens 36 screens in headless Chrome (or Edge, if Chrome isn't installed) at 360 × 800, in English and Hebrew, light and dark. That's 144 loads. ESPN is answered from `tests/fixtures/espn/` and the clock is fixed at 9 Dec 2026, 18:30 UTC, so no network is needed except for `--live`. It exits 1 if:
+Node tests can't lay out a page, so this opens 38 screens in headless Chrome (or Edge, if Chrome isn't installed) in phone mode at 360 × 800, in English and Hebrew, light and dark. That's 152 loads. With `--browser firefox` or `--browser webkit` it uses Playwright's own builds of those browsers instead, at the same size but without phone mode (Firefox has none in Playwright, and WebKit's phone mode takes no scroll-wheel input, which the check uses); their screenshots end in `-firefox` or `-webkit`. ESPN is answered from `tests/fixtures/espn/` and the clock is fixed at 9 Dec 2026, 18:30 UTC, so no network is needed except for `--live`. It exits 1 if:
 - the page is wider than the screen, or any element sticks out past either edge
 - after scrolling, the title bar, tabs, day or month bar, table headings or bottom navigation have moved; the pinned bars take more than about 140 px; or a match page's title has no score
 - a match page shows the score in its title while the score header is still on screen, or a month opens with a day heading hidden under the bars

@@ -40,3 +40,12 @@ test('L1: the layout check answers ESPN from the saved responses', () => {
 test('the status bar colour follows the theme chosen in Settings, not only the device', () => {
   assert.match(src('app.js'), /meta\[name="theme-color"\]'\)\) m\.content = THEMES\[dark \? 'dark' : 'light'\]\[1\]/);
 });
+
+test('L6: check-layout takes --browser firefox|webkit, and the browser name is not read as a route filter', async () => {
+  const { options } = await import('../scripts/check-layout.mjs');
+  assert.deepEqual(options([]), { browser: 'chromium', only: undefined, live: false });
+  assert.deepEqual(options(['--browser', 'firefox']), { browser: 'firefox', only: undefined, live: false });
+  assert.deepEqual(options(['settings', '--browser', 'webkit', '--live']), { browser: 'webkit', only: 'settings', live: true });
+  assert.deepEqual(options(['--browser=webkit', 'about']), { browser: 'webkit', only: 'about', live: false });
+  assert.throws(() => options(['--browser', 'safari']), /firefox or webkit/);
+});
