@@ -4,7 +4,9 @@
 //   npm run check-layout                 every screen
 //   npm run check-layout -- settings     only routes containing "settings"
 //   npm run check-layout -- --live       the deployed site instead of app/ (ESPN still answered from saved responses)
-// Needs Chrome or Edge installed (playwright-core drives it; nothing is downloaded and nothing ships in app/).
+//   npm run check-layout -- --browser firefox   (or webkit) Playwright's own build instead of Chrome or Edge
+// Needs Chrome or Edge installed (playwright-core drives it; nothing ships in app/). Firefox and WebKit need
+// `npx playwright-core install firefox webkit` once (development only).
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -91,8 +93,8 @@ function inspect([vw, vh, issues]) {
     if (Math.abs(off) > 2) problems.push(`"${day.textContent}" sits ${Math.round(off)} px off its arrows' centre`);
   }
 
-  // B5: while GitHub issues are off the repository is private, so no screen links to it.
-  if (!issues && document.querySelector('a[href*="github.com"]')) problems.push('links to the private repository');
+  // B5: while GitHub issues are off (CONTACT.issues), no screen links to the repository.
+  if (!issues && document.querySelector('a[href*="github.com"]')) problems.push('links to the repository while CONTACT.issues is off');
 
   // 2. Stray text from a bad render.
   const text = document.body.innerText;
@@ -176,8 +178,19 @@ async function switchLanguage(page, lang) {
   }, [W, H])).concat(await page.evaluate(inspect, [W, H, CONTACT.issues]));
 }
 
-async function launch() {
-  const { chromium } = await import('playwright-core'); // loaded here, so npm test can import fixtureFor without it
+// Command line: an optional route filter, --live, and --browser chromium|firefox|webkit (default chromium: Chrome or Edge).
+export function options(args) {
+  const at = args.findIndex(a => a === '--browser' || a.startsWith('--browser='));
+  const browser = at < 0 ? 'chromium' : args[at].includes('=') ? args[at].split('=')[1] : args[at + 1];
+  if (!['chromium', 'firefox', 'webkit'].includes(browser)) throw new Error(`--browser takes firefox or webkit, not "${browser}"`);
+  const value = at >= 0 && !args[at].includes('=') ? at + 1 : -1;
+  return { browser, only: args.find((a, i) => !a.startsWith('--') && i !== value), live: args.includes('--live') };
+}
+
+async function launch(browser) {
+  const pw = await import('playwright-core'); // loaded here, so npm test can import fixtureFor without it
+  if (browser !== 'chromium') return pw[browser].launch();
+  const { chromium } = pw;
   for (const channel of ['chrome', 'msedge']) {
     try { return await chromium.launch({ channel }); } catch { /* try the next */ }
   }
@@ -185,15 +198,16 @@ async function launch() {
 }
 
 async function run() {
-  const only = process.argv.slice(2).find(a => !a.startsWith('--'));
+  const { browser: engine, only } = options(process.argv.slice(2));
   const routes = ROUTES.filter(r => !only || r.includes(only));
   mkdirSync(SHOTS, { recursive: true });
-  const browser = await launch();
+  const browser = await launch(engine);
   const missing = new Set();
   let failed = 0;
   const variants = [['en', 'light'], ['en', 'dark'], ['he', 'light'], ['he', 'dark']];
   await Promise.all(variants.map(async ([lang, theme]) => {
-    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Asia/Jerusalem', locale: 'en-GB', colorScheme: theme, serviceWorkers: 'block' });
+    // Phone mode only in Chromium: Firefox has none, and mobile WebKit takes no wheel scrolls.
+    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: engine === 'chromium', hasTouch: true, timezoneId: 'Asia/Jerusalem', locale: 'en-GB', colorScheme: theme, serviceWorkers: 'block' });
     await context.route('**/*', route => {
       const url = route.request().url();
       if (url.startsWith(ORIGIN) && LIVE) return route.continue();
@@ -223,7 +237,7 @@ async function run() {
       await page.waitForLoadState('networkidle').catch(() => {});
       await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(150);
-      const name = `${hash.replace(/^#\/?/, '').replace(/\//g, '_') || 'matches'}-${lang}-${theme}`;
+      const name = `${hash.replace(/^#\/?/, '').replace(/\//g, '_') || 'matches'}-${lang}-${theme}${engine === 'chromium' ? '' : '-' + engine}`;
       await page.screenshot({ path: fileURLToPath(new URL(name + '.png', SHOTS)) });
       const problems = [...await page.evaluate(inspect, [W, H, CONTACT.issues]), ...await page.evaluate(atLoad), ...errors.map(e => 'script error: ' + e)];
       // A spacer makes every screen scrollable, even a short one; real wheel scrolls so scroll-direction code runs.
@@ -234,14 +248,14 @@ async function run() {
         problems.push(...await page.evaluate(pinned, [W, H]));
       }
       if (hash === '#/settings') problems.push(...await switchLanguage(page, lang));
-      if (problems.length) { failed++; console.log(`FAIL ${hash} (${lang}, ${theme})\n  ${[...new Set(problems)].join('\n  ')}`); }
+      if (problems.length) { failed++; console.log(`FAIL ${hash} (${lang}, ${theme}${engine === 'chromium' ? '' : ', ' + engine})\n  ${[...new Set(problems)].join('\n  ')}`); }
     }
     await context.close();
   }));
   await browser.close();
   if (missing.size) console.log(`No saved response for ${missing.size} request(s) (answered 404):\n  ${[...missing].sort().join('\n  ')}`);
   const total = routes.length * variants.length;
-  console.log(`${total - failed}/${total} screen loads clean at ${W} × ${H}${LIVE ? ' on ' + ORIGIN : ''}. Screenshots: layout-shots/`);
+  console.log(`${total - failed}/${total} screen loads clean at ${W} × ${H} in ${engine}${LIVE ? ' on ' + ORIGIN : ''}. Screenshots: layout-shots/`);
   process.exit(failed ? 1 : 0);
 }
 

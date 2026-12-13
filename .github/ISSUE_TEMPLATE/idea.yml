@@ -12,3 +12,9 @@ body:
     id: why
     attributes:
       label: Why it helps
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Filled in by the app's "Suggest a feature" page only if you ticked "Include these details". Nothing personal is in it; remove anything you prefer not to share.
+      render: text

@@ -611,3 +611,33 @@ The owner named four tells of the old look: the stock slate/navy palette (and it
 
 ## Not verified
 - On a real phone: the band under a notch or status bar in the installed app, and how team colour pairs look across a whole season of fixtures. A white kit leads with its second colour, and a team with nothing but white wears the house claret (`barColours`); real ESPN colour pairs for every club were not reviewed.
+
+# Public repo (13 Dec)
+
+The repository went public on 13 Dec 2026. Items L1 to L8 from `docs/superpowers/specs/2026-12-13-public-repo.md` (plan in `docs/superpowers/plans/2026-12-13-public-repo.md`), built in order on `launch/l1-l8`, one commit each, and merged to `master` once `npm test` and `npm run check-layout` both passed.
+
+## Calls made
+- **L1:** `CONTACT.issues` is `true`. The test that asserted `false` was changed first and failed, then passed. About shows the source link, the Settings footer shows "Source code (MIT)", and the report page and the idea page show "Open a GitHub issue" ("פתיחת דיווח ב-GitHub" in Hebrew). Checked in headless Chrome in English and Hebrew by reading each page's GitHub links.
+- **L1, a real mismatch:** a new test checks every issue link the app can build (bug and idea, details on and off) against `.github/ISSUE_TEMPLATE/`: `template=` names an existing file, and every other field besides `title` is an `id` in that form. It failed on the idea page with details ticked, which filled `details` on `idea.yml`, a form with no such field. `idea.yml` now has an optional Details field like `bug.yml`'s.
+- **L1, README lines 11 and 32** were rewritten in L1, not L2: the README rule wants the README to match the flag in the same commit.
+- **L1:** the cache went to `cs-shell-v25` (`config.js` changed), then `cs-shell-v26` in L4 (`index.html`).
+- **L2:** PRIVACY and CONTRIBUTING describe GitHub issues as available. `design/`, `research/`, `review/` and earlier run-log entries are unchanged.
+- **L3:** the README screenshots are copies of the layout check's shots (saved ESPN data, 720 × 1600): Matches with two live scores, the Premier League table, a match's Stats tab with the shot map (Everton 2, Fulham 2), My team for Arsenal, all light, and Matches in Hebrew. Each was looked at: no `[object`, no empty state, no broken image. They are 79 to 134 KB; `npm test` keeps each under 150 KB (made to fail once with a planted 160 KB file).
+- **L3, crests:** kept as the check's grey circles; `a.espncdn.com` was not allowed for the capture. The shots stay reproducible offline and no club crests are committed to the repository. The README says the crests are replaced.
+- **L4:** `index.html` has the ten tags with the spec's title and description; `og:url` and `og:image` are absolute on `https://compactsports.pages.dev/`. `tests/og.test.js` was written first and failed; it reads the PNG header to compare the declared size. `scripts/make-og.mjs` renders one template (the woven band, the name in Rubik 700, the line "Football scores. No ads, no betting, no account.", the address in claret, two README shots) from `tokens.css` and the app's own fonts, to `app/og.png` (1200 × 630, 144 KB) and `docs/social-preview.png` (1280 × 640, 145 KB). Both were looked at; the first render had the name touching the first shot, fixed before committing. `og.png` is not in the service worker's list, and the budget test gives it its own 150 KB cap (spec call 1).
+- **L5:** the README top is title, pitch, live link and licence; the five screenshots in one row; four sentences; eight bullets; Install; Limits; Report a problem and contribute; then `## Developing` with the earlier sections, in their order, one heading level down. The full "What it does" list moved word for word to `docs/FEATURES.md`.
+- **L5, Install** says only what is known: open the address in a browser. Adding to the home screen is named as the browser's own option and as never checked on a real device.
+- **L6:** `npx playwright-core install firefox webkit` worked here (Firefox build 1572, WebKit 27.2 build 2388). `--browser firefox|webkit` (or `--browser=…`) is parsed by `options()` in `scripts/check-layout.mjs`, tested first; the browser name is not taken as a route filter. Their screenshots end in `-firefox` and `-webkit`.
+- **L6, no phone mode outside Chromium:** Playwright has no `isMobile` for Firefox, and mobile WebKit rejects `mouse.wheel`, which the pinned-bar checks use. Both run at 360 × 800 with touch on but as desktop browsers.
+- **L6 result:** 152 of 152 loads clean in Firefox and 152 of 152 in WebKit, so nothing in `app/` needed fixing. Looked at by eye: the Hebrew table in Firefox and a Hebrew dark match page in WebKit match Chrome's, apart from native select arrows.
+- **L6, README:** the never-checked list now says "Safari on a real iPhone, and Firefox on a real phone", with what was checked instead and the date. The layout check section had said 36 screens and 144 loads since the report batch; it now says 38 and 152.
+- **L7:** `gh` is signed in as NivRave. The exact `gh repo edit` from the spec ran; `gh repo view` shows the description, the homepage, the six topics, issues on and the repository public.
+- **L8:** four issue drafts, written and not opened, are in the batch's final message to the owner.
+
+## Not verified
+- **The prefilled GitHub form:** "Open a GitHub issue" was checked as a link (form file, field ids, encoding). Opening it needs a signed-in GitHub account, which this check had none of, so the form with its Details field filled in was not seen.
+- **The `idea` label:** `idea.yml` applies a label `idea`, and the repository has no such label (it has `enhancement`). GitHub probably leaves a missing label off the issue; not tried.
+- **Link previews in real apps:** the tags and the image were checked on the live site (see below), not in WhatsApp, Slack, X or any other app's preview.
+- **GitHub's social preview** can't be set from `gh`; `docs/social-preview.png` is ready for the owner to upload.
+- **Firefox and WebKit** ran as Playwright's builds on Windows, as desktop browsers at phone size. Safari on an iPhone and Firefox on a phone were not seen.
+- **Noticed, not fixed:** in Firefox the boundary line under a zone's last row is drawn a shade darker in the rank cell than across the rest of the row. The check passes and it is cosmetic.

@@ -21,6 +21,18 @@ test('E4: app shell stays within the size budget', () => {
   for (const f of code) assert.ok(read(f).length <= 40 * 1024, `${f} is over 40 KB`);
 });
 
+// og.png is fetched only by link previews, never by the app, so like the fonts it is outside the 380 KB and 40 KB budgets.
+test('L4: the link preview image stays under 150 KB', () => {
+  assert.ok(read('og.png').length <= 150 * 1024, `og.png is ${(read('og.png').length / 1024).toFixed(1)} KB, budget 150 KB`);
+});
+
+test('L3: README screenshots stay under 150 KB each', () => {
+  const dir = new URL('../docs/screenshots/', import.meta.url);
+  const shots = readdirSync(dir).filter(f => f.endsWith('.png'));
+  assert.ok(shots.length >= 5, 'four in one theme and one in Hebrew');
+  for (const f of shots) assert.ok(readFileSync(new URL(f, dir)).length < 150 * 1024, `${f} is 150 KB or more`);
+});
+
 function tokens(css, block) {
   return Object.fromEntries([...block.matchAll(/--color-([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map(m => [m[1], m[2]]));
 }

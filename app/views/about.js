@@ -17,7 +17,7 @@ export function render(el, route, shell) {
       h('p', {}, t('Found a problem or have an idea? It opens a draft in your own mail app that you can read and change before sending; the app sends nothing itself.'), ' ',
         h('a', { href: '#/report' }, t('Report a problem')))),
     ...section(t('Open source'),
-      // B5: the repository is private until CONTACT.issues is on, so no link to it until then.
+      // B5: link the repository only while CONTACT.issues is on (it was private until 13 Dec 2026).
       CONTACT.issues ? h('p', {}, t('MIT licence. Source code, issues and the privacy statement:'), ' ', h('a', { href: CONTACT.repo, rel: 'noopener', target: '_blank' }, CONTACT.repo.replace('https://', '')))
         : h('p', {}, t('Open source under the MIT licence.'))),
   );
