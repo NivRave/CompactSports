@@ -5,11 +5,11 @@ Football scores, tables and match stats without ads, betting or an account.
 Live site: <https://compactsports.pages.dev>. Licence: [MIT](LICENSE).
 
 <p>
-  <img src="docs/screenshots/matches.png" width="200" alt="Matches: today's Champions League games with two live scores at 42 minutes, and Arsenal against Real Madrid at 22:00 under My matches">
-  <img src="docs/screenshots/table.png" width="200" alt="Premier League table with zone colours for the leader, Champions League, Europa League and relegation">
-  <img src="docs/screenshots/shot-map.png" width="200" alt="Match page for Everton 2, Fulham 2: the Stats tab with a replay slider and a shot map">
-  <img src="docs/screenshots/my-team.png" width="200" alt="My team for Arsenal: next match with countdown, last result, head-to-head and the top of the table">
-  <img src="docs/screenshots/matches-hebrew.png" width="200" alt="The Matches screen in Hebrew, laid out right to left">
+  <img src="docs/screenshots/matches.png" width="170" alt="Matches: today's Champions League games with two live scores at 42 minutes, and Arsenal against Real Madrid at 22:00 under My matches">
+  <img src="docs/screenshots/table.png" width="170" alt="Premier League table with zone colours for the leader, Champions League, Europa League and relegation">
+  <img src="docs/screenshots/shot-map.png" width="170" alt="Match page for Everton 2, Fulham 2: the Stats tab with a replay slider and a shot map">
+  <img src="docs/screenshots/my-team.png" width="170" alt="My team for Arsenal: next match with countdown, last result, head-to-head and the top of the table">
+  <img src="docs/screenshots/matches-hebrew.png" width="170" alt="The Matches screen in Hebrew, laid out right to left">
 </p>
 
 Score apps are free, but full of ads, betting offers and trackers, and many want an account; CompactSports shows the football and nothing else. It is a static site with no backend: your browser calls ESPN's public API directly. That API is unofficial and undocumented, so it can change or stop working without notice. This is a personal, open-source project, not a commercial product.
