@@ -656,6 +656,7 @@ Items L9 to L12 from the owner's batch, built in order on `launch/l9-l12`, one c
 - **L10:** all five screenshots at `width="170"`.
 - **L11:** the owner confirmed the phone and browser: an Android phone, installed from Chrome's menu. Install now says to tap ⋮ and choose Add to Home screen (Install app on some versions), and that the owner uses it that way. "Never checked on a real device" now lists "wake lock, and installing on any other phone or browser".
 - **L12:** `idea.yml` applies `enhancement`, which the repository has (`gh label list`). No test read the forms' labels, so none changed; none was added, since a test can't see the repository's labels offline.
+- **On the live site:** after the merge (`c074a74`) was pushed, `https://compactsports.pages.dev/og.png` answered 200 with `image/png`, and its bytes match the new `app/og.png` (MD5 `d751efd9…`, 151,700 bytes).
 
 ## Not verified
 - **The Install menu wording:** "Add to Home screen" and "Install app" are Chrome's two names for the item; which one the owner's Chrome version shows was not seen.
