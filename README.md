@@ -6,6 +6,16 @@ There is no backend. Your browser fetches data directly from ESPN's public API. 
 
 Open source under the [MIT](LICENSE) licence. [PRIVACY.md](PRIVACY.md) says what the app does with data (nothing leaves your device except requests to ESPN and, if you set one up, your own push relay). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
 
+<p>
+  <img src="docs/screenshots/matches.png" width="200" alt="Matches: today's Champions League games with two live scores at 42 minutes, and Arsenal against Real Madrid at 22:00 under My matches">
+  <img src="docs/screenshots/table.png" width="200" alt="Premier League table with zone colours for the leader, Champions League, Europa League and relegation">
+  <img src="docs/screenshots/shot-map.png" width="200" alt="Match page for Everton 2, Fulham 2: the Stats tab with a replay slider and a shot map">
+  <img src="docs/screenshots/my-team.png" width="200" alt="My team for Arsenal: next match with countdown, last result, head-to-head and the top of the table">
+  <img src="docs/screenshots/matches-hebrew.png" width="200" alt="The Matches screen in Hebrew, laid out right to left">
+</p>
+
+The screenshots come from the layout check below, on saved ESPN data at 360 × 800, with crests replaced by grey circles.
+
 ## Report a problem
 
 In the app: the **Help and feedback** buttons at the top of Settings (**Report a problem**, **Suggest a feature**, About); Report a problem is also in About and on any page that fails to load. It prepares an email with the details needed to reproduce the problem; you see all of it, can change it, and send it from your own mail app. The same page also has **Open a GitHub issue**, which opens this repository's bug or idea form with the details filled in. That prefilled form has not been tried: it needs a signed-in GitHub account, and the check here had none.
@@ -154,6 +164,7 @@ Either:
 - `PRODUCT.md`: who the app is for, what it promises and its accessibility bar (read by the Impeccable design skill)
 - `DESIGN.md`: the visual system (the "Bar Scarf" look: palette, type, the woven team-colour bars); `.impeccable/` holds the design skill's settings and working files
 - `design-system/compactsports/MASTER.md`: the layout, density, pinned-navigation, zone, icon and settings-row rules (where it disagrees with `DESIGN.md` on looks, `DESIGN.md` wins)
+- `docs/screenshots/`: the README's screenshots, copied from `layout-shots/` (each under 150 KB; `npm test` checks the size)
 - `docs/superpowers/`: specs and plans for each step
 - `docs/roadmap-run-log.md`: decisions, blockers and verification notes
 - `research/`: the roadmaps

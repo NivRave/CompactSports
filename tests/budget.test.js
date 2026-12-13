@@ -21,6 +21,13 @@ test('E4: app shell stays within the size budget', () => {
   for (const f of code) assert.ok(read(f).length <= 40 * 1024, `${f} is over 40 KB`);
 });
 
+test('L3: README screenshots stay under 150 KB each', () => {
+  const dir = new URL('../docs/screenshots/', import.meta.url);
+  const shots = readdirSync(dir).filter(f => f.endsWith('.png'));
+  assert.ok(shots.length >= 5, 'four in one theme and one in Hebrew');
+  for (const f of shots) assert.ok(readFileSync(new URL(f, dir)).length < 150 * 1024, `${f} is 150 KB or more`);
+});
+
 function tokens(css, block) {
   return Object.fromEntries([...block.matchAll(/--color-([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map(m => [m[1], m[2]]));
 }
