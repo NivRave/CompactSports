@@ -9,6 +9,6 @@ CompactSports collects nothing about you.
   - Cloudflare Pages, which hosts the app's files.
   - Only if you turn on push alerts: the relay address you enter. It receives your browser's push subscription and your alert choices (followed team and match ids, competitions, event types, quiet hours, time zone). The relay is run by whoever set it up, normally yourself; the code is in `relay/`.
 - The site's Content-Security-Policy (`app/_headers`) technically limits the app to exactly these hosts.
-- **Reporting a problem** (Settings → Report a problem) opens a draft in your own mail app, or on GitHub once the repository is public. You see all of it and can change it before sending, and the app sends nothing itself. The details it adds hold no names of the teams, players or competitions you follow, no relay address and no push subscription: only the page, app version, device, a few settings and counts.
+- **Reporting a problem** (Settings → Report a problem) opens a draft in your own mail app, or a GitHub issue form if you choose that instead (GitHub's own privacy terms apply there, and an issue is public). You see all of it and can change it before sending, and the app sends nothing itself. The details it adds hold no names of the teams, players or competitions you follow, no relay address and no push subscription: only the page, app version, device, a few settings and counts.
 
 Questions: use Report a problem in the app.
