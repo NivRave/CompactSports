@@ -43,9 +43,16 @@ test('the status bar colour follows the theme chosen in Settings, not only the d
 
 test('L6: check-layout takes --browser firefox|webkit, and the browser name is not read as a route filter', async () => {
   const { options } = await import('../scripts/check-layout.mjs');
-  assert.deepEqual(options([]), { browser: 'chromium', only: undefined, live: false });
-  assert.deepEqual(options(['--browser', 'firefox']), { browser: 'firefox', only: undefined, live: false });
-  assert.deepEqual(options(['settings', '--browser', 'webkit', '--live']), { browser: 'webkit', only: 'settings', live: true });
-  assert.deepEqual(options(['--browser=webkit', 'about']), { browser: 'webkit', only: 'about', live: false });
+  assert.deepEqual(options([]), { browser: 'chromium', only: undefined, live: false, crests: false });
+  assert.deepEqual(options(['--browser', 'firefox']), { browser: 'firefox', only: undefined, live: false, crests: false });
+  assert.deepEqual(options(['settings', '--browser', 'webkit', '--live']), { browser: 'webkit', only: 'settings', live: true, crests: false });
+  assert.deepEqual(options(['--browser=webkit', 'about']), { browser: 'webkit', only: 'about', live: false, crests: false });
   assert.throws(() => options(['--browser', 'safari']), /firefox or webkit/);
+});
+
+test('L9: check-layout takes --crests (real crests from the ESPN image host), off unless asked', async () => {
+  const { options } = await import('../scripts/check-layout.mjs');
+  assert.equal(options([]).crests, false);
+  assert.deepEqual(options(['matches', '--crests']), { browser: 'chromium', only: 'matches', live: false, crests: true });
+  assert.deepEqual(options(['--crests', '--browser', 'firefox', 'my']), { browser: 'firefox', only: 'my', live: false, crests: true });
 });

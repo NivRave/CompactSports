@@ -5,11 +5,11 @@ Football scores, tables and match stats without ads, betting or an account.
 Live site: <https://compactsports.pages.dev>. Licence: [MIT](LICENSE).
 
 <p>
-  <img src="docs/screenshots/matches.png" width="200" alt="Matches: today's Champions League games with two live scores at 42 minutes, and Arsenal against Real Madrid at 22:00 under My matches">
-  <img src="docs/screenshots/table.png" width="200" alt="Premier League table with zone colours for the leader, Champions League, Europa League and relegation">
-  <img src="docs/screenshots/shot-map.png" width="200" alt="Match page for Everton 2, Fulham 2: the Stats tab with a replay slider and a shot map">
-  <img src="docs/screenshots/my-team.png" width="200" alt="My team for Arsenal: next match with countdown, last result, head-to-head and the top of the table">
-  <img src="docs/screenshots/matches-hebrew.png" width="200" alt="The Matches screen in Hebrew, laid out right to left">
+  <img src="docs/screenshots/matches.png" width="170" alt="Matches: today's Champions League games with two live scores at 42 minutes, and Arsenal against Real Madrid at 22:00 under My matches">
+  <img src="docs/screenshots/table.png" width="170" alt="Premier League table with zone colours for the leader, Champions League, Europa League and relegation">
+  <img src="docs/screenshots/shot-map.png" width="170" alt="Match page for Everton 2, Fulham 2: the Stats tab with a replay slider and a shot map">
+  <img src="docs/screenshots/my-team.png" width="170" alt="My team for Arsenal: next match with countdown, last result, head-to-head and the top of the table">
+  <img src="docs/screenshots/matches-hebrew.png" width="170" alt="The Matches screen in Hebrew, laid out right to left">
 </p>
 
 Score apps are free, but full of ads, betting offers and trackers, and many want an account; CompactSports shows the football and nothing else. It is a static site with no backend: your browser calls ESPN's public API directly. That API is unofficial and undocumented, so it can change or stop working without notice. This is a personal, open-source project, not a commercial product.
@@ -30,7 +30,7 @@ The full list is in [docs/FEATURES.md](docs/FEATURES.md).
 ## Install
 
 Open <https://compactsports.pages.dev> in a browser; there is nothing to download and no sign-up.
-Adding it to the home screen uses the browser's own Install or Add to Home screen option, which has not been checked on a real device.
+On an Android phone in Chrome, tap the ⋮ menu and choose Add to Home screen (Install app on some versions); it then opens from its own icon, without the browser's address bar. That's how the owner uses it.
 
 ## Limits
 
@@ -41,7 +41,7 @@ Adding it to the home screen uses the browser's own Install or Add to Home scree
 - the system share sheet
 - importing the calendar files
 - the floating scoreboard window
-- wake lock and install prompts
+- wake lock, and installing on any other phone or browser (only Chrome on an Android phone has been tried)
 - Safari on a real iPhone, and Firefox on a real phone. What was checked instead: on 13 Dec 2026 every screen of the layout check passed in Playwright's own Firefox and WebKit builds (WebKit is the engine behind Safari), on Windows at 360 × 800 without phone emulation, which Playwright doesn't offer for those two.
 
 The run log ([docs/roadmap-run-log.md](docs/roadmap-run-log.md)) has the details.
@@ -55,7 +55,7 @@ The run log ([docs/roadmap-run-log.md](docs/roadmap-run-log.md)) has the details
 
 ## Developing
 
-The screenshots above come from the layout check below, on saved ESPN data at 360 × 800, with crests replaced by grey circles.
+The screenshots above come from the layout check below, run with `--crests`: saved ESPN data at 360 × 800, with the clubs' real crests from ESPN's image host, reduced to 256 colours to stay under 150 KB.
 
 ### Hosts the app talks to
 
@@ -99,11 +99,12 @@ npm install                          # once: installs playwright-core (developme
 npm run check-layout                 # every screen
 npm run check-layout -- settings     # only screens whose route contains "settings"
 npm run check-layout -- --live       # the deployed site instead of app/
+npm run check-layout -- --crests     # real crests from ESPN's image host instead of grey circles
 npx playwright-core install firefox webkit   # once, for the next line (development only)
 npm run check-layout -- --browser firefox    # or webkit: Playwright's own build instead of Chrome
 ```
 
-Node tests can't lay out a page, so this opens 38 screens in headless Chrome (or Edge, if Chrome isn't installed) in phone mode at 360 × 800, in English and Hebrew, light and dark. That's 152 loads. With `--browser firefox` or `--browser webkit` it uses Playwright's own builds of those browsers instead, at the same size but without phone mode (Firefox has none in Playwright, and WebKit's phone mode takes no scroll-wheel input, which the check uses); their screenshots end in `-firefox` or `-webkit`. ESPN is answered from `tests/fixtures/espn/` and the clock is fixed at 9 Dec 2026, 18:30 UTC, so no network is needed except for `--live`. It exits 1 if:
+Node tests can't lay out a page, so this opens 38 screens in headless Chrome (or Edge, if Chrome isn't installed) in phone mode at 360 × 800, in English and Hebrew, light and dark. That's 152 loads. With `--browser firefox` or `--browser webkit` it uses Playwright's own builds of those browsers instead, at the same size but without phone mode (Firefox has none in Playwright, and WebKit's phone mode takes no scroll-wheel input, which the check uses); their screenshots end in `-firefox` or `-webkit`. ESPN is answered from `tests/fixtures/espn/` and the clock is fixed at 9 Dec 2026, 18:30 UTC, so no network is needed except for `--live` and `--crests`. Crests are grey circles unless `--crests` lets the requests to `a.espncdn.com` through (that's how the README screenshots were taken). It exits 1 if:
 - the page is wider than the screen, or any element sticks out past either edge
 - after scrolling, the title bar, tabs, day or month bar, table headings or bottom navigation have moved; the pinned bars take more than about 140 px; or a match page's title has no score
 - a match page shows the score in its title while the score header is still on screen, or a month opens with a day heading hidden under the bars
@@ -164,7 +165,7 @@ Either:
 - `PRODUCT.md`: who the app is for, what it promises and its accessibility bar (read by the Impeccable design skill)
 - `DESIGN.md`: the visual system (the "Bar Scarf" look: palette, type, the woven team-colour bars); `.impeccable/` holds the design skill's settings and working files
 - `design-system/compactsports/MASTER.md`: the layout, density, pinned-navigation, zone, icon and settings-row rules (where it disagrees with `DESIGN.md` on looks, `DESIGN.md` wins)
-- `docs/screenshots/`: the README's screenshots, copied from `layout-shots/` (each under 150 KB; `npm test` checks the size)
+- `docs/screenshots/`: the README's screenshots, from `layout-shots/` after a `--crests` run, reduced to 256 colours (each under 150 KB; `npm test` checks the size)
 - `docs/FEATURES.md`: the full feature list
 - `docs/superpowers/`: specs and plans for each step
 - `docs/roadmap-run-log.md`: decisions, blockers and verification notes

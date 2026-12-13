@@ -5,6 +5,7 @@
 //   npm run check-layout -- settings     only routes containing "settings"
 //   npm run check-layout -- --live       the deployed site instead of app/ (ESPN still answered from saved responses)
 //   npm run check-layout -- --browser firefox   (or webkit) Playwright's own build instead of Chrome or Edge
+//   npm run check-layout -- --crests     real crests from ESPN's image host instead of grey circles (needs the network)
 // Needs Chrome or Edge installed (playwright-core drives it; nothing ships in app/). Firefox and WebKit need
 // `npx playwright-core install firefox webkit` once (development only).
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -178,13 +179,13 @@ async function switchLanguage(page, lang) {
   }, [W, H])).concat(await page.evaluate(inspect, [W, H, CONTACT.issues]));
 }
 
-// Command line: an optional route filter, --live, and --browser chromium|firefox|webkit (default chromium: Chrome or Edge).
+// Command line: an optional route filter, --live, --crests, and --browser chromium|firefox|webkit (default chromium: Chrome or Edge).
 export function options(args) {
   const at = args.findIndex(a => a === '--browser' || a.startsWith('--browser='));
   const browser = at < 0 ? 'chromium' : args[at].includes('=') ? args[at].split('=')[1] : args[at + 1];
   if (!['chromium', 'firefox', 'webkit'].includes(browser)) throw new Error(`--browser takes firefox or webkit, not "${browser}"`);
   const value = at >= 0 && !args[at].includes('=') ? at + 1 : -1;
-  return { browser, only: args.find((a, i) => !a.startsWith('--') && i !== value), live: args.includes('--live') };
+  return { browser, only: args.find((a, i) => !a.startsWith('--') && i !== value), live: args.includes('--live'), crests: args.includes('--crests') };
 }
 
 async function launch(browser) {
@@ -198,7 +199,7 @@ async function launch(browser) {
 }
 
 async function run() {
-  const { browser: engine, only } = options(process.argv.slice(2));
+  const { browser: engine, only, crests } = options(process.argv.slice(2));
   const routes = ROUTES.filter(r => !only || r.includes(only));
   mkdirSync(SHOTS, { recursive: true });
   const browser = await launch(engine);
@@ -216,7 +217,7 @@ async function run() {
         const file = new URL(path, APP);
         return existsSync(file) ? route.fulfill({ body: readFileSync(file), contentType: TYPES[extname(path)] ?? 'application/octet-stream' }) : route.fulfill({ status: 404 });
       }
-      if (url.startsWith('https://a.espncdn.com/')) return route.fulfill({ body: CREST, contentType: 'image/svg+xml' });
+      if (url.startsWith('https://a.espncdn.com/')) return crests ? route.continue() : route.fulfill({ body: CREST, contentType: 'image/svg+xml' });
       if (/espn\.com\//.test(url)) {
         const json = fixtureFor(url);
         if (!json) missing.add(url.replace(/^https:\/\//, ''));

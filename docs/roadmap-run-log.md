@@ -642,3 +642,23 @@ The repository went public on 13 Dec 2026. Items L1 to L8 from `docs/superpowers
 - **GitHub's social preview** can't be set from `gh`; `docs/social-preview.png` is ready for the owner to upload.
 - **Firefox and WebKit** ran as Playwright's builds on Windows, as desktop browsers at phone size. Safari on an iPhone and Firefox on a phone were not seen.
 - **Noticed, not fixed:** in Firefox the boundary line under a zone's last row is drawn a shade darker in the rank cell than across the rest of the row. The check passes and it is cosmetic.
+
+# Public repo fixes (14 Dec)
+
+Items L9 to L12 from the owner's batch, built in order on `launch/l9-l12`, one commit each, and merged to `master` once `npm test` and `npm run check-layout` both passed.
+
+## Calls made
+- **L9:** `options()` in `scripts/check-layout.mjs` takes `--crests`; the test was written first and failed (the existing `--browser` cases now also expect `crests: false`). With the flag, requests to `https://a.espncdn.com/` go through to ESPN; without it they get the grey circle as before, and the default run needs no network.
+- **L9, the crest host:** it served the headless browser. `npm run check-layout -- --crests` was clean on 152 of 152 loads, and every crest in the five README screens loaded.
+- **L9, size:** with real crests four of the five shots came out at 157 to 165 KB, over the 150 KB cap. All five were reduced to a 256-colour palette at the same 720 × 1600 (32 to 55 KB) with Pillow on the development machine (`Image.quantize(256, MEDIANCUT, no dither)`, saved optimised). It is a one-off step outside the repository; nothing was added to `package.json`. Each shot was looked at before and after: crests, text and zone colours unchanged to the eye.
+- **L9, previews:** `node scripts/make-og.mjs` re-rendered `app/og.png` (148.1 KB, under its 150 KB cap, so not shrunk) and `docs/social-preview.png` (149.8 KB). Both were looked at.
+- **L9, README:** the line under the screenshots says they were taken with `--crests` and reduced to 256 colours; the layout check section lists `--crests` and says it needs the network; the Layout entry for `docs/screenshots/` says the same.
+- **L10:** all five screenshots at `width="170"`.
+- **L11:** the owner confirmed the phone and browser: an Android phone, installed from Chrome's menu. Install now says to tap ⋮ and choose Add to Home screen (Install app on some versions), and that the owner uses it that way. "Never checked on a real device" now lists "wake lock, and installing on any other phone or browser".
+- **L12:** `idea.yml` applies `enhancement`, which the repository has (`gh label list`). No test read the forms' labels, so none changed; none was added, since a test can't see the repository's labels offline.
+
+## Not verified
+- **The Install menu wording:** "Add to Home screen" and "Install app" are Chrome's two names for the item; which one the owner's Chrome version shows was not seen.
+- **The new label on a real issue:** no issue was opened from the idea form.
+- **GitHub's rendering** of the five screenshots at width 170 on one row was not seen in a browser.
+- **GitHub's social preview** still has to be uploaded by the owner from `docs/social-preview.png`.
