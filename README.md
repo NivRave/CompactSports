@@ -30,7 +30,7 @@ The full list is in [docs/FEATURES.md](docs/FEATURES.md).
 ## Install
 
 Open <https://compactsports.pages.dev> in a browser; there is nothing to download and no sign-up.
-Adding it to the home screen uses the browser's own Install or Add to Home screen option, which has not been checked on a real device.
+On an Android phone in Chrome, tap the ⋮ menu and choose Add to Home screen (Install app on some versions); it then opens from its own icon, without the browser's address bar. That's how the owner uses it.
 
 ## Limits
 
@@ -41,7 +41,7 @@ Adding it to the home screen uses the browser's own Install or Add to Home scree
 - the system share sheet
 - importing the calendar files
 - the floating scoreboard window
-- wake lock and install prompts
+- wake lock, and installing on any other phone or browser (only Chrome on an Android phone has been tried)
 - Safari on a real iPhone, and Firefox on a real phone. What was checked instead: on 13 Dec 2026 every screen of the layout check passed in Playwright's own Firefox and WebKit builds (WebKit is the engine behind Safari), on Windows at 360 × 800 without phone emulation, which Playwright doesn't offer for those two.
 
 The run log ([docs/roadmap-run-log.md](docs/roadmap-run-log.md)) has the details.
