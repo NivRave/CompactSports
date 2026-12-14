@@ -1,5 +1,5 @@
 // Competitions are searched locally in ESPN's catalogue (already cached for Settings): no request per keystroke.
-const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+export const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export function matchLeagues(leagues, query, limit = 8) {
   const q = fold(query.trim());

@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n.js';
-import { fetchCalendar, fetchMonth } from '../providers/espn.js';
+import { fetchCalendar, fetchMonth } from '../providers/index.js';
 import { scoreboardWithFallback } from '../providers/index.js';
 import { cached, TTL, keysWithData } from '../lib/cache.js';
 import { getPrefs, orderedCompetitions, refreshMs, allCompetitions } from '../lib/prefs.js';
@@ -11,12 +11,12 @@ import { updateBadge } from './push.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay, onLocalDay, monthTtl } from '../lib/day.js';
 import { href } from '../lib/router.js';
-import { fetchTeamSchedule } from '../providers/espn.js';
+import { fetchTeamSchedule } from '../providers/index.js';
 import { awayResults, rivalIds } from '../lib/team.js';
 import { kickoffMoves } from '../lib/alerts.js';
 import { formatDate } from '../lib/day.js';
 import { notice } from './alerts.js';
-import { fetchStandings } from '../providers/espn.js';
+import { fetchStandings } from '../providers/index.js';
 import { primaryTeam } from '../lib/prefs.js';
 import { lastVisit } from '../lib/visit.js';
 import { spoilerHidden } from '../lib/spoilers.js';
@@ -29,7 +29,7 @@ const resumesLater = (m, now) => m.phase === 'suspended' && Date.parse(m.date) >
 // Status column: one short line, plus the resumption time for a suspended match that restarts later.
 export function statusLines(m, now = Date.now()) {
   switch (m.phase) {
-    case 'scheduled': return [kickoffTime(m.date)];
+    case 'scheduled': return [m.tbc ? t('TBC') : kickoffTime(m.date)]; // I3: FIFA dates some fixtures without a time
     case 'live': return [m.clock || m.status];
     case 'suspended':
     case 'abandoned': {
@@ -43,7 +43,7 @@ export function statusLines(m, now = Date.now()) {
 // Full wording for the match page header and the status cell's tooltip.
 export function statusLong(m, now = Date.now()) {
   switch (m.phase) {
-    case 'scheduled': return t('Kick-off {time}', { time: kickoffTime(m.date) });
+    case 'scheduled': return m.tbc ? t('Kick-off time to be confirmed') : t('Kick-off {time}', { time: kickoffTime(m.date) });
     case 'live': return m.clock || m.status;
     case 'suspended': {
       const s = m.clock ? t('Suspended at {clock}', { clock: m.clock }) : t('Suspended');

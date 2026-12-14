@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n.js';
-import { fetchMonth, fetchCurrent, fetchScoreboard } from '../providers/espn.js';
+import { fetchMonth, fetchCurrent, fetchScoreboard, sourceName } from '../providers/index.js';
 import { cached, TTL } from '../lib/cache.js';
 import { dayKey, dayLabel, addMonths, monthTtl, groupByDay, roundOf, formatDate } from '../lib/day.js';
 import { keepPolling } from '../lib/alerts.js';
@@ -69,7 +69,7 @@ export function renderSchedule(body, route) {
   const fail = () => {
     if (!first) return; // keep showing the last good month
     body.removeAttribute('aria-busy');
-    fill(body, failNote(t("Can't reach ESPN right now.")));
+    fill(body, failNote(t("Can't reach {source} right now.", { source: sourceName(route.slug) })));
   };
   const every = refreshMs(getPrefs()); // 0 = manual: load once
   return startPoll(ctx => load(ctx).then(again => again && every > 0, err => { fail(); throw err; }), every || 30_000);

@@ -3,7 +3,7 @@ import { competitionBySlug } from '../config.js';
 const MATCH_TABS = ['events', 'lineups', 'stats', 'commentary'];
 const TEAM_TABS = ['matches', 'squad', 'stats', 'seasons'];
 // Match and team pages accept any well-formed ESPN slug: team schedules link to cups and friendlies too.
-const SLUG = /^[a-z0-9_.]+$/, ID = /^[0-9]+$/;
+const SLUG = /^[a-z0-9_.]+$/, ID = /^[0-9a-z-]{1,40}$/; // FIFA's ids have letters, and its team ids start with "fifa-"
 const COMP_TABS = ['table', 'matches', 'scorers', 'assists', 'bracket', 'insights', 'whatif'];
 const NOT_FOUND = { name: 'notfound' };
 

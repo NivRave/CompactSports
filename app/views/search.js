@@ -1,8 +1,9 @@
 // G1: teams, players and competitions from one box. Teams and players come from ESPN's search;
 // competitions are matched locally in the cached catalogue.
 import { t } from '../lib/i18n.js';
-import { fetchSearch, fetchLeagues } from '../providers/espn.js';
-import { matchLeagues } from '../lib/search.js';
+import { fetchSearch, fetchLeagues, findLocalTeams } from '../providers/index.js';
+import { matchLeagues, fold } from '../lib/search.js';
+import { FIFA_COMPETITIONS } from '../config.js';
 import { cached, TTL } from '../lib/cache.js';
 import { href } from '../lib/router.js';
 import { h, crest, emptyNote, put, fill, teamName, failNote } from './dom.js';
@@ -30,20 +31,25 @@ export function searchBox({ onTeam = null, onPlayer = null, slug = null, autofoc
     latest = q;
     if (q.length < 2) { fill(results); return; }
     fill(results, emptyNote(t('Searching…')));
-    const [teams, players, catalogue] = await Promise.allSettled([
+    const [teams, players, catalogue, local] = await Promise.allSettled([
       onPlayer ? [] : find(q, 'team'), onTeam ? [] : find(q, 'player').then(list => (slug ? list.filter(x => x.slug === slug) : list)), cached('leagues', TTL.day, fetchLeagues).then(r => r.data),
+      onPlayer ? [] : findLocalTeams(q, fold),
     ]);
     if (q !== latest) return; // a newer search is on its way
     const ok = r => (r.status === 'fulfilled' ? r.value : []);
-    const names = new Map(ok(catalogue).map(l => [l.slug, l.name]));
+    // FIFA's competitions are not in ESPN's catalogue (or are there without current data): theirs come first.
+    const fifa = FIFA_COMPETITIONS.map(c => ({ slug: c.slug, name: t(c.name), standings: true }));
+    const all = [...fifa, ...ok(catalogue).filter(l => !fifa.some(f => f.slug === l.slug))];
+    const names = new Map(all.map(l => [l.slug, l.name]));
     const league = slug => h('small', { className: 'muted' }, names.get(slug) ?? (slug === 'nba' ? 'NBA' : slug));
-    const leagues = { status: 'fulfilled', value: onTeam || onPlayer ? [] : matchLeagues(ok(catalogue), q) };
+    const leagues = { status: 'fulfilled', value: onTeam || onPlayer ? [] : matchLeagues([...all, ...FIFA_COMPETITIONS], q) // FIFA's also by their English names
+      .filter((l, i, a) => a.findIndex(x => x.slug === l.slug) === i).map(l => ({ ...l, name: names.get(l.slug) })) };
     const section = (title, list, row) => list.length > 0 && [h('h2', { className: 'group-title' }, title), h('ul', { className: 'plain-list' }, list.map(row))];
     const teamRow = x => h('li', {}, onTeam
       ? h('button', { type: 'button', className: 'list-row pick-row', onclick: () => onTeam(x) }, crest(x), teamName(x.id, x.name, 'span', { className: 'grow' }), league(x.slug))
       : h('a', { className: 'list-row', href: href.team(x.slug, x.id) }, crest(x), teamName(x.id, x.name, 'span', { className: 'grow' }), league(x.slug)));
     const found = [
-      section(t('Teams'), ok(teams), teamRow),
+      section(t('Teams'), [...ok(local), ...ok(teams)], teamRow),
       section(t('Players'), ok(players), x => h('li', {}, onPlayer
         ? h('button', { type: 'button', className: 'list-row pick-row', onclick: () => onPlayer(x) }, h('span', { className: 'grow' }, x.name), league(x.slug))
         : h('a', { className: 'list-row', href: href.player(x.slug, x.id) }, h('span', { className: 'grow' }, x.name), league(x.slug)))),

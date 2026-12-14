@@ -1,6 +1,6 @@
 // T1 "My team": one page for the primary team. With no primary team it shows the team picker (T2, T16).
 import { t } from '../lib/i18n.js';
-import { fetchTeamSchedule, fetchStandings, fetchRoster, fetchLeagues, fetchPlayerOverview } from '../providers/espn.js';
+import { fetchTeamSchedule, fetchStandings, fetchRoster, fetchLeagues, fetchPlayerOverview, sourceName } from '../providers/index.js';
 import { headToHead, runIn } from '../lib/team.js';
 import { cached, TTL } from '../lib/cache.js';
 import { getPrefs, updatePrefs, primaryTeam, setPrimary, refreshTeam, findCompetition, allCompetitions, orderedCompetitions } from '../lib/prefs.js';
@@ -140,7 +140,7 @@ export function picker(el, shell, { onPick } = {}) {
     cached('tbl:' + c.slug, TTL.table, () => fetchStandings(c.slug)).then(r => fill(teams, 
       h('h2', { className: 'group-title' }, c.name),
       r.data.length ? h('ul', { className: 'plain-list' }, r.data.map(x => row({ id: x.teamId, name: x.team, short: x.short, logo: x.logo })))
-        : emptyNote(t('No table available.'))), () => fill(teams, emptyNote(t("Can't reach ESPN right now."))));
+        : emptyNote(t('No table available.'))), () => fill(teams, emptyNote(t("Can't reach {source} right now.", { source: sourceName(c.slug) }))));
   };
   put(el, 
     h('p', { className: 'intro' }, t('Pick your team. CompactSports then shows its next match, results, tables and season here.')),

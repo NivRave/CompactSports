@@ -4,7 +4,7 @@ import { t, getLang } from '../lib/i18n.js';
 import { getPrefs } from '../lib/prefs.js';
 import { standalone } from './alerts.js';
 import { CONTACT } from '../config.js';
-import { failedRequests } from '../providers/espn.js';
+import { failedRequests } from '../providers/index.js';
 import { contactEmail, reportDetails, mailtoLink, issueLink, crashFor } from '../lib/report.js';
 
 export function render(el, route, shell) {

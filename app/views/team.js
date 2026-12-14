@@ -1,6 +1,6 @@
 import { formatDate } from '../lib/day.js';
 import { locale, t } from '../lib/i18n.js';
-import { fetchTeamSchedule, fetchRoster, fetchStandings, fetchTeamStats } from '../providers/espn.js';
+import { fetchTeamSchedule, fetchRoster, fetchStandings, fetchTeamStats, sourceName } from '../providers/index.js';
 import { cached, TTL } from '../lib/cache.js';
 import { kickoffTime } from '../lib/day.js';
 import { href } from '../lib/router.js';
@@ -8,7 +8,8 @@ import { getPrefs, updatePrefs, isFollowed, toggleTeam, findCompetition, setPrim
 import { seasonSummary, mainLeague, teamStatGroups, squadLeaders, sortSquad, pastSeasons } from '../lib/team.js';
 import { seasonView } from './teamparts.js';
 import { spoilerHidden } from '../lib/spoilers.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill, teamName, rowMark, failNote } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, formChips, put, fill, teamName, rowMark, failNote, credit } from './dom.js';
+import { competitionBySlug } from '../config.js';
 import { statusLines, finished } from './matches.js';
 import { ordinal } from './match.js';
 import { addToCalendar } from './extras.js';
@@ -117,7 +118,8 @@ export function render(el, route, shell) {
   shell.header({ title: t('Team'), back: shell.from?.() || '#/' });
   const head = h('div', { className: 'team-head' });
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
-  put(el, head, tabs([['matches', t('Matches')], ['squad', t('Squad')], ['stats', t('Stats')], ['seasons', t('Seasons')]].map(([k, label]) => [k, label, href.team(route.slug, route.id, k)]), route.tab), body);
+  put(el, head, tabs([['matches', t('Matches')], ['squad', t('Squad')], ['stats', t('Stats')], ['seasons', t('Seasons')]].map(([k, label]) => [k, label, href.team(route.slug, route.id, k)]), route.tab), body,
+    route.id.startsWith('fifa-') && credit(competitionBySlug(route.slug)?.source)); // I9
   let live = true;
 
   const schedule = Promise.allSettled([
@@ -164,7 +166,7 @@ export function render(el, route, shell) {
           if (!live) return;
           const list = r.data.matches.filter(finished).sort((a, b) => b.date.localeCompare(a.date));
           fill(out, ...[seasonView(seasonSummary(list, team.id), team.id), ...(list.length ? list.map(row) : [emptyNote(t('No matches available.'))])].filter(Boolean));
-        }, () => { if (live) fill(out, failNote(t("Can't reach ESPN right now."))); });
+        }, () => { if (live) fill(out, failNote(t("Can't reach {source} right now.", { source: sourceName(route.slug) }))); });
       };
       body.removeAttribute('aria-busy');
       fill(body, h('div', { className: 'table-tools' }, h('label', { className: 'season' }, h('span', { className: 'sr-only' }, t('Season')),
