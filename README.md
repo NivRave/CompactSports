@@ -30,7 +30,7 @@ The full list is in [docs/FEATURES.md](docs/FEATURES.md).
 ## Install
 
 Open <https://compactsports.pages.dev> in a browser; there is nothing to download and no sign-up.
-On an Android phone in Chrome, tap the ⋮ menu and choose Add to Home screen (Install app on some versions); it then opens from its own icon, without the browser's address bar. That's how the owner uses it.
+On an Android phone in Chrome, tap the ⋮ menu and choose Add to Home screen (Install app on some versions); it then opens from its own icon, without the browser's address bar. That's how its developer uses it.
 
 ## Limits
 
@@ -122,7 +122,7 @@ npm run check-espn              # exits 1 if an endpoint changed shape or broke
 npm run check-espn -- --update  # also refreshes the saved fixtures
 ```
 
-Run it from a home connection: ESPN refuses datacenter and headless-browser traffic, so it won't work in CI.
+Run it from a home connection: ESPN's API refuses datacenter and headless-browser traffic, so it won't work in CI. (Its image server, `a.espncdn.com`, is more lenient, which is why `--crests` works in the layout check.)
 
 ### Deploy
 
