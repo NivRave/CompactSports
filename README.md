@@ -30,7 +30,7 @@ The full list is in [docs/FEATURES.md](docs/FEATURES.md).
 ## Install
 
 Open <https://compactsports.pages.dev> in a browser; there is nothing to download and no sign-up.
-On an Android phone in Chrome, tap the ⋮ menu and choose Add to Home screen (Install app on some versions); it then opens from its own icon, without the browser's address bar. That's how the owner uses it.
+On an Android phone in Chrome, tap the ⋮ menu and choose Add to Home screen (Install app on some versions); it then opens from its own icon, without the browser's address bar. That's how its developer uses it.
 
 ## Limits
 
@@ -50,7 +50,7 @@ The run log ([docs/roadmap-run-log.md](docs/roadmap-run-log.md)) has the details
 
 - **In the app:** the **Help and feedback** buttons at the top of Settings (**Report a problem**, **Suggest a feature**, About); Report a problem is also in About and on any page that fails to load. It prepares an email with the details needed to reproduce the problem; you see all of it, can change it, and send it from your own mail app.
 - **On GitHub:** [open an issue](https://github.com/NivRave/CompactSports/issues/new/choose) on the bug or idea form. The report page's **Open a GitHub issue** button opens that form with the details filled in; the prefilled form has not been tried, because it needs a signed-in GitHub account and the check here had none.
-- [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
+- [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help, and [SECURITY.md](SECURITY.md) how to report a security problem privately.
 - [PRIVACY.md](PRIVACY.md) says what the app does with data: nothing leaves your device except requests to ESPN and, if you set one up, your own push relay.
 
 ## Developing
@@ -122,7 +122,7 @@ npm run check-espn              # exits 1 if an endpoint changed shape or broke
 npm run check-espn -- --update  # also refreshes the saved fixtures
 ```
 
-Run it from a home connection: ESPN refuses datacenter and headless-browser traffic, so it won't work in CI.
+Run it from a home connection: ESPN's API refuses datacenter and headless-browser traffic, so it won't work in CI. (Its image server, `a.espncdn.com`, is more lenient, which is why `--crests` works in the layout check.)
 
 ### Deploy
 
@@ -164,7 +164,7 @@ Either:
 - `tests/`: tests and saved ESPN responses (`tests/fixtures/espn/`)
 - `PRODUCT.md`: who the app is for, what it promises and its accessibility bar (read by the Impeccable design skill)
 - `DESIGN.md`: the visual system (the "Bar Scarf" look: palette, type, the woven team-colour bars); `.impeccable/` holds the design skill's settings and working files
-- `design-system/compactsports/MASTER.md`: the layout, density, pinned-navigation, zone, icon and settings-row rules (where it disagrees with `DESIGN.md` on looks, `DESIGN.md` wins)
+- `design-system/compactsports/MASTER.md`: the layout, density, pinned-navigation, zone, icon and settings-row rules (looks are in `DESIGN.md`)
 - `docs/screenshots/`: the README's screenshots, from `layout-shots/` after a `--crests` run, reduced to 256 colours (each under 150 KB; `npm test` checks the size)
 - `docs/FEATURES.md`: the full feature list
 - `docs/superpowers/`: specs and plans for each step

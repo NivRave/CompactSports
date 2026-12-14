@@ -22,7 +22,7 @@ npm run check-espn                  # from a home connection: has ESPN changed?
 
 - Write the test first. For new ESPN data, save a real response under `tests/fixtures/espn/` and test the parser against it.
 - New interface text goes through `t('…')` and needs a Hebrew entry in `app/i18n/he.js` (a test checks).
-- New screens follow `design-system/compactsports/MASTER.md`: tokens only, 44 px touch targets, AA contrast in both themes.
+- New screens look like the rest of the app: colours, fonts and components from `DESIGN.md` (tokens only, no hex values in components), layout and density from `design-system/compactsports/MASTER.md`, rows at least 44 px tall, controls at least 40 px, and AA contrast in both themes.
 - Run `npm test` and `npm run check-layout` before merging to `master`; both must pass.
 - Keep commits focused; describe the user-visible change.
 
@@ -30,4 +30,4 @@ npm run check-espn                  # from a home connection: has ESPN changed?
 
 Use **Settings → Report a problem** in the app first: it prepares an email with the page, app version, device and recent failed requests filled in, which you check and send from your own mail app. You can also open a GitHub issue (the report page has a button that fills the form in) with what you saw, what you expected, the page (`#/…` address) and, if a match is involved, its competition and date.
 
-Report a security problem by email (the address is on the app's Report a problem page), never in a public issue.
+Report a security problem privately, never in a public issue: [SECURITY.md](SECURITY.md) says how.
