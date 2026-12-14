@@ -28,7 +28,7 @@ test('G5: penalty shots are marked in the summary', () => {
   const json = {
     header: { id: '1', competitions: [{ date: '2026-12-09T20:00Z', status: { type: { state: 'in', name: 'STATUS_FIRST_HALF' } },
       competitors: [{ homeAway: 'home', team: { id: '1', displayName: 'A' }, score: '1' }, { homeAway: 'away', team: { id: '2', displayName: 'B' }, score: '0' }] }] },
-    commentary: [{ play: { type: { text: 'Penalty - Scored' }, team: { displayName: 'A' }, fieldPositionX: 88.5, fieldPositionY: 50, clock: { displayValue: "10'", value: 600 }, participants: [] } }],
+    commentary: [{ play: { type: { type: 'penalty---scored', text: 'Penalty - Scored' }, team: { displayName: 'A' }, fieldPositionX: 88.5, fieldPositionY: 50, clock: { displayValue: "10'", value: 600 }, participants: [] } }],
   };
   assert.equal(parseSummary(json, 'eng.1').shots[0].penalty, true);
 });
