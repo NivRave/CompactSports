@@ -52,3 +52,10 @@ test('G10: no parser decides from type.text, label, detail, displayName or a sta
   }
   assert.doesNotMatch(src, /\.test\([^)]*\.(text|detail|shortDetail|displayName)\b/, 'no regular expression is tested against translated text');
 });
+
+test('G10: the long-text layout run makes every text at least half as long again, plural forms too', async () => {
+  const { longer } = await import('../scripts/check-layout.mjs');
+  assert.ok(longer('Matches').length >= 'Matches'.length * 1.5);
+  assert.match(longer('Updated {n} min ago'), /^Updated \{n\} min ago /);
+  assert.deepEqual(Object.keys(longer({ one: 'a {n}', other: 'b {n}' })), ['one', 'other']);
+});

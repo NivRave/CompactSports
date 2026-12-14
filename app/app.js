@@ -1,4 +1,4 @@
-import { dir, getLang, locale, setLang, t } from './lib/i18n.js';
+import { dir, getLang, locale, setLang, t, autoLang } from './lib/i18n.js';
 import { parseRoute } from './lib/router.js';
 import { h, emptyNote, put, fill } from './views/dom.js';
 import * as matches from './views/matches.js';
@@ -12,7 +12,6 @@ import { imagesOn } from './views/dom.js';
 import { setTimeFormat, setLocale } from './lib/day.js';
 import { setImages } from './views/dom.js';
 import { showInstallHint } from './views/alerts.js';
-import { syncFilter } from './views/push.js';
 import { updateAction } from './lib/update.js';
 import { lastVisit, markSeen } from './lib/visit.js';
 import { noteCrash } from './lib/report.js';
@@ -134,7 +133,7 @@ addEventListener('hashchange', e => {
 let themeBefore = null;
 async function applyPrefs() {
   const p = getPrefs(), root = document.documentElement, before = getLang();
-  await setLang(p.lang === 'auto' ? (navigator.language || 'en').slice(0, 2) : p.lang);
+  await setLang(p.lang === 'auto' ? autoLang() : p.lang);
   setLocale(locale());
   root.lang = getLang();
   root.dir = dir();
@@ -206,7 +205,8 @@ addEventListener('keydown', e => {
     d.showModal();
   }
 });
-addEventListener('prefs', syncFilter); // keep the relay's copy of the filter current
+// Keep the relay's copy of the filter current; the push code is fetched only when a relay is set.
+addEventListener('prefs', () => { if (getPrefs().relay) import('./views/push.js').then(m => m.syncFilter()); });
 await applyPrefs(); // the chosen language's file arrives before anything is drawn
 rendered = true;
 lastVisit(); // read before this visit overwrites it

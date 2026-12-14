@@ -50,3 +50,7 @@ export function kickoffMoves(saved, fixtures, teamIds) {
   }
   return { moves, next };
 }
+
+// Live matches of followed teams, for the icon badge (here, not in push.js, so the Matches screen needs no push code).
+export const liveFollowed = (matches, teamIds) =>
+  matches.filter(m => m.state === 'in' && (teamIds.includes(m.home?.id) || teamIds.includes(m.away?.id))).length;

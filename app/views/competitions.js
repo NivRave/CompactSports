@@ -3,7 +3,7 @@ import { zoneFor } from '../config.js';
 import { fetchStandings, fetchStatistics, fetchSeasons, fetchLeagues, fetchMonth, fetchStandingsGroups, sourceName, providerOf } from '../providers/index.js';
 import { liveTable, buildBracket, freshLive } from '../lib/pitch.js';
 import { zoneRows, seasonGames } from '../lib/zones.js';
-import { cached, TTL } from '../lib/cache.js';
+import { cached, TTL, scoped } from '../lib/cache.js';
 import { dayKey, monthTtl } from '../lib/day.js';
 import { renderSchedule } from './schedule.js';
 import { renderInsights, renderWhatIf } from './insights.js';
@@ -156,7 +156,7 @@ export function renderCompetition(el, route, shell) {
   // Today's live matches in this competition, from the scoreboard the Matches screen already cached.
   const liveMatches = () => {
     const key = `sb:${route.slug}:${dayKey()}`;
-    try { return freshLive(JSON.parse(localStorage.getItem('cs1:' + key))); } catch { return []; }
+    try { return freshLive(JSON.parse(localStorage.getItem('cs1:' + scoped(key)))); } catch { return []; }
   };
 
   function loadTable() {

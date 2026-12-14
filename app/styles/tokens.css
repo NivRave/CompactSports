@@ -2,10 +2,11 @@
    claret for interaction, and the woven bar (a team's two colours) as the only ornament. */
 
 /* Rubik, self-hosted (SIL OFL, fonts/OFL.txt), one variable file per script. The last face is checked first, so
-   Hebrew and accented Latin load only when a page uses them; the plain Latin file takes everything else. */
+   Hebrew, Arabic and accented Latin load only when a page uses them; the plain Latin file takes everything else. */
 @font-face { font-family: Rubik; font-weight: 400 700; font-display: swap; src: url(../fonts/rubik-latin.woff2) format("woff2"); }
 @font-face { font-family: Rubik; font-weight: 400 700; font-display: swap; src: url(../fonts/rubik-latin-ext.woff2) format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF; }
 @font-face { font-family: Rubik; font-weight: 400 700; font-display: swap; src: url(../fonts/rubik-hebrew.woff2) format("woff2"); unicode-range: U+0590-05FF, U+FB1D-FB4F, U+20AA; }
+@font-face { font-family: Rubik; font-weight: 400 700; font-display: swap; src: url(../fonts/rubik-arabic.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC; }
 
 :root {
   color-scheme: light dark;

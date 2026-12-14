@@ -11,6 +11,8 @@
  *   won: number, drawn: number, lost: number, gf: number, ga: number, gd: string, points: number}} TableRow
  */
 
+import { espnLang } from '../lib/i18n.js';
+
 // Each competition belongs to a sport; football unless listed here.
 const SPORT = { nba: 'basketball' };
 export const sportOf = slug => SPORT[slug] ?? 'soccer';
@@ -46,9 +48,11 @@ export const noteFailed = (what, status) => {
 };
 const noteFailure = (url, status) => noteFailed(requestLabel(url), status);
 
+// G4, G5: in Spanish and Portuguese ESPN is asked for its data in that language (commentary, national teams).
 async function getJson(url) {
   let res;
-  try { res = await fetch(url); } catch (err) { noteFailure(url, 'network'); throw err; }
+  const lang = espnLang(), full = lang ? url + (url.includes('?') ? '&' : '?') + lang : url;
+  try { res = await fetch(full); } catch (err) { noteFailure(url, 'network'); throw err; }
   if (!res.ok) { noteFailure(url, res.status); throw new Error('ESPN ' + res.status); }
   return res.json();
 }

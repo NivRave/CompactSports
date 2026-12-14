@@ -49,7 +49,7 @@ function bellButton(m) {
 }
 
 export function ordinal(n) {
-  if (getLang() === 'he') return String(n);
+  if (getLang() !== 'en') return String(n); // other languages' ordinals aren't a suffix; the plain number reads right
   const teen = n % 100 >= 11 && n % 100 <= 13;
   return n + (teen ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 }

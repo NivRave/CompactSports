@@ -7,6 +7,7 @@
 //   npm run check-layout -- --browser firefox   (or webkit) Playwright's own build instead of Chrome or Edge
 //   npm run check-layout -- --crests     real crests from ESPN's image host instead of grey circles (needs the network)
 //   npm run check-layout -- --record-speed   save this run's speed figures in scripts/speed.json instead of comparing
+//   npm run check-layout -- --long       every screen once with artificially long text (G10)
 // V3: in Chrome, every screen is also opened once more, cold and on a slowed connection, and fails if it makes more
 // requests, downloads more or shows its first match row later than the figures recorded in scripts/speed.json.
 // Needs Chrome or Edge installed (playwright-core drives it; nothing ships in app/). Firefox and WebKit need
@@ -21,6 +22,10 @@ const FX = new URL('../tests/fixtures/espn/', import.meta.url);
 const FIFA_FX = new URL('../tests/fixtures/fifa/', import.meta.url);
 const SHOTS = new URL('../layout-shots/', import.meta.url);
 const LIVE = process.argv.includes('--live');
+// G10: --long runs every screen once, light, with each text a good deal longer than its English (served as the
+// Spanish file), to catch overflow before a real language does.
+const LONG = process.argv.includes('--long');
+export const longer = s => (typeof s === 'object' ? Object.fromEntries(Object.entries(s).map(([k, v]) => [k, longer(v)])) : s + ' ' + 'wxyz '.repeat(Math.ceil(s.length * 0.5 / 5)).trim());
 // cs.test is not a secure context, so the service worker stays off and every request is ours.
 const ORIGIN = LIVE ? 'https://compactsports.pages.dev' : 'http://cs.test';
 const NOW = new Date('2026-12-09T18:30:00Z'); // the saved Champions League evening: live matches, Arsenal at home later
@@ -28,7 +33,7 @@ const W = 360, H = 800;
 const { CONTACT } = await import('../app/config.js');
 
 export const ROUTES = [
-  '#/', '#/matches/20261208', '#/ticker', '#/big', '#/search', '#/my', '#/my/pick', '#/settings', '#/about', '#/report', '#/report/idea', '#/competitions',
+  '#/', '#/matches/20261208', '#/ticker', '#/big', '#/search', '#/my', '#/my/pick', '#/settings', '#/about', '#/report', '#/report/idea', '#/report/translation', '#/competitions',
   '#/competition/eng.1', '#/competition/eng.1/matches/202612', '#/competition/fra.1/matches/202612', '#/competition/eng.1/scorers', '#/competition/eng.1/assists',
   '#/competition/eng.1/insights', '#/competition/eng.1/whatif',
   '#/competition/uefa.champions', '#/competition/uefa.champions/matches/202612', '#/competition/uefa.champions/bracket',
@@ -121,7 +126,7 @@ function inspect([vw, vh, issues]) {
   if (!issues && document.querySelector('a[href*="github.com"]')) problems.push('links to the repository while CONTACT.issues is off');
 
   // I9: every screen of a FIFA competition credits FIFA.
-  if (/\/isr\.1/.test(location.hash) && !document.querySelector('.credit a')) problems.push('no "Data: FIFA" credit');
+  if (/\/isr\.1\b/.test(location.hash) && !document.querySelector('.credit a')) problems.push('no "Data: FIFA" credit');
 
   // 2. Stray text from a bad render.
   const text = document.body.innerText;
@@ -195,7 +200,7 @@ function atLoad() {
 // S2: tapping the other language keeps the page against both edges and the Language row on screen.
 async function switchLanguage(page, lang) {
   await page.evaluate(() => document.getElementById('set-lang').scrollIntoView({ block: 'center' }));
-  await page.locator(`[aria-labelledby="set-lang"] input[value="${lang === 'en' ? 'he' : 'en'}"]`).check();
+  await page.selectOption('#lang-pick', lang === 'en' ? 'he' : 'en');
   await page.waitForTimeout(150);
   return (await page.evaluate(([vw, vh]) => {
     const row = document.getElementById('set-lang').getBoundingClientRect(), out = [];
@@ -222,6 +227,8 @@ function answer(route, crests, missing, delay = 0) {
   if (url.startsWith(ORIGIN) && LIVE) return route.continue();
   if (url.startsWith(ORIGIN)) {
     const path = new URL(url).pathname.replace(/^\/$/, '/index.html').slice(1);
+    if (LONG && path === 'i18n/es.js') return import(new URL(path, APP)).then(m => send({ contentType: 'text/javascript',
+      body: 'export default ' + JSON.stringify(Object.fromEntries(Object.keys(m.default).map(k => [k, longer(k)]))) + ';' }));
     const file = new URL(path, APP);
     return existsSync(file) ? send({ body: readFileSync(file), contentType: TYPES[extname(path)] ?? 'application/octet-stream' }) : send({ status: 404, body: '' });
   }
@@ -312,7 +319,11 @@ async function run() {
   const browser = await launch(engine);
   const missing = new Set();
   let failed = 0;
-  const variants = [['en', 'light'], ['en', 'dark'], ['he', 'light'], ['he', 'dark']];
+  // G10: English and Hebrew in both themes on every screen; Spanish, Portuguese and Arabic light on every screen and
+  // dark on five key screens. --long: one pass with long text.
+  const variants = LONG ? [['es', 'light']] : [['en', 'light'], ['en', 'dark'], ['he', 'light'], ['he', 'dark'], ['es', 'light'], ['pt', 'light'], ['ar', 'light'], ['es', 'dark'], ['pt', 'dark'], ['ar', 'dark']];
+  const KEY_SCREENS = ['#/', '#/competition/eng.1', '#/match/eng.1/401879212', '#/my', '#/settings'];
+  const screensFor = (lang, theme) => (!LONG && theme === 'dark' && !['en', 'he'].includes(lang) ? routes.filter(r => KEY_SCREENS.includes(r)) : routes);
   await Promise.all(variants.map(async ([lang, theme]) => {
     // Phone mode only in Chromium: Firefox has none, and mobile WebKit takes no wheel scrolls.
     const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: engine === 'chromium', hasTouch: true, timezoneId: 'Asia/Jerusalem', locale: 'en-GB', colorScheme: theme, serviceWorkers: 'block' });
@@ -323,14 +334,14 @@ async function run() {
     await page.clock.setFixedTime(NOW);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    for (const hash of routes) {
+    for (const hash of screensFor(lang, theme)) {
       errors.length = 0;
       await page.goto('about:blank');
       await page.goto(ORIGIN + '/' + hash);
       await page.waitForLoadState('networkidle').catch(() => {});
       await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 5000 }).catch(() => {});
       await page.waitForTimeout(150);
-      const name = `${hash.replace(/^#\/?/, '').replace(/\//g, '_') || 'matches'}-${lang}-${theme}${engine === 'chromium' ? '' : '-' + engine}`;
+      const name = `${hash.replace(/^#\/?/, '').replace(/\//g, '_') || 'matches'}-${LONG ? 'long' : lang}-${theme}${engine === 'chromium' ? '' : '-' + engine}`;
       await page.screenshot({ path: fileURLToPath(new URL(name + '.png', SHOTS)) });
       const problems = [...await page.evaluate(inspect, [W, H, CONTACT.issues]), ...await page.evaluate(atLoad), ...errors.map(e => 'script error: ' + e)];
       // A spacer makes every screen scrollable, even a short one; real wheel scrolls so scroll-direction code runs.
@@ -346,7 +357,7 @@ async function run() {
     await context.close();
   }));
   let slow = 0;
-  if (engine === 'chromium' && !LIVE) {
+  if (engine === 'chromium' && !LIVE && !LONG) {
     const figures = await speedPass(browser, routes, crests, missing);
     let saved = existsSync(SPEED) ? JSON.parse(readFileSync(SPEED, 'utf8')) : { screens: {} };
     if (record) {
@@ -370,7 +381,7 @@ async function run() {
   }
   await browser.close();
   if (missing.size) console.log(`No saved response for ${missing.size} request(s) (answered 404):\n  ${[...missing].sort().join('\n  ')}`);
-  const total = routes.length * variants.length;
+  const total = variants.reduce((n, [lang, theme]) => n + screensFor(lang, theme).length, 0);
   console.log(`${total - failed}/${total} screen loads clean at ${W} × ${H} in ${engine}${LIVE ? ' on ' + ORIGIN : ''}. Screenshots: layout-shots/`);
   process.exit(failed || slow ? 1 : 0);
 }

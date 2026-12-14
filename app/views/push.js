@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n.js';
-import { buildFilter, liveFollowed, sameKey } from '../lib/push.js';
+import { buildFilter, sameKey } from '../lib/push.js';
 import { getPrefs, allCompetitions } from '../lib/prefs.js';
 
 // Push alerts need the owner's relay (relay/README.md), a service worker and, on iPhone, the installed app.
@@ -61,9 +61,3 @@ export function syncFilter() {
   }, 800);
 }
 
-// D2: icon badge with the number of live matches of followed teams.
-export function updateBadge(matches) {
-  if (!('setAppBadge' in navigator)) return;
-  const n = liveFollowed(matches, getPrefs().teams.map(x => x.id));
-  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
-}

@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n.js';
-import { detectChanges, installHint, scorer } from '../lib/alerts.js';
+import { detectChanges, installHint, scorer, liveFollowed } from '../lib/alerts.js';
 import { getPrefs, updatePrefs, isFollowed } from '../lib/prefs.js';
 import { href } from '../lib/router.js';
 import { h, put, svg } from './dom.js';
@@ -118,4 +118,11 @@ export function showInstallHint() {
     h('p', {}, h('strong', {}, t('Install CompactSports. ')), t('Tap Share, then "Add to Home Screen". It opens full screen and is needed for alerts on iPhone.')),
     h('button', { type: 'button', className: 'btn', onclick: done }, t('Got it')));
   put(document.body, el);
+}
+
+// D2: icon badge with the number of live matches of followed teams.
+export function updateBadge(matches) {
+  if (!('setAppBadge' in navigator)) return;
+  const n = liveFollowed(matches, getPrefs().teams.map(x => x.id));
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
