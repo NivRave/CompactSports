@@ -71,3 +71,30 @@ test('D: a push shows a notification, sets the badge, and a tap opens the match'
   await clicked;
   assert.equal(opened, 'https://app.test/#/match/uefa.champions/77');
 });
+
+// The page itself carries the security policy in its headers; a cached copy would keep an old one (FIFA blocked on
+// a phone on 14 Dec 2026), so a page load goes to the network first and uses the cache only when that fails.
+function navWorker({ cached, network }) {
+  const handlers = {}, stored = [];
+  const cache = { match: async () => cached, put: async (r, res) => { stored.push(res); }, addAll: async () => {} };
+  vm.runInNewContext(readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8'), {
+    self: { addEventListener: (type, fn) => { handlers[type] = fn; }, skipWaiting() {}, clients: { claim() {} } },
+    caches: { open: async () => cache, keys: async () => [], delete: async () => true },
+    fetch: network, location: { origin: 'https://app.test' }, URL,
+  });
+  const go = async () => { let responded; handlers.fetch({ request: { method: 'GET', mode: 'navigate', url: 'https://app.test/' }, respondWith: p => { responded = p; }, waitUntil() {} }); return responded; };
+  return { go, stored };
+}
+
+test('a page load comes from the network, with today\'s headers, and is stored for offline', async () => {
+  const fresh = { ok: true, fresh: true, clone() { return this; } };
+  const { go, stored } = navWorker({ cached: { stale: true }, network: async () => fresh });
+  assert.equal(await go(), fresh);
+  await new Promise(r => setTimeout(r, 10));
+  assert.deepEqual(stored, [fresh]);
+});
+
+test('offline, a page load falls back to the cached page', async () => {
+  const { go } = navWorker({ cached: { stale: true }, network: async () => { throw new TypeError('offline'); } });
+  assert.deepEqual(await go(), { stale: true });
+});
