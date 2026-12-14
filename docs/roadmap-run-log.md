@@ -696,6 +696,7 @@ The owner's batch from `research/2026-12-14-roadmap-4-reach.md` and `design/2026
 | 3 | G1 to G10, Spanish, Portuguese and Arabic | `roadmap4/3-languages` | done |
 | 4 | V5 national teams, V32 is it me or the data, V33 fix-it button, V30 help page, V31 what's new | `roadmap4/4-support` | done |
 | 5 | Fixes from a review of the whole batch | `roadmap4/5-review-fixes` | done |
+| 6 | The page is loaded fresh, so new security headers apply at once | `roadmap4/6-fresh-page` | done |
 
 ## Calls made
 - **"One branch and one merge per item"** was read as one branch per numbered step of the owner's list (four), with one commit per V, I or G item inside it, as in earlier runs.
@@ -783,3 +784,9 @@ A fresh subagent reviewed the whole diff since `55c7a4a` for defects (it did not
 - **Logged, not fixed:** teams followed from ESPN's old `isr.1` keep ESPN ids, which FIFA's matches don't use, so they stop showing under My matches until followed again from a FIFA page; and ESPN's old cached `isr.1` days can be shown as the out-of-date fallback if FIFA fails, for up to a week (cache entries are pruned after seven days).
 - **Size:** the fixes pushed the first screen to 205.3 KB; six long comments in first-screen files were cut to one line each (their detail is in this log): 204.4 KB.
 - **Checks:** 325 tests; layout check 372 of 372; the speed figure of the past-day Matches screen re-recorded (74 requests: three tournaments asked about for 8 Dec, by design).
+- **Step 5 on the live site:** `cs-shell-v30` live within a minute; `npm run check-layout -- --live` 372 of 372. With the service worker allowed, a Hebrew first visit already held `i18n/he.js` and the Hebrew font in the cache, and after going offline the app reopened in Hebrew, right to left.
+
+### Step 6: the owner's phone couldn't load the Israeli league (17:24 UTC)
+- **Seen:** a screenshot from the owner's phone, 35 minutes before tonight's first Israeli match: "Couldn't load Israeli Premier League." while the ESPN leagues loaded. From here FIFA answered the same day call (200, 8 KB) and the live page's policy allowed `api.fifa.com`.
+- **Cause, reproduced:** the service worker answered a page load with its cached copy first and refreshed it in the background. A cached response keeps the headers it was stored with, so a phone that had cached the page before FIFA was allowed kept the old Content-Security-Policy, which blocks FIFA. In headless Chrome, with the page first cached under the old policy, the first two opens had FIFA blocked by the policy and the third worked. Nothing in the tests or the layout check could see it: both run without the service worker.
+- **Fix:** page loads go to the network first and are stored for offline; the cached page is used only when the network fails. Two tests (fresh when online, cached when offline), the first written to fail first. `cs-shell-v31`. Other app files keep stale-while-revalidate.

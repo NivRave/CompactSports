@@ -151,7 +151,7 @@ The site is hosted on Cloudflare Pages through its Git integration:
 - **Build command:** none
 - **Output directory:** `app`
 
-Every push to `master` deploys, and other branches get preview URLs. When an open app notices a new version it reloads by itself if it was opened in the last 10 seconds, and otherwise shows "Updated · Tap to refresh".
+Every push to `master` deploys, and other branches get preview URLs. The page itself is always loaded from the network when online (the service worker's copy is only for offline), so a change to the security headers in `app/_headers` applies on the next open; the app's other files are served from the cache and refreshed in the background. When an open app notices a new version it reloads by itself if it was opened in the last 10 seconds, and otherwise shows "Updated · Tap to refresh".
 
 ### Push relay
 

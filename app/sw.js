@@ -1,7 +1,7 @@
 // Caches the app's own files so it opens instantly and installs. ESPN data and logos are never intercepted.
 // Stale-while-revalidate per file: the first load after a deploy runs the previous version, so when a refreshed
 // file differs from the cached one the worker waits for every pending write and tells open pages (X2).
-const CACHE = 'cs-shell-v30'; // bump when SHELL changes so old caches are dropped
+const CACHE = 'cs-shell-v31'; // bump when SHELL changes so old caches are dropped
 // Language files (i18n/) and the Hebrew font are not listed: each is cached by the fetch handler below when first used (V2).
 const SHELL = [
   './',
@@ -85,6 +85,15 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // The page carries the security policy in its headers, and a cached copy keeps the one it was stored with: after
+  // FIFA was allowed, phones kept blocking it for a few opens. So the page itself comes from the network when online
+  // (3.6 KB), is stored for offline, and the cached copy is used only when the network fails.
+  if (req.mode === 'navigate') {
+    const fresh = fetch(req);
+    event.waitUntil(fresh.then(res => res.ok && caches.open(CACHE).then(c => c.put(req, res.clone()))).catch(() => {}));
+    event.respondWith(fresh.catch(() => caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true })).then(hit => hit || Response.error())));
+    return;
+  }
   const cache = caches.open(CACHE);
   const hit = cache.then(c => c.match(req, { ignoreSearch: true }));
   const fresh = fetch(req);
