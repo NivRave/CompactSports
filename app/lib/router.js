@@ -30,6 +30,8 @@ export function parseRoute(hash = '') {
   if (page === 'big' && !a) return { name: 'big' };
   if (page === 'my' && a === 'pick' && !b) return { name: 'my', pick: true };
   if (page === 'about' && !a) return { name: 'about' };
+  if (page === 'help' && !a) return { name: 'help' };
+  if (page === 'new' && !a) return { name: 'new' };
   if (page === 'report' && !a) return { name: 'report' };
   if (page === 'report' && a === 'idea' && !b) return { name: 'report', idea: true };
   if (page === 'report' && a === 'translation' && !b) return { name: 'report', translation: true };
@@ -54,6 +56,8 @@ export const href = {
   big: () => '#/big',
   my: pick => (pick ? '#/my/pick' : '#/my'),
   about: () => '#/about',
+  help: () => '#/help',
+  whatsNew: () => '#/new',
   report: kind => (kind === 'translation' ? '#/report/translation' : kind ? '#/report/idea' : '#/report'),
 };
 

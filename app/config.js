@@ -44,6 +44,9 @@ export const zoneFor = (rank, zones) => zones?.find(z => rank >= z.from && rank 
 // Other sports: off by default, switched on in Settings.
 export const OTHER_SPORTS = [{ slug: 'nba', name: 'NBA', sport: 'basketball' }];
 
+// V31: the date of the newest entry in CHANGELOG.md (a test checks they agree).
+export const LATEST_CHANGE = '2026-12-14';
+
 // B1: where problem reports go. The address is kept in two parts and joined only when used, so this file never
 // holds it as one string for scrapers. issues: the public repository's GitHub issue forms are offered on the report page.
 export const CONTACT = {

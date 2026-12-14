@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n.js';
-import { fetchCalendar, fetchMonth, fetchSeasonDays } from '../providers/index.js';
+import { fetchCalendar, fetchMonth, fetchSeasonDays, sourceName } from '../providers/index.js';
 import { scoreboardWithFallback } from '../providers/index.js';
 import { cached, TTL, keysWithData } from '../lib/cache.js';
 import { getPrefs, orderedCompetitions, refreshMs, allCompetitions } from '../lib/prefs.js';
@@ -19,7 +19,7 @@ import { fetchStandings } from '../providers/index.js';
 import { primaryTeam } from '../lib/prefs.js';
 import { lastVisit } from '../lib/visit.js';
 import { spoilerHidden } from '../lib/spoilers.js';
-import { h, crest, staleNote, errorRow, emptyNote, put, fill, teamName, rowMark, teamBar, failNote } from './dom.js';
+import { h, crest, staleNote, errorRow, emptyNote, put, fill, teamName, rowMark, teamBar, failNote, downNote, updatedAt } from './dom.js';
 
 const SHORT = { halftime: 'HT', ft: 'FT', aet: 'AET', pens: 'Pens', postponed: 'Postp.', cancelled: 'Canc.', delayed: 'Delayed' };
 const LONG = { halftime: 'Half time', ft: 'Full time', aet: 'After extra time', pens: 'After penalties', postponed: 'Postponed', cancelled: 'Cancelled', delayed: 'Delayed' };
@@ -95,7 +95,7 @@ export const matchRow = (m, i, list, { markRivals = false } = {}) => {
 
 export function groupsView(groups, favourites = {}) {
   const ordered = orderGroups(groups, favourites);
-  if (!ordered.length) return [emptyNote(t('No matches on this day.'))];
+  if (!ordered.length) return [emptyNote(t('No matches on this day.')), h('p', { className: 'empty' }, h('a', { href: href.help() }, t('Why a league or a stat is missing')))];
   return ordered.map(g => h('section', { className: 'group' + (g.mine ? ' is-mine' : '') },
     h('h2', { className: 'group-title' }, g.mine ? h('span', {}, t('My matches')) : h('a', { href: href.competition(g.comp.slug) }, g.comp.name)),
     g.stale && staleNote(g.savedAt), // only the competition that is out of date
@@ -217,7 +217,7 @@ export function render(el, route, shell) {
     const [groups] = await Promise.all([fetchDay(comps, day), loadRivals()]);
     body.removeAttribute('aria-busy');
     if (groups.every(g => g.error)) {
-      fill(body, failNote(t("Can't reach ESPN right now.")),
+      fill(body, downNote([...new Set(groups.map(g => sourceName(g.comp.slug)))]),
         h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, t('Retry'))));
       throw new Error('all competitions failed'); // poller retries with backoff
     }
@@ -229,7 +229,7 @@ export function render(el, route, shell) {
     // A followed team playing live puts its score in the tab title.
     const mine = all.find(m => m.state === 'in' && (favourites.teams.includes(m.home.id) || favourites.teams.includes(m.away.id)) && !spoilerHidden(m, getPrefs()));
     if (!route.pane) document.title = mine ? liveTitle(mine) : 'CompactSports';
-    fill(body, ...groupsView(groups, favourites));
+    fill(body, ...groupsView(groups, favourites), all.some(m => m.state === 'in') && updatedAt(kickoffTime(new Date().toISOString())));
     if (!body.querySelector('.group')) offerMatchDays();
     const next = pollAgain(groups);
     if (next === 'retry') throw new Error('some competitions failed'); // backoff retry

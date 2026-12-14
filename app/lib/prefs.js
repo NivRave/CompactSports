@@ -22,6 +22,7 @@ export const DEFAULTS = Object.freeze({
   vibrate: true,     // vibrate with each alert, where supported
   hintSeen: false,   // the one-time install hint was shown
   welcomed: false,   // the first-run team picker was offered
+  seenChange: '',    // V31: the newest change the user was told about (a CHANGELOG.md date)
   wakeHintSeen: false, // the keep-screen-on button was explained once
   extra: [],         // competitions added from ESPN's catalogue: {slug, name}
   relay: '',         // push relay address (the owner's own relay)
@@ -54,6 +55,7 @@ const VALID = {
   vibrate: v => typeof v === 'boolean',
   hintSeen: v => typeof v === 'boolean',
   welcomed: v => typeof v === 'boolean',
+  seenChange: v => typeof v === 'string',
   wakeHintSeen: v => typeof v === 'boolean',
   extra: v => Array.isArray(v),
   relay: v => typeof v === 'string' && (v === '' || /^https:\/\/[^\s/]+(\/\S*)?$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\S*)?$/.test(v)),

@@ -30,10 +30,10 @@ export const longer = s => (typeof s === 'object' ? Object.fromEntries(Object.en
 const ORIGIN = LIVE ? 'https://compactsports.pages.dev' : 'http://cs.test';
 const NOW = new Date('2026-12-09T18:30:00Z'); // the saved Champions League evening: live matches, Arsenal at home later
 const W = 360, H = 800;
-const { CONTACT } = await import('../app/config.js');
+const { CONTACT, LATEST_CHANGE } = await import('../app/config.js');
 
 export const ROUTES = [
-  '#/', '#/matches/20261208', '#/ticker', '#/big', '#/search', '#/my', '#/my/pick', '#/settings', '#/about', '#/report', '#/report/idea', '#/report/translation', '#/competitions',
+  '#/', '#/matches/20261208', '#/ticker', '#/big', '#/search', '#/my', '#/my/pick', '#/settings', '#/about', '#/report', '#/report/idea', '#/report/translation', '#/help', '#/new', '#/competitions',
   '#/competition/eng.1', '#/competition/eng.1/matches/202612', '#/competition/fra.1/matches/202612', '#/competition/eng.1/scorers', '#/competition/eng.1/assists',
   '#/competition/eng.1/insights', '#/competition/eng.1/whatif',
   '#/competition/uefa.champions', '#/competition/uefa.champions/matches/202612', '#/competition/uefa.champions/bracket',
@@ -291,7 +291,7 @@ async function speedPass(browser, routes, crests, missing) {
         const ready = main.querySelector('a.match') || (main.children.length && !main.querySelector('[aria-busy="true"]') && !main.textContent.includes('Loading…'));
         if (ready) { obs.disconnect(); window.__csShown(); }
       }).observe(document, { childList: true, subtree: true });
-    }, JSON.stringify({ teams: [ARSENAL], primary: '359', welcomed: true, hintSeen: true, wakeHintSeen: true, lang: 'en', theme: 'light' }));
+    }, JSON.stringify({ teams: [ARSENAL], primary: '359', welcomed: true, hintSeen: true, wakeHintSeen: true, seenChange: LATEST_CHANGE, lang: 'en', theme: 'light' }));
     const page = await context.newPage();
     await page.clock.setFixedTime(NOW);
     await page.goto(ORIGIN + '/' + hash);
@@ -328,7 +328,7 @@ async function run() {
     // Phone mode only in Chromium: Firefox has none, and mobile WebKit takes no wheel scrolls.
     const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: engine === 'chromium', hasTouch: true, timezoneId: 'Asia/Jerusalem', locale: 'en-GB', colorScheme: theme, serviceWorkers: 'block' });
     await context.route('**/*', route => answer(route, crests, missing));
-    const prefs = { teams: [ARSENAL], primary: '359', welcomed: true, hintSeen: true, wakeHintSeen: true, lang, theme };
+    const prefs = { teams: [ARSENAL], primary: '359', welcomed: true, hintSeen: true, wakeHintSeen: true, seenChange: LATEST_CHANGE, lang, theme };
     await context.addInitScript(p => { try { localStorage.setItem('csp:prefs', p); } catch {} }, JSON.stringify(prefs));
     const page = await context.newPage();
     await page.clock.setFixedTime(NOW);

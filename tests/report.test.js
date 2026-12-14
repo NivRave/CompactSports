@@ -168,9 +168,10 @@ test('B6: a crash is offered to the report from that page only, in memory', asyn
 
 test('B6: failed screens, the crash screen and not-found offer a report; the Matches list does not', () => {
   const src = f => readFileSync(new URL('../app/' + f, import.meta.url), 'utf8');
-  assert.match(src('views/dom.js'), /export const failNote = [^\n]*onLine/, 'only when online');
+  assert.match(src('views/dom.js'), /export const failNote = [\s\S]{0,200}onLine/, 'only when online');
+  assert.match(src('views/dom.js'), /export const downNote = [\s\S]{0,40}failNote\(/, 'V32: the all-failed note is a failNote too');
   for (const f of ['views/matches.js', 'views/competitions.js', 'views/schedule.js', 'views/insights.js', 'views/ticker.js', 'views/match.js', 'views/team.js', 'views/myteam.js', 'views/compare.js', 'views/search.js']) {
-    assert.match(src(f), /failNote\(/, f);
+    assert.match(src(f), /failNote\(|downNote\(/, f);
   }
   assert.match(src('app.js'), /catch \(err\) \{[\s\S]{0,400}noteCrash\(/);
   assert.match(src('app.js'), /const notFound[\s\S]{0,400}href\.report\(\)/);

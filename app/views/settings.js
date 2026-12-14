@@ -8,6 +8,7 @@ import { FIFA_COMPETITIONS, isInternational } from '../config.js';
 import { CONTACT } from '../config.js';
 import { href } from '../lib/router.js';
 import { cached, TTL } from '../lib/cache.js';
+import { savedDataKeys } from '../lib/update.js';
 import { h, emptyNote, svg, starButton, put, fill } from './dom.js';
 import { canPrompt, promptInstall, standalone, iosHint } from './alerts.js';
 
@@ -37,6 +38,13 @@ const iconBtn = (label, text, onclick, extra = {}) => h('button', { type: 'butto
 const chevron = d => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d }));
 const UP = 'M6 15l6-6 6 6', DOWN = 'M6 9l6 6 6-6';
 
+async function unstick() {
+  try { for (const k of savedDataKeys(Object.keys(localStorage))) localStorage.removeItem(k); } catch { /* storage off */ }
+  try { for (const k of await caches.keys()) if (k.startsWith('cs-shell-')) await caches.delete(k); } catch { /* no caches */ }
+  try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch { /* no worker */ }
+  location.reload();
+}
+
 export function render(el, route, shell) {
   shell.header({ title: t('Settings') });
   const status = h('p', { className: 'empty', role: 'status' });
@@ -50,6 +58,7 @@ export function render(el, route, shell) {
     fill(el,
       h('h2', { className: 'group-title' }, t('Help and feedback')),
       h('p', { className: 'empty button-row' },
+        h('a', { className: 'btn', href: href.help() }, t('Help')),
         h('a', { className: 'btn', href: href.report() }, t('Report a problem')),
         h('a', { className: 'btn', href: href.report(true) }, t('Suggest a feature')),
         h('a', { className: 'btn', href: href.about() }, t('About'))),
@@ -129,6 +138,11 @@ export function render(el, route, shell) {
       })),
       h('p', { className: 'empty' }, h('button', { type: 'button', className: 'btn', onclick: () => addCompetitions(draw) }, t('Add competitions'))),
 
+      // V33: one button for a stuck app: drop saved scores, the offline copy of the app and its worker, then reload.
+      h('h2', { className: 'group-title' }, t('Something stuck?')),
+      h('div', { className: 'settings' }, h('div', { className: 'setting' },
+        h('small', { className: 'block muted' }, t('Clears the scores and files the app has saved, and reloads it. Your settings and favourites stay.')),
+        h('button', { type: 'button', className: 'btn', onclick: unstick }, t('Clear saved data and reload')))),
       h('h2', { className: 'group-title' }, t('Move to another device')),
       h('p', { className: 'empty button-row' },
         h('button', { type: 'button', className: 'btn', onclick: () => download('compactsports-settings.json', exportPrefs(getPrefs()), 'application/json') }, t('Export settings')),
@@ -146,6 +160,7 @@ export function render(el, route, shell) {
       status,
       h('p', { className: 'empty' }, t('Settings, favourites and added competitions are saved as a small file you keep. There is no account and nothing is uploaded.')),
       h('p', { className: 'empty' }, t('Followed competitions are listed first on the Matches screen. Hidden ones are not loaded at all. Each shown competition adds one request per refresh. Everything here is stored on this device only.')),
+      h('p', { className: 'empty' }, h('a', { href: href.whatsNew() }, t("What's new"))),
       CONTACT.issues && h('p', { className: 'empty' }, h('a', { href: CONTACT.repo, rel: 'noopener', target: '_blank' }, t('Source code (MIT)'))));
   };
   draw();

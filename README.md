@@ -23,6 +23,7 @@ Score apps are free, but full of ads, betting offers and trackers, and many want
 - A My team tab with your team's next match, last result, fixtures and place in the table.
 - A goal ticker and a full-screen scoreboard for a TV or second monitor.
 - A spoiler-free mode that hides scores until you choose to see them.
+- A help page, a one-line "what's new" after an update, "Updated at" on live screens, and a Something stuck? button in Settings that clears the app's saved data and reloads (settings and favourites stay).
 - Alerts for goals, cards and kick-off while the app is open.
 - English and Hebrew, and Spanish, Portuguese and Arabic (machine translated, not yet checked by native speakers), in light and dark themes.
 
@@ -51,7 +52,7 @@ The run log ([docs/roadmap-run-log.md](docs/roadmap-run-log.md)) has the details
 
 ## Report a problem and contribute
 
-- **In the app:** the **Help and feedback** buttons at the top of Settings (**Report a problem**, **Suggest a feature**, About); Report a problem is also in About and on any page that fails to load. It prepares an email with the details needed to reproduce the problem; you see all of it, can change it, and send it from your own mail app.
+- **In the app:** the **Help and feedback** buttons at the top of Settings (**Help**, short answers to common questions; **Report a problem**, **Suggest a feature**, About); Report a problem is also in About and on any page that fails to load. It prepares an email with the details needed to reproduce the problem; you see all of it, can change it, and send it from your own mail app.
 - **On GitHub:** [open an issue](https://github.com/NivRave/CompactSports/issues/new/choose) on the bug or idea form. The report page's **Open a GitHub issue** button opens that form with the details filled in; the prefilled form has not been tried, because it needs a signed-in GitHub account and the check here had none.
 - [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help, and [SECURITY.md](SECURITY.md) how to report a security problem privately.
 - [PRIVACY.md](PRIVACY.md) says what the app does with data: nothing leaves your device except requests to ESPN and, if you set one up, your own push relay.
@@ -93,7 +94,7 @@ The tests use Node's built-in test runner (Node 20 or newer). They check the ESP
 
 `npm test` also enforces a size and accessibility budget. It fails if:
 - the first screen grows past 205 KB (72 KB gzipped): `index.html`, its styles and scripts, and every module `app.js` imports up front. Every screen except Matches is fetched with `import()` the first time it is opened, and the service worker caches the rest after the first screen is drawn
-- the whole app grows past 450 KB (160 KB gzipped), or any file grows past 40 KB (the font files in `app/fonts/` and the link preview image `app/og.png` are not counted; `og.png` has its own 150 KB limit)
+- the whole app grows past 450 KB (160 KB gzipped), or any file grows past 40 KB, or a language file past 48 KB (the font files in `app/fonts/` and the link preview image `app/og.png` are not counted; `og.png` has its own 150 KB limit)
 - a text colour drops below 4.5:1 contrast in either theme
 - the shell loses basic accessibility markers
 
@@ -111,7 +112,7 @@ npx playwright-core install firefox webkit   # once, for the next line (developm
 npm run check-layout -- --browser firefox    # or webkit: Playwright's own build instead of Chrome
 ```
 
-Node tests can't lay out a page, so this opens 49 screens (nine of them the Israeli Premier League's) in headless Chrome (or Edge, if Chrome isn't installed) in phone mode at 360 × 800: every screen in English and Hebrew, light and dark, and in Spanish, Portuguese and Arabic, light; five key screens (Matches, a table, a match, My team, Settings) also in those three languages, dark. That's 358 loads. `--long` instead runs every screen once with every text half as long again, served as the Spanish file. With `--browser firefox` or `--browser webkit` it uses Playwright's own builds of those browsers instead, at the same size but without phone mode (Firefox has none in Playwright, and WebKit's phone mode takes no scroll-wheel input, which the check uses); their screenshots end in `-firefox` or `-webkit`. ESPN is answered from `tests/fixtures/espn/`, FIFA from `tests/fixtures/fifa/`, and the clock is fixed at 9 Dec 2026, 18:30 UTC, so no network is needed except for `--live` and `--crests`. Crests are grey circles unless `--crests` lets the requests to `a.espncdn.com` through (that's how the README screenshots were taken). It exits 1 if:
+Node tests can't lay out a page, so this opens 51 screens (nine of them the Israeli Premier League's) in headless Chrome (or Edge, if Chrome isn't installed) in phone mode at 360 × 800: every screen in English and Hebrew, light and dark, and in Spanish, Portuguese and Arabic, light; five key screens (Matches, a table, a match, My team, Settings) also in those three languages, dark. That's 372 loads. `--long` instead runs every screen once with every text half as long again, served as the Spanish file. With `--browser firefox` or `--browser webkit` it uses Playwright's own builds of those browsers instead, at the same size but without phone mode (Firefox has none in Playwright, and WebKit's phone mode takes no scroll-wheel input, which the check uses); their screenshots end in `-firefox` or `-webkit`. ESPN is answered from `tests/fixtures/espn/`, FIFA from `tests/fixtures/fifa/`, and the clock is fixed at 9 Dec 2026, 18:30 UTC, so no network is needed except for `--live` and `--crests`. Crests are grey circles unless `--crests` lets the requests to `a.espncdn.com` through (that's how the README screenshots were taken). It exits 1 if:
 - the page is wider than the screen, or any element sticks out past either edge
 - after scrolling, the title bar, tabs, day or month bar, table headings or bottom navigation have moved; the pinned bars take more than about 140 px; or a match page's title has no score
 - a match page shows the score in its title while the score header is still on screen, or a month opens with a day heading hidden under the bars
@@ -167,6 +168,7 @@ Either:
 - `app/`: the whole site, served as is
   - `index.html`, `app.js`: the shell and router wiring
   - `sw.js`: the offline cache and push handler
+  - `CHANGELOG.md`: what changed, one line per language per entry; the app reads it for What's new, and `LATEST_CHANGE` in `config.js` is the newest entry's date (a test checks)
   - `heal.js`: recovers from a half-deployed update
   - `providers/espn.js`: the only file that knows ESPN's URLs and JSON; `providers/fifa.js` the same for FIFA, loaded only when a FIFA competition is shown; `providers/index.js` picks one per competition, and views import only from it
   - `lib/`: caching, polling, days, routing, settings, alerts, translation
