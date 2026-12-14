@@ -164,7 +164,7 @@ Either:
 - `tests/`: tests and saved ESPN responses (`tests/fixtures/espn/`)
 - `PRODUCT.md`: who the app is for, what it promises and its accessibility bar (read by the Impeccable design skill)
 - `DESIGN.md`: the visual system (the "Bar Scarf" look: palette, type, the woven team-colour bars); `.impeccable/` holds the design skill's settings and working files
-- `design-system/compactsports/MASTER.md`: the layout, density, pinned-navigation, zone, icon and settings-row rules (where it disagrees with `DESIGN.md` on looks, `DESIGN.md` wins)
+- `design-system/compactsports/MASTER.md`: the layout, density, pinned-navigation, zone, icon and settings-row rules (looks are in `DESIGN.md`)
 - `docs/screenshots/`: the README's screenshots, from `layout-shots/` after a `--crests` run, reduced to 256 colours (each under 150 KB; `npm test` checks the size)
 - `docs/FEATURES.md`: the full feature list
 - `docs/superpowers/`: specs and plans for each step
