@@ -38,7 +38,7 @@ On an Android phone in Chrome, tap the ⋮ menu and choose Add to Home screen (I
 
 **Not working until you deploy something:** push alerts (alerts with the app closed), including lineups announced, one hour to kick-off, kick-off time changes and a morning digest of your teams' fixtures, need the relay in `relay/` running on a machine you own with a public HTTPS address. No relay is deployed, so push alerts do nothing on the live site. See [relay/README.md](relay/README.md).
 
-**Israeli Premier League during a match: not yet seen.** A match in play is read from FIFA every refresh, but no Israeli match has been followed in the app while it was being played. See the run log (I12).
+**Israeli Premier League during a match: seen once, not on a phone.** On 14 Dec 2026 two matches were recorded from FIFA every two minutes, and the live site, opened during play in headless Chrome, showed the minute, the score, the goals with their scorers and the table as it stood. Half time and full time are tested from those recordings, not watched in the app. FIFA's table had not counted either result 55 minutes after full time, so until it does, the app adds that day's finished results to it itself. Goal alerts for a followed Israeli club are not checked. See the run log (I12).
 
 **Never checked on a real device:**
 - push notifications appearing on a phone, and the app badge
