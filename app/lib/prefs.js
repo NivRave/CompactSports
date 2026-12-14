@@ -1,4 +1,4 @@
-import { t } from './i18n.js';
+import { t, LANGS } from './i18n.js';
 import { COMPETITIONS, OTHER_SPORTS } from '../config.js';
 
 // Personal settings and favourites. Stored on this device only, under a key the offline cache never prunes.
@@ -30,7 +30,7 @@ export const DEFAULTS = Object.freeze({
   pushEvents: { kickoff: true, goal: true, red: true, 'half-time': false, 'full-time': true, lineups: true, hour: false, moved: true, digest: true },
   quietFrom: '',     // quiet hours, 'HH:MM' in the device time zone
   quietTo: '',
-  lang: 'auto',      // 'auto' (from the browser) | 'en' | 'he'
+  lang: 'auto',      // 'auto' (from the browser) or a key of LANGS in i18n.js
   spoilers: 'off',   // hide scores: 'off' | 'followed' (my teams' matches) | 'all'
   teamColours: true, // tint the accent with my team's colour where it is readable
   sports: { nba: false }, // other sports shown alongside football
@@ -62,7 +62,7 @@ const VALID = {
   pushEvents: v => v && typeof v === 'object' && !Array.isArray(v),
   quietFrom: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
   quietTo: v => typeof v === 'string' && (v === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(v)),
-  lang: v => ['auto', 'en', 'he'].includes(v),
+  lang: v => v === 'auto' || Object.hasOwn(LANGS, v),
   teamColours: v => typeof v === 'boolean',
   spoilers: v => ['off', 'followed', 'all'].includes(v),
   sports: v => v && typeof v === 'object' && !Array.isArray(v),

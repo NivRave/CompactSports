@@ -1,7 +1,8 @@
 // Caches the app's own files so it opens instantly and installs. ESPN data and logos are never intercepted.
 // Stale-while-revalidate per file: the first load after a deploy runs the previous version, so when a refreshed
 // file differs from the cached one the worker waits for every pending write and tells open pages (X2).
-const CACHE = 'cs-shell-v26'; // bump when SHELL changes so old caches are dropped
+const CACHE = 'cs-shell-v27'; // bump when SHELL changes so old caches are dropped
+// Language files (i18n/) and the Hebrew font are not listed: each is cached by the fetch handler below when first used (V2).
 const SHELL = [
   './',
   './app.js',
@@ -26,7 +27,6 @@ const SHELL = [
   './lib/share.js',
   './lib/push.js',
   './lib/i18n.js',
-  './i18n/he.js',
   './views/push.js',
   './views/about.js',
   './views/dom.js',
@@ -66,7 +66,6 @@ const SHELL = [
   './icons/apple-touch-icon.png',
   './fonts/rubik-latin.woff2',
   './fonts/rubik-latin-ext.woff2',
-  './fonts/rubik-hebrew.woff2',
 ];
 
 self.addEventListener('install', event => {

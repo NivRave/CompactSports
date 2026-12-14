@@ -132,9 +132,9 @@ addEventListener('hashchange', e => {
 });
 // Settings that change how everything looks apply at once, everywhere.
 let themeBefore = null;
-function applyPrefs() {
+async function applyPrefs() {
   const p = getPrefs(), root = document.documentElement, before = getLang();
-  setLang(p.lang === 'auto' ? (navigator.language || 'en').slice(0, 2) : p.lang);
+  await setLang(p.lang === 'auto' ? (navigator.language || 'en').slice(0, 2) : p.lang);
   setLocale(locale());
   root.lang = getLang();
   root.dir = dir();
@@ -207,7 +207,7 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('prefs', syncFilter); // keep the relay's copy of the filter current
-applyPrefs();
+await applyPrefs(); // the chosen language's file arrives before anything is drawn
 rendered = true;
 lastVisit(); // read before this visit overwrites it
 addEventListener('visibilitychange', () => { if (document.hidden) markSeen(); });

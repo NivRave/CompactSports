@@ -88,7 +88,7 @@ npm test
 The tests use Node's built-in test runner (Node 20 or newer). They check the ESPN parsing against real responses saved in `tests/fixtures/espn/` and need no network access.
 
 `npm test` also enforces a size and accessibility budget. It fails if:
-- the first screen grows past 230 KB (80 KB gzipped): `index.html`, its styles and scripts, and every module `app.js` imports up front. Every screen except Matches is fetched with `import()` the first time it is opened, and the service worker caches the rest after the first screen is drawn
+- the first screen grows past 205 KB (72 KB gzipped): `index.html`, its styles and scripts, and every module `app.js` imports up front. Every screen except Matches is fetched with `import()` the first time it is opened, and the service worker caches the rest after the first screen is drawn
 - the whole app grows past 450 KB (160 KB gzipped), or any file grows past 40 KB (the font files in `app/fonts/` and the link preview image `app/og.png` are not counted; `og.png` has its own 150 KB limit)
 - a text colour drops below 4.5:1 contrast in either theme
 - the shell loses basic accessibility markers
@@ -155,7 +155,7 @@ Either:
   - `providers/espn.js`: the only file that knows ESPN's URLs and JSON
   - `lib/`: caching, polling, days, routing, settings, alerts, translation
   - `views/`: one module per screen, plus shared pieces
-  - `i18n/he.js`: Hebrew text
+  - `i18n/`: one file per language other than English (`he.js` for Hebrew), fetched only when that language is chosen; the list of languages is `LANGS` in `lib/i18n.js`
   - `styles/`: `tokens.css` (colour, font and size tokens), `app.css` and `more.css`
   - `fonts/`: Rubik (Latin, accented Latin and Hebrew), served from the app itself under the SIL Open Font License (`fonts/OFL.txt`)
 - `relay/`: the optional push relay

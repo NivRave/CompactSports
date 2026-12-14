@@ -1,4 +1,4 @@
-import { t } from '../lib/i18n.js';
+import { t, LANGS } from '../lib/i18n.js';
 import { getPrefs, updatePrefs, toggleTeam, setPrimary, toggleComp, toggleHidden, moveComp, orderedCompetitions, allCompetitions, exportPrefs, importPrefs } from '../lib/prefs.js';
 import { download } from './extras.js';
 import { pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
@@ -57,7 +57,7 @@ export function render(el, route, shell) {
       h('div', { className: 'settings' },
         choice(t('Time format'), 'time', [['24', t('24-hour')], ['12', t('12-hour')]], p.time, v => set(q => ({ ...q, time: v }))),
         choice(t('Theme'), 'theme', [['auto', t('Auto')], ['light', t('Light')], ['dark', t('Dark')]], p.theme, v => set(q => ({ ...q, theme: v }))),
-        choice(t('Language'), 'lang', [['auto', t('Auto')], ['en', 'English'], ['he', 'עברית']], p.lang, v => keepInView('set-lang', () => set(q => ({ ...q, lang: v })))),
+        choice(t('Language'), 'lang', [['auto', t('Auto')], ...Object.entries(LANGS).map(([k, l]) => [k, l.name])], p.lang, v => keepInView('set-lang', () => set(q => ({ ...q, lang: v })))),
         h('label', { className: 'setting toggle' },
           h('span', {}, h('strong', {}, t('Team colours')), h('small', {}, t('Use my team\'s colour for links and buttons where it is easy to read'))),
           h('input', { type: 'checkbox', checked: p.teamColours, onchange: e => set(q => ({ ...q, teamColours: e.target.checked })) })),

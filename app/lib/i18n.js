@@ -1,17 +1,28 @@
-// Interface text in English (the keys) and Hebrew. Data from ESPN (team names, commentary) stays as sent.
-import he from '../i18n/he.js';
+// Interface text. English is the keys and needs no file; every other language is its own file in app/i18n/,
+// fetched only when chosen (V2). Data from the providers (team names, commentary) stays as sent.
+export const LANGS = {
+  en: { name: 'English', dir: 'ltr', locale: 'en-GB' },
+  he: { name: 'עברית', dir: 'rtl', locale: 'he-IL' },
+};
 
-const DICTS = { he };
-let lang = 'en';
+let lang = 'en', dict = {}, asked = 0;
 
-export const setLang = l => { lang = DICTS[l] ? l : 'en'; };
+// Resolves once the language's file is loaded; until then the previous language stays. A file that can't be
+// fetched (offline and never cached) leaves the app in English.
+export async function setLang(l) {
+  const mine = ++asked, next = LANGS[l] ? l : 'en';
+  let words = {};
+  if (next !== 'en') words = await import(`../i18n/${next}.js`).then(m => m.default, () => null);
+  if (mine !== asked) return; // a later choice won
+  [lang, dict] = words ? [next, words] : ['en', {}];
+}
 export const getLang = () => lang;
-export const dir = () => (lang === 'he' ? 'rtl' : 'ltr');
-export const locale = () => (lang === 'he' ? 'he-IL' : 'en-GB');
+export const dir = () => LANGS[lang].dir;
+export const locale = () => LANGS[lang].locale;
 
 // t('Updated {n} min ago', { n: 5 }); untranslated text falls back to English.
 export function t(text, vars = {}) {
   if (text == null) return '';
-  const s = DICTS[lang]?.[text] ?? text;
+  const s = dict[text] ?? text;
   return s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
 }

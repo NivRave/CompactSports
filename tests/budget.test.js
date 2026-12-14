@@ -8,9 +8,10 @@ const files = (dir = '') => readdirSync(new URL(dir, APP), { withFileTypes: true
   .flatMap(e => (e.isDirectory() ? files(dir + e.name + '/') : [dir + e.name]));
 const code = files().filter(f => /\.(js|css|html|webmanifest)$/.test(f));
 const read = f => readFileSync(new URL(f, APP));
-// Measured 14 Dec 2026 after V1: first screen 225.1 KB (77.5 KB gzipped), whole app 372.5 KB (131.6 KB gzipped).
-// The first-screen cap sits just above that; the whole-app cap leaves room for roadmap 4 (FIFA, three languages, help).
-const FIRST_KB = 230, FIRST_GZ_KB = 80, APP_KB = 450, APP_GZ_KB = 160;
+// Measured 14 Dec 2026: first screen 225.1 KB (77.5 KB gzipped) after V1 and 198.1 KB (68.7 KB) after V2, whole app
+// 373.0 KB (132.0 KB gzipped). The first-screen cap sits just above that; the whole-app cap leaves room for roadmap 4
+// (FIFA, three languages, help).
+const FIRST_KB = 205, FIRST_GZ_KB = 72, APP_KB = 450, APP_GZ_KB = 160;
 
 // V1: the first screen is what a new visitor downloads before seeing a score: the page, its styles and scripts, and
 // every module app.js imports statically (in English, so no language file). Screens opened later come by import().
