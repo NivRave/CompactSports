@@ -18,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const APP = new URL('../app/', import.meta.url);
 const FX = new URL('../tests/fixtures/espn/', import.meta.url);
+const FIFA_FX = new URL('../tests/fixtures/fifa/', import.meta.url);
 const SHOTS = new URL('../layout-shots/', import.meta.url);
 const LIVE = process.argv.includes('--live');
 // cs.test is not a secure context, so the service worker stays off and every request is ours.
@@ -36,7 +37,25 @@ export const ROUTES = [
   '#/match/uefa.champions/401915282', '#/match/esp.1/401882849', '#/match/nba/401937079',
   '#/team/eng.1/359', '#/team/eng.1/359/squad', '#/team/eng.1/359/stats', '#/team/eng.1/359/seasons',
   '#/player/eng.1/280555', '#/vs/eng.1/359/360', '#/nowhere',
+  '#/competition/isr.1', '#/competition/isr.1/matches/202612', '#/competition/isr.1/insights', '#/competition/isr.1/scorers',
+  '#/match/isr.1/8k8u1bqwoqegexgt5l8m46784', '#/match/isr.1/8k8u1bqwoqegexgt5l8m46784/lineups', '#/match/isr.1/8k8u1bqwoqegexgt5l8m46784/stats',
+  '#/match/isr.1/8myhqbctc8ehc5epmnycgv40k', '#/team/isr.1/fifa-1882973',
 ];
+
+// FIFA (I1): saved season, table and matches. A day's calendar call gets the season's matches in its window.
+const FIFA_MATCHES = { '8k8u1bqwoqegexgt5l8m46784': 'match-finished', '82w018eq3n15mcln4fl9i3or8': 'match-awarded', '8myhqbctc8ehc5epmnycgv40k': 'match-upcoming' };
+export function fifaFor(url) {
+  const u = new URL(url), p = u.pathname, q = u.searchParams;
+  const read = name => JSON.parse(readFileSync(new URL(name + '.json', FIFA_FX), 'utf8'));
+  if (p.endsWith('/calendar/matches')) {
+    const all = read('season');
+    const [from, to] = [q.get('from'), q.get('to')];
+    return { ...all, Results: all.Results.filter(r => r.Date >= from && r.Date < to) };
+  }
+  if (p.endsWith('/standing')) return read('standing');
+  const name = FIFA_MATCHES[p.split('/').at(-1)];
+  return p.includes('/live/football/') && name ? read(name) : null;
+}
 
 // Saved responses by name; the dated Champions League evening uses the 18:27 live snapshot.
 const ALIAS = { 'scoreboard-uefa.champions-20261209': 'scoreboard-uefa.champions-20261209-live-1827',
@@ -101,6 +120,9 @@ function inspect([vw, vh, issues]) {
   // B5: while GitHub issues are off (CONTACT.issues), no screen links to the repository.
   if (!issues && document.querySelector('a[href*="github.com"]')) problems.push('links to the repository while CONTACT.issues is off');
 
+  // I9: every screen of a FIFA competition credits FIFA.
+  if (/\/isr\.1/.test(location.hash) && !document.querySelector('.credit a')) problems.push('no "Data: FIFA" credit');
+
   // 2. Stray text from a bad render.
   const text = document.body.innerText;
   for (const bad of ['[object', 'undefined', 'NaN']) if (text.includes(bad)) problems.push(`text contains "${bad}"`);
@@ -150,7 +172,7 @@ function pinned([vw, vh]) {
     edge = th.bottom;
   }
   if (edge > 145) problems.push(`pinned bars take ${Math.round(edge)} px (budget about 140)`);
-  if (location.hash.startsWith('#/match/') && document.querySelector('.mh-score') && !document.getElementById('title').textContent.includes('–')) {
+  if (location.hash.startsWith('#/match/') && document.querySelector('.mh-score:not(.mh-time)') && !document.getElementById('title').textContent.includes('–')) {
     problems.push(`match title "${document.getElementById('title').textContent}" has no score after scrolling`);
   }
   return problems;
@@ -203,7 +225,12 @@ function answer(route, crests, missing, delay = 0) {
     const file = new URL(path, APP);
     return existsSync(file) ? send({ body: readFileSync(file), contentType: TYPES[extname(path)] ?? 'application/octet-stream' }) : send({ status: 404, body: '' });
   }
-  if (url.startsWith('https://a.espncdn.com/')) return crests ? route.continue() : send({ body: CREST, contentType: 'image/svg+xml' });
+  if (url.startsWith('https://a.espncdn.com/') || url.startsWith('https://api.fifa.com/api/v3/picture/')) return crests ? route.continue() : send({ body: CREST, contentType: 'image/svg+xml' });
+  if (url.startsWith('https://api.fifa.com/')) {
+    const json = fifaFor(url);
+    if (!json) missing.add(url.replace(/^https:\/\//, ''));
+    return send({ status: json ? 200 : 404, body: JSON.stringify(json ?? {}), contentType: 'application/json' });
+  }
   if (/espn\.com\//.test(url)) {
     const json = fixtureFor(url);
     if (!json) missing.add(url.replace(/^https:\/\//, ''));

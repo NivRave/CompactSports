@@ -20,7 +20,7 @@ A compact, convenient football score tracker that is free for everyone and costs
 
 ## Positioning
 
-Calm and compact comes first: fast, glanceable scores in dense lists where nothing shouts. Depth (shot maps, momentum, insights, what-if tables, comparisons) exists but never crowds the glance. Underneath that sit the hard lines no commercial score app can truthfully copy: no ads, no tracking or analytics, no betting content, no account, and no backend. The browser talks to ESPN directly, and nothing else leaves the device unless the user runs their own push relay.
+Calm and compact comes first: fast, glanceable scores in dense lists where nothing shouts. Depth (shot maps, momentum, insights, what-if tables, comparisons) exists but never crowds the glance. Underneath that sit the hard lines no commercial score app can truthfully copy: no ads, no tracking or analytics, no betting content, no account, and no backend. The browser talks to ESPN directly (and to FIFA's public API for the Israeli Premier League, which ESPN no longer covers), and nothing else leaves the device unless the user runs their own push relay.
 
 ## Operating Context
 
@@ -31,10 +31,10 @@ Calm and compact comes first: fast, glanceable scores in dense lists where nothi
 
 ## Capabilities and Constraints
 
-- Data comes only from ESPN's public, unofficial and undocumented API, called from the user's device. It can change or block the app without notice; ESPN refuses datacenter and headless traffic.
+- Data comes from ESPN's public, unofficial and undocumented API, called from the user's device; the Israeli Premier League comes from FIFA's public API (`api.fifa.com`), whose terms allow non-commercial display with credit, so its screens say "Data: FIFA". It can change or block the app without notice; ESPN refuses datacenter and headless traffic.
 - No build step and no runtime dependencies: plain HTML, CSS and ES modules in `app/`.
 - Size budget enforced by `npm test`: 205 KB for the first screen (72 KB gzipped), 450 KB for the whole app (160 KB gzipped), 40 KB per file. Screens other than Matches load when first opened.
-- The Content-Security-Policy in `app/_headers` limits hosts to ESPN's; no third-party fonts, scripts or analytics.
+- The Content-Security-Policy in `app/_headers` limits hosts to ESPN's and `api.fifa.com`; no third-party fonts, scripts or analytics.
 - Push alerts with the app closed need a relay the user runs; none is deployed, so push does nothing on the live site.
 - Several features have never been checked on a real device (push, share sheet, calendar import, floating scoreboard, wake lock, install prompts, Safari and Firefox). See `README.md`.
 - Terminology: "My team", "Spoiler-free mode", "Big screen", "Goal ticker", "chance quality" and "momentum" (CompactSports' own experimental measures, never called xG).
@@ -59,7 +59,7 @@ Calm and compact comes first: fast, glanceable scores in dense lists where nothi
 
 1. The glance comes first. Every screen answers "what's happening with my matches" before offering depth.
 2. Nothing is for sale. No ads, betting, tracking, upsells or engagement tricks, ever.
-3. Nothing leaves the device except requests to ESPN (and the user's own relay, if they set one up).
+3. Nothing leaves the device except requests to ESPN and FIFA (and the user's own relay, if they set one up).
 4. Honest about limits. Experimental measures are labelled as such; unverified features are not presented as working.
 5. Both languages and both directions are equal. Every layout works in Hebrew right-to-left.
 

@@ -44,12 +44,12 @@ test('manifest is installable', () => {
   for (const i of m.icons) assert.ok(existsSync(new URL(i.src, app)), `missing icon ${i.src}`);
 });
 
-test('_headers sets a CSP that only allows ESPN hosts', () => {
+test('_headers sets a CSP that only allows ESPN hosts and FIFA (I8)', () => {
   const h = read('_headers');
   // 'self' is required: the service worker's cache.addAll() runs under connect-src.
   const connect = /connect-src ([^;]+);/.exec(h)[1].split(' ').sort();
-  assert.deepEqual(connect, ["'self'", 'https://site.api.espn.com', 'https://site.web.api.espn.com', 'https://sports.core.api.espn.com'].sort());
-  assert.match(h, /img-src 'self' https:\/\/a\.espncdn\.com/);
+  assert.deepEqual(connect, ["'self'", 'https://site.api.espn.com', 'https://site.web.api.espn.com', 'https://sports.core.api.espn.com', 'https://api.fifa.com'].sort());
+  assert.match(h, /img-src 'self' https:\/\/a\.espncdn\.com https:\/\/api\.fifa\.com;/);
   assert.match(h, /script-src 'self';/);
   assert.match(h, /Strict-Transport-Security: max-age=\d+/);
 });

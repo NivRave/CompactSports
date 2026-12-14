@@ -130,3 +130,7 @@ export function teamBar(el, ...ids) {
 }
 // A followed player's star (lineups, scorers and assists).
 export const playerStar = id => id && isFollowedPlayer(getPrefs(), id) ? [markStar(), h('span', { className: 'sr-only' }, ', ' + t('followed'))] : null;
+
+// I9: the credit a provider other than ESPN asks for, as plain text linking to its site. No logo, nothing more.
+export const credit = source => source && h('p', { className: 'empty credit' },
+  h('a', { href: source.url, rel: 'noopener', target: '_blank' }, t('Data: {name}', { name: source.name })));

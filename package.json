@@ -5,6 +5,7 @@
   "scripts": {
     "test": "node --test",
     "check-espn": "node scripts/espn-check.mjs",
+    "check-fifa": "node scripts/fifa-check.mjs",
     "check-layout": "node scripts/check-layout.mjs"
   },
   "devDependencies": {

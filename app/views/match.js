@@ -1,6 +1,6 @@
 import { keepPolling } from '../lib/alerts.js';
 import { getLang, locale, t } from '../lib/i18n.js';
-import { fetchSummary, fetchStandings } from '../providers/espn.js';
+import { fetchSummary, fetchStandings } from '../providers/index.js';
 import { cached, TTL } from '../lib/cache.js';
 import { startPoll } from '../lib/poll.js';
 import { dayKey, kickoffTime } from '../lib/day.js';
@@ -12,7 +12,7 @@ import { runningScores, headerStatus } from '../lib/events.js';
 import { eventIcon } from './icons.js';
 import { momentum, chanceTotals, upTo } from '../lib/pitch.js';
 import { minuteOf } from '../lib/ticker.js';
-import { svg } from './dom.js';
+import { svg, credit } from './dom.js';
 import { statusLines, statusLong } from './matches.js';
 import { shotMap, lineupPitch, openPlayerSheet } from './pitchview.js';
 import { watch, liveTitle, scoreLine, wakeLockButton } from './alerts.js';
@@ -58,7 +58,7 @@ function header(m, slug, hide = false) {
   const score = s => (s.score ?? '');
   const noScore = m.home.score == null && m.away.score == null;
   const centre = hide ? h('span', { className: 'mh-score mh-time' }, '• – •')
-    : m.phase === 'scheduled' ? h('span', { className: 'mh-score mh-time' }, kickoffTime(m.date))
+    : m.phase === 'scheduled' ? h('span', { className: 'mh-score mh-time' }, statusLines(m)[0])
     : noScore ? h('span', { className: 'mh-score mh-time' }, statusLines(m)[0])
       : h('span', { className: 'mh-score' }, `${score(m.home)} – ${score(m.away)}`);
   const date = new Date(m.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
@@ -135,7 +135,9 @@ function previewView({ match: m, form, venue }, slug) {
   return parts.length > 1 || form.length || venue ? h('div', {}, parts) : emptyNote(t('No events yet.'));
 }
 
-function commentaryView({ commentary }) {
+const NOT_HERE = () => emptyNote(t('Not available for this league.'));
+function commentaryView({ commentary, source }) {
+  if (source && !commentary.length) return NOT_HERE();
   if (!commentary.length) return emptyNote(t('Commentary starts at kickoff.'));
   return h('ol', { className: 'commentary' }, commentary.map(c => h('li', {},
     h('span', { className: 'cm-min' }, c.minute), h('span', { className: 'cm-text' }, c.text))));
@@ -185,7 +187,7 @@ function lineupsView({ lineups }, slug, ui, redraw) {
   const player = (p, l) => h('li', { className: 'player tappable', tabindex: '0', role: 'button', 'aria-label': t('{player}. Show match stats', { player: `${p.jersey} ${p.name}` }),
     onclick: () => sheet(l)(p), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet(l)(p); } } },
     h('span', { className: 'jersey' }, p.jersey),
-    h('span', { className: 'pname' }, p.name),
+    h('span', { className: 'pname' }, p.name, p.captain && h('span', { className: 'muted' }, ' ' + t('(C)'))),
     playerStar(p.id),
     p.subbedOut && h('span', { className: 'tag' }, t('off')),
     p.subbedIn && h('span', { className: 'tag' }, t('on')),
@@ -194,7 +196,8 @@ function lineupsView({ lineups }, slug, ui, redraw) {
     h('h2', { className: 'group-title' }, l.teamId ? h('a', { href: href.team(slug, l.teamId) }, l.team) : l.team, l.formation && h('span', { className: 'formation' }, l.formation)),
     !pitch && h('ul', { className: 'players' }, l.starters.map(p => player(p, l))),
     l.subs.length > 0 && h('h3', { className: 'group-title' }, t('Substitutes')),
-    l.subs.length > 0 && h('ul', { className: 'players' }, l.subs.map(p => player(p, l))))));
+    l.subs.length > 0 && h('ul', { className: 'players' }, l.subs.map(p => player(p, l))),
+    l.coach && h('p', { className: 'empty' }, t('Coach: {name}', { name: l.coach })))));
   const canPitch = ui.lineup !== 'pitch' ? !!lineupPitch(lineups, () => {}) : !!pitch;
   return h('div', {},
     canPitch && h('div', { className: 'view-switch' }, switcher(t('Lineup view'), [['pitch', t('Pitch')], ['list', t('List')]], ui.lineup, v => { ui.lineup = v; redraw(); })),
@@ -206,6 +209,8 @@ function lineupsView({ lineups }, slug, ui, redraw) {
 // The slider only redraws what is below it, so dragging keeps its focus.
 function statsView(d, slug, ui, redraw) {
   const { stats, shots, match, plays = [], events = [] } = d;
+  // I5: FIFA gives possession only; the shot map, momentum and replay need ESPN's play-by-play.
+  if (d.source) return h('div', {}, stats.length ? statsBody(d, ui, redraw) : emptyNote(t('No stats yet.')), emptyNote(t('Shot map, momentum and replay are not available for this league.')));
   if (!stats.length && !shots.length) return emptyNote(t('No stats yet.'));
   if (match.state === 'pre' || (!shots.length && plays.length < 20)) return statsBody(d, ui, redraw);
   const end = Math.max(90, ...plays.map(p => p.minute), ...events.map(e => minuteOf(e.minute)));
@@ -289,7 +294,9 @@ export function render(el, route, shell) {
       return;
     }
     const preview = route.tab === 'events' && m.phase === 'scheduled' && !d.events.length;
-    fill(body, m.sport === 'basketball' ? basketballView(d) : preview ? previewView(d, route.slug) : VIEWS[route.tab](d, route.slug, ui, draw));
+    const facts = [d.referee && t('Referee: {name}', { name: d.referee }), d.attendance && t('Attendance: {n}', { n: d.attendance.toLocaleString(locale()) })].filter(Boolean);
+    fill(body, m.sport === 'basketball' ? basketballView(d) : preview ? previewView(d, route.slug) : VIEWS[route.tab](d, route.slug, ui, draw),
+      route.tab === 'events' && facts.length > 0 && h('p', { className: 'empty' }, facts.join(' · ')), credit(d.source));
   };
   async function load({ active }) {
     let r;

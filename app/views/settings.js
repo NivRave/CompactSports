@@ -3,7 +3,8 @@ import { getPrefs, updatePrefs, toggleTeam, setPrimary, toggleComp, toggleHidden
 import { download } from './extras.js';
 import { pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 import { PUSH_EVENTS } from '../lib/push.js';
-import { fetchLeagues } from '../providers/espn.js';
+import { fetchLeagues } from '../providers/index.js';
+import { FIFA_COMPETITIONS } from '../config.js';
 import { CONTACT } from '../config.js';
 import { href } from '../lib/router.js';
 import { cached, TTL } from '../lib/cache.js';
@@ -170,7 +171,9 @@ function addCompetitions(onDone) {
   dialog.addEventListener('close', () => { dialog.remove(); onDone(); });
   put(document.body, dialog);
   dialog.showModal();
-  cached('leagues', TTL.day, fetchLeagues).then(r => { leagues = r.data; draw(); },
+  // FIFA's competitions lead the list; ESPN's catalogue still names some of them, with no current data.
+  const fifa = FIFA_COMPETITIONS.map(c => ({ slug: c.slug, name: t(c.name), standings: true }));
+  cached('leagues', TTL.day, fetchLeagues).then(r => { leagues = [...fifa, ...r.data.filter(l => !fifa.some(f => f.slug === l.slug))]; draw(); },
     () => fill(list, h('li', { className: 'empty' }, t("Can't load the catalogue right now."))));
 }
 

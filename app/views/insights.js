@@ -1,6 +1,6 @@
 // G7 league insights and G8 what-if table: two competition tabs computed on the device from ESPN's results.
 import { t } from '../lib/i18n.js';
-import { fetchMonth, fetchCalendar, fetchStandings } from '../providers/espn.js';
+import { fetchMonth, fetchCalendar, fetchStandings, sourceName } from '../providers/index.js';
 import { cached, TTL } from '../lib/cache.js';
 import { dayKey, monthTtl, addMonths, formatDate, kickoffTime } from '../lib/day.js';
 import { seasonMonths, insights, sideTable, whatIf, upcoming } from '../lib/league.js';
@@ -12,7 +12,7 @@ import { tableView } from './competitions.js';
 const month = (slug, m) => cached(`month:${slug}:${m}`, monthTtl(m), () => fetchMonth(slug, m)).then(r => r.data, () => null);
 // Some months may fail (shown as missing); all of them failing means offline.
 const allMonths = lists => { if (lists.every(l => l === null)) throw new Error('offline'); return lists.map(l => l ?? []); };
-const fail = body => fill(body, failNote(t("Can't reach ESPN right now.")));
+const fail = (body, slug) => fill(body, failNote(t("Can't reach {source} right now.", { source: sourceName(slug) })));
 const th = (text, cls = '', title) => h('th', { scope: 'col', className: cls, title }, text);
 const teamCell = (r, slug) => h('td', { className: 'team-col' }, h('a', { className: 'team', href: href.team(slug, r.teamId) }, crest(r), teamName(r.teamId, r.team)));
 
@@ -37,6 +37,9 @@ export function renderInsights(body, route) {
       const rows = insights(matches);
       if (!rows.length) { fill(body, emptyNote(t('No results yet this season.'))); return; }
       const order = new Map(table.map(r => [r.teamId, r.rank]));
+      // Discipline needs each match's cards; a provider whose results carry no events (FIFA) would show only zeros.
+      const views = VIEWS.filter(([k]) => k !== 'cards' || matches.some(m => m.events?.length));
+      if (!views.some(([k]) => k === view)) view = 'form';
       const out = h('div', {});
       const draw = () => {
         let table;
@@ -59,11 +62,11 @@ export function renderInsights(body, route) {
         }
         fill(out, table, h('p', { className: 'empty' }, t('Worked out by CompactSports from this season\'s results ({n} matches).', { n: matches.filter(m => m.state === 'post').length })));
       };
-      const pick = h('div', { className: 'segmented switch', role: 'group', 'aria-label': t('Insight') }, VIEWS.map(([k, label]) => h('button', {
+      const pick = h('div', { className: 'segmented switch', role: 'group', 'aria-label': t('Insight') }, views.map(([k, label]) => h('button', {
         type: 'button', 'aria-pressed': String(view === k), onclick: e => { view = k; for (const b of pick.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); draw(); } }, t(label))));
       draw();
       fill(body, h('div', { className: 'view-switch' }, pick), out);
-    }, () => { if (live) fail(body); });
+    }, () => { if (live) fail(body, route.slug); });
   return () => { live = false; };
 }
 
@@ -96,6 +99,6 @@ export function renderWhatIf(body, route, comp) {
         list,
         h('p', { className: 'empty' }, h('button', { type: 'button', className: 'btn', onclick: () => { scores.clear(); for (const i of list.querySelectorAll('input')) i.value = ''; redraw(); } }, t('Reset'))),
         table);
-    }, () => { if (live) fail(body); });
+    }, () => { if (live) fail(body, route.slug); });
   return () => { live = false; };
 }

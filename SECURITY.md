@@ -14,4 +14,4 @@ Say what you found, how to reproduce it, and what someone could do with it. This
 - The live site, <https://compactsports.pages.dev>, built from `master`. Older versions aren't supported.
 - The push relay in `relay/`. Each relay is run by whoever set it up, so a fix reaches it only when they update.
 
-ESPN's API and Cloudflare's hosting are other people's services; report problems with them to ESPN or Cloudflare.
+ESPN's and FIFA's APIs and Cloudflare's hosting are other people's services; report problems with them to ESPN, FIFA or Cloudflare.

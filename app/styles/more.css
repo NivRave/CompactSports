@@ -4,7 +4,7 @@
 .toast-update { width: 100%; text-align: start; font: inherit; cursor: pointer; }
 
 /* G12: a competition's schedule */
-.day-title .round { color: var(--color-text-muted); font-weight: 400; }
+.day-title .round { display: inline; min-height: 0; color: var(--color-text-muted); font-weight: 400; } /* inline after the day, not a block of its own */
 .day-title .round::before { content: " · "; }
 
 /* T1, T4, T7: My team */

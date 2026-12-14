@@ -39,10 +39,12 @@ const requestLabel = url => {
   return [...u.pathname.replace(/^\/(?:apis\/(?:site\/v2|v2|common\/v3)\/)?(?:v2\/)?sports\/\w+\/(?:leagues\/)?/, '').split('/'), ...u.searchParams.values()]
     .filter(Boolean).join(' ');
 };
-const noteFailure = (url, status) => {
-  failed.push({ time: new Date().toTimeString().slice(0, 8), what: requestLabel(url), status });
+// Shared with providers/fifa.js, which labels its calls the same way ("fifa isr.1 season").
+export const noteFailed = (what, status) => {
+  failed.push({ time: new Date().toTimeString().slice(0, 8), what, status });
   if (failed.length > 5) failed.shift();
 };
+const noteFailure = (url, status) => noteFailed(requestLabel(url), status);
 
 async function getJson(url) {
   let res;

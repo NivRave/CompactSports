@@ -1,6 +1,6 @@
 import { t } from '../lib/i18n.js';
 import { zoneFor } from '../config.js';
-import { fetchStandings, fetchStatistics, fetchSeasons, fetchLeagues, fetchMonth, fetchStandingsGroups } from '../providers/espn.js';
+import { fetchStandings, fetchStatistics, fetchSeasons, fetchLeagues, fetchMonth, fetchStandingsGroups, sourceName, providerOf } from '../providers/index.js';
 import { liveTable, buildBracket, freshLive } from '../lib/pitch.js';
 import { zoneRows, seasonGames } from '../lib/zones.js';
 import { cached, TTL } from '../lib/cache.js';
@@ -8,7 +8,8 @@ import { dayKey, monthTtl } from '../lib/day.js';
 import { renderSchedule } from './schedule.js';
 import { renderInsights, renderWhatIf } from './insights.js';
 import { href, compTabs, hasTable } from '../lib/router.js';
-import { h, crest, staleNote, emptyNote, tabs, starButton, put, fill, teamName, rowMark, playerStar, failNote } from './dom.js';
+import { h, crest, staleNote, emptyNote, tabs, starButton, put, fill, teamName, rowMark, playerStar, failNote, credit } from './dom.js';
+import { competitionBySlug } from '../config.js';
 import { getPrefs, updatePrefs, toggleComp, allCompetitions, orderedCompetitions, findCompetition } from '../lib/prefs.js';
 
 export function renderList(el, route, shell) {
@@ -137,7 +138,7 @@ export function renderCompetition(el, route, shell) {
     return listed || !q.comps.includes(comp.slug) ? q : { ...q, extra: [...q.extra, { slug: comp.slug, name: comp.name }] };
   })));
   const body = h('div', { 'aria-busy': 'true' }, emptyNote(t('Loading…')));
-  put(el, tabBar, body);
+  put(el, tabBar, body, credit(competitionBySlug(route.slug)?.source)); // I9
 
   let live = true, season = null; // null = current season
   const show = (r, view, toolbar) => {
@@ -148,7 +149,7 @@ export function renderCompetition(el, route, shell) {
   const fail = () => {
     if (!live) return;
     body.removeAttribute('aria-busy');
-    fill(body, failNote(t("Can't reach ESPN right now.")),
+    fill(body, failNote(t("Can't reach {source} right now.", { source: sourceName(route.slug) })),
       h('p', { className: 'empty' }, h('button', { className: 'btn', type: 'button', onclick: shell.rerender }, t('Retry'))));
   };
 
@@ -171,7 +172,7 @@ export function renderCompetition(el, route, shell) {
             seasons.map(s => h('option', { value: String(s.year), selected: (season ?? seasons[0].year) === s.year }, s.label)))),
         inPlay.length > 0 && h('span', { className: 'live-note', role: 'status' },
           inPlay.length === 1 ? t('As it stands · 1 live match') : t('As it stands · {n} live matches', { n: inPlay.length })));
-      show(r, tableView(rows, comp.zones, route.slug), toolbar);
+      show(r, tableView(rows, comp.zones, route.slug), toolbar.childElementCount ? toolbar : null); // no empty bar without seasons or live matches
     }, fail);
   }
 
@@ -207,7 +208,8 @@ export function renderCompetition(el, route, shell) {
       }
       show({ stale: false }, bracketView(rounds, t('{season} knockout rounds', { season: label }), note));
     }, fail);
-  } else {
+  } else if (providerOf(route.slug) === 'fifa') show({ stale: false }, emptyNote(t('Not available for this league.')));
+  else {
     cached('lead:' + route.slug, TTL.stats, () => fetchStatistics(route.slug)).then(r =>
       show(r, route.tab === 'scorers' ? leadersView(r.data.scorers, 'Goals', route.slug) : leadersView(r.data.assists, 'Assists', route.slug)), fail);
   }

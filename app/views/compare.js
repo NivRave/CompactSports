@@ -1,6 +1,6 @@
 // G9: two teams, or two players, side by side. Uses the same data as team and player pages (and their caches).
 import { t } from '../lib/i18n.js';
-import { fetchTeamSchedule, fetchTeamStats, fetchAthlete, fetchPlayerOverview } from '../providers/espn.js';
+import { fetchTeamSchedule, fetchTeamStats, fetchAthlete, fetchPlayerOverview } from '../providers/index.js';
 import { cached, TTL } from '../lib/cache.js';
 import { seasonSummary, compareStats, comparePlayers } from '../lib/team.js';
 import { findCompetition } from '../lib/prefs.js';

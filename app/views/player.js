@@ -1,6 +1,6 @@
 import { formatDate } from '../lib/day.js';
 import { locale, t } from '../lib/i18n.js';
-import { fetchAthlete, fetchPlayerOverview } from '../providers/espn.js';
+import { fetchAthlete, fetchPlayerOverview } from '../providers/index.js';
 import { cached, TTL } from '../lib/cache.js';
 import { href } from '../lib/router.js';
 import { h, staleNote, emptyNote, formChips, starButton, put, fill } from './dom.js';

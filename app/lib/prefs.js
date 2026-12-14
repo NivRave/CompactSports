@@ -1,5 +1,5 @@
-import { t, LANGS } from './i18n.js';
-import { COMPETITIONS, OTHER_SPORTS } from '../config.js';
+import { t, LANGS, getLang } from './i18n.js';
+import { COMPETITIONS, FIFA_COMPETITIONS, OTHER_SPORTS } from '../config.js';
 
 // Personal settings and favourites. Stored on this device only, under a key the offline cache never prunes.
 const KEY = 'csp:prefs';
@@ -115,12 +115,19 @@ export function updatePrefs(fn) {
   return current;
 }
 
+// I10: a FIFA competition is shown by default, first, where it is local (the app's language or the device's time zone).
+const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } };
+export const isLocal = (c, lang = getLang(), tz = zone()) => !!c.local && (c.local.lang === lang || c.local.zone === tz);
+const named = c => ({ ...c, name: t(c.name) }); // their names are in the language files (ESPN's names stay as sent)
+
 // The default competitions plus any added from the catalogue.
-export const allCompetitions = p => [...COMPETITIONS,
-  ...p.extra.filter(e => !COMPETITIONS.some(c => c.slug === e.slug)).map(e => ({ ...e, added: true })),
+export const allCompetitions = p => [...FIFA_COMPETITIONS.filter(c => isLocal(c)).map(named), ...COMPETITIONS,
+  ...FIFA_COMPETITIONS.filter(c => !isLocal(c) && p.extra.some(e => e.slug === c.slug)).map(c => ({ ...named(c), added: true })),
+  ...p.extra.filter(e => !COMPETITIONS.some(c => c.slug === e.slug) && !FIFA_COMPETITIONS.some(c => c.slug === e.slug)).map(e => ({ ...e, added: true })),
   ...OTHER_SPORTS.filter(s => p.sports[s.slug])];
 
-export const findCompetition = slug => allCompetitions(getPrefs()).find(c => c.slug === slug);
+export const findCompetition = slug => allCompetitions(getPrefs()).find(c => c.slug === slug)
+  ?? FIFA_COMPETITIONS.filter(c => c.slug === slug).map(named)[0]; // a FIFA competition opened from a link, not added
 
 // Milliseconds between live refreshes; 0 means manual only.
 export const refreshMs = p => (p.dataSaver ? 60_000 : p.refresh * 1000);
