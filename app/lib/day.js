@@ -114,3 +114,8 @@ export const roundOf = (iso, rounds) => rounds.find(r => iso >= r.start && iso <
 // V5: a day is in a competition's season when it is one of its match days or inside one of its rounds.
 export const inSeason = (day, { days = [], rounds = [] } = {}) => days.includes(day)
   || rounds.some(r => day >= dayKey(new Date(r.start)) && day <= dayKey(new Date(r.end)));
+// Skipped from today on and inside the current calendar; a past day before the calendar starts is an earlier season.
+export const quietDay = (day, season = {}, today = dayKey()) => {
+  const first = [...(season.days ?? []), ...(season.rounds ?? []).map(r => dayKey(new Date(r.start)))].sort()[0];
+  return !!first && (day >= first || day >= today) && !inSeason(day, season);
+};

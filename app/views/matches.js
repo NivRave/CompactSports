@@ -8,7 +8,7 @@ import { watch, liveTitle, updateBadge } from './alerts.js';
 import { keepPolling } from '../lib/alerts.js';
 import { pipSupported, openPip, updatePip, iconButton, pipOpen } from './extras.js';
 import { startPoll } from '../lib/poll.js';
-import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay, onLocalDay, monthTtl, inSeason } from '../lib/day.js';
+import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay, onLocalDay, monthTtl, quietDay } from '../lib/day.js';
 import { href } from '../lib/router.js';
 import { fetchTeamSchedule } from '../providers/index.js';
 import { awayResults, rivalIds } from '../lib/team.js';
@@ -149,7 +149,7 @@ export async function fetchDay(comps, day) {
   // V5: international competitions are asked about only on days inside their calendar (cached a day); if the
   // calendar can't be read, they are asked anyway.
   const quiet = new Set((await Promise.all(comps.filter(c => c.intl).map(c => cached('sea:' + c.slug, TTL.day, () => fetchSeasonDays(c.slug))
-    .then(r => (inSeason(day, r.data) ? null : c.slug), () => null)))).filter(Boolean));
+    .then(r => (quietDay(day, r.data) ? c.slug : null), () => null)))).filter(Boolean));
   const results = await Promise.allSettled(comps.map(c =>
     quiet.has(c.slug) ? Promise.resolve({ data: [] }) : cached(`sb:${c.slug}:${day}`, TTL.live, () => (c.sport === 'basketball'
       // ESPN files US games under the US day; a local day spans two of them.

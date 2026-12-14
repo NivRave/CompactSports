@@ -1,5 +1,4 @@
-// Provider selection (I1). ESPN serves every competition except those config.js gives to FIFA; fifa.js is fetched
-// only when one of those is first shown. Views import from here, never from espn.js or fifa.js, and see one model.
+// I1: picks the provider per competition (FIFA's from config.js, loaded on first use); views import only from here.
 // A failure in one provider never touches the other: each call goes to exactly one of them.
 import * as espn from './espn.js';
 import { competitionBySlug } from '../config.js';

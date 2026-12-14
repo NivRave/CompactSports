@@ -29,9 +29,12 @@ function choice(legend, name, options, value, onPick) {
 // and the page against both edges.
 function keepInView(id, change) {
   const before = document.getElementById(id)?.getBoundingClientRect().top;
+  // The page is redrawn once the new language's file has arrived, so measure after that.
+  addEventListener('applied', () => {
+    const after = document.getElementById(id)?.getBoundingClientRect().top;
+    scrollTo({ left: 0, top: before == null || after == null ? scrollY : scrollY + after - before });
+  }, { once: true });
   change();
-  const after = document.getElementById(id)?.getBoundingClientRect().top;
-  scrollTo({ left: 0, top: before == null || after == null ? scrollY : scrollY + after - before });
 }
 
 const iconBtn = (label, text, onclick, extra = {}) => h('button', { type: 'button', className: 'mini-btn', 'aria-label': label, onclick, ...extra }, text);

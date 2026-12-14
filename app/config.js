@@ -14,8 +14,7 @@ export const COMPETITIONS = [
   { slug: 'uefa.champions', name: 'Champions League', zones: UEFA_LEAGUE_PHASE },
   { slug: 'uefa.europa', name: 'Europa League', zones: UEFA_LEAGUE_PHASE },
   { slug: 'uefa.europa.conf', name: 'Conference League', zones: UEFA_LEAGUE_PHASE },
-  // V5: national teams. Shown by default, but Matches asks about one only on days inside its calendar, so outside
-  // international breaks and tournaments they cost one small request a day each. Names are in the language files.
+  // V5: national teams; Matches asks about one only on days in its calendar (see fetchDay). Names are translated.
   { slug: 'fifa.friendly', name: 'International friendlies', intl: true },
   { slug: 'uefa.nations', name: 'Nations League', intl: true },
   { slug: 'uefa.euroq', name: 'Euro qualifying', intl: true },
@@ -28,10 +27,7 @@ export const COMPETITIONS = [
 export const isInternational = slug => !!COMPETITIONS.find(c => c.slug === slug)?.intl
   || /^(fifa\.(?!cwc|intercontinental|w\.champions)|uefa\.(nations|euro(?!pa))|afc\.(asian|w\.asian|cupq)|caf\.(nations|w\.nations|championship)|concacaf\.(nations|gold|w\.gold|womens)|conmebol\.america)/.test(slug ?? '');
 
-// Competitions read from FIFA's public API (providers/fifa.js) because ESPN has no current data for them.
-// local: shown by default where the language or the device's time zone is the competition's; elsewhere they are
-// in Settings → Add competitions. source: the credit FIFA's terms ask for (I9; FIFA's page for one match could not
-// be derived, so it links to fifa.com). fifa: FIFA's ids for the competition, season and stage, and the season's dates.
+// FIFA's API (providers/fifa.js): local = shown by default for that language or time zone; source = the credit FIFA's terms ask for.
 export const FIFA_COMPETITIONS = [
   { slug: 'isr.1', name: 'Israeli Premier League', provider: 'fifa', local: { lang: 'he', zone: 'Asia/Jerusalem' }, source: { name: 'FIFA', url: 'https://www.fifa.com/' },
     fifa: { competition: '2000000137', season: 'cbr00ay9uda1ju0ooqvb1ufbo', stage: 'cco1xmhdns4i9ztqigia3irdg', from: '2026-08-01', to: '2027-06-30' } },

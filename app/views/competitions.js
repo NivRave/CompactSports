@@ -173,7 +173,8 @@ export function renderCompetition(el, route, shell) {
     // A past season never changes, so it is kept a day; the current one five minutes.
     cached(key, season ? TTL.day : TTL.table, () => fetchStandings(route.slug, season)).then(async r => {
       const inPlay = season ? [] : liveMatches();
-      const rows = inPlay.length ? liveTable(r.data, inPlay) : r.data;
+      // Within each group: a live re-ranking across groups would give Group C's leader 11th place (V5).
+      const rows = !inPlay.length ? r.data : [...new Set(r.data.map(x => x.group))].flatMap(g => liveTable(r.data.filter(x => x.group === g), inPlay));
       const seasons = await cached('seasons:' + route.slug, TTL.day, () => fetchSeasons(route.slug)).then(x => x.data, () => []);
       const toolbar = h('div', { className: 'table-tools' },
         seasons.length > 1 && h('label', { className: 'season' }, h('span', { className: 'sr-only' }, t('Season')),

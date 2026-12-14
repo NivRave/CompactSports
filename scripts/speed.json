@@ -7,9 +7,9 @@
    "ms": 2098
   },
   "#/matches/20261208": {
-   "requests": 71,
-   "kb": 161.5,
-   "ms": 2114
+   "requests": 74,
+   "kb": 161.7,
+   "ms": 2140
   },
   "#/ticker": {
    "requests": 57,

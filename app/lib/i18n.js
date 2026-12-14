@@ -29,6 +29,8 @@ export async function setLang(l) {
 }
 export const getLang = () => lang;
 export const espnLang = () => LANGS[lang].espn ?? '';
+// The files a language needs offline besides the app's own: its text and, for Hebrew and Arabic, its font.
+export const langFiles = (l = lang) => (l === 'en' ? [] : [`./i18n/${l}.js`, ...(l === 'he' || l === 'ar' ? [`./fonts/rubik-${l === 'he' ? 'hebrew' : 'arabic'}.woff2`] : [])]);
 export const dir = () => LANGS[lang].dir;
 export const locale = () => LANGS[lang].locale;
 

@@ -1,4 +1,4 @@
-import { dir, getLang, locale, setLang, t, autoLang } from './lib/i18n.js';
+import { dir, getLang, locale, setLang, t, autoLang, langFiles } from './lib/i18n.js';
 import { parseRoute } from './lib/router.js';
 import { h, emptyNote, put, fill } from './views/dom.js';
 import * as matches from './views/matches.js';
@@ -141,7 +141,7 @@ async function applyPrefs() {
   root.dir = dir();
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
-  if (before !== getLang() && rendered) render();
+  if (before !== getLang() && rendered) await render();
   if (p.theme === 'auto') root.removeAttribute('data-theme'); else root.dataset.theme = p.theme;
   if (themeBefore !== null && themeBefore !== p.theme && rendered) render(); // crests have dark variants (N1)
   themeBefore = p.theme;
@@ -149,6 +149,7 @@ async function applyPrefs() {
   setTimeFormat(p.time);
   setImages(!p.dataSaver);
   teamLook(p);
+  dispatchEvent(new Event('applied')); // drawn in the new settings
 }
 
 // T3: my team's colour as the accent where it is readable in the current theme, and its crest on the My team tab.
@@ -236,6 +237,9 @@ if (getPrefs().seenChange !== LATEST_CHANGE) {
 // Service workers need https or localhost; on other origins the app simply runs uncached.
 if ('serviceWorker' in navigator && isSecureContext) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
+  const keep = () => navigator.serviceWorker.ready.then(r => r.active?.postMessage({ type: 'keep', urls: langFiles() })).catch(() => {});
+  keep();
+  addEventListener('applied', keep); // a new language is kept as well
   // A new version finished downloading: reload if the app was only just opened, else offer a refresh.
   const startedAt = Date.now();
   let interacted = false;
