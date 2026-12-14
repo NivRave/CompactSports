@@ -24,7 +24,7 @@ Score apps are free, but full of ads, betting offers and trackers, and many want
 - A goal ticker and a full-screen scoreboard for a TV or second monitor.
 - A spoiler-free mode that hides scores until you choose to see them.
 - Alerts for goals, cards and kick-off while the app is open.
-- English and Hebrew, in light and dark themes.
+- English and Hebrew, and Spanish, Portuguese and Arabic (machine translated, not yet checked by native speakers), in light and dark themes.
 
 The full list is in [docs/FEATURES.md](docs/FEATURES.md).
 
@@ -106,11 +106,12 @@ npm run check-layout -- settings     # only screens whose route contains "settin
 npm run check-layout -- --live       # the deployed site instead of app/
 npm run check-layout -- --crests     # real crests from ESPN's image host instead of grey circles
 npm run check-layout -- --record-speed   # save this run's speed figures as the new standard (scripts/speed.json)
+npm run check-layout -- --long       # every screen once with every text half as long again (to catch overflow)
 npx playwright-core install firefox webkit   # once, for the next line (development only)
 npm run check-layout -- --browser firefox    # or webkit: Playwright's own build instead of Chrome
 ```
 
-Node tests can't lay out a page, so this opens 47 screens (nine of them the Israeli Premier League's) in headless Chrome (or Edge, if Chrome isn't installed) in phone mode at 360 × 800, in English and Hebrew, light and dark. That's 188 loads. With `--browser firefox` or `--browser webkit` it uses Playwright's own builds of those browsers instead, at the same size but without phone mode (Firefox has none in Playwright, and WebKit's phone mode takes no scroll-wheel input, which the check uses); their screenshots end in `-firefox` or `-webkit`. ESPN is answered from `tests/fixtures/espn/`, FIFA from `tests/fixtures/fifa/`, and the clock is fixed at 9 Dec 2026, 18:30 UTC, so no network is needed except for `--live` and `--crests`. Crests are grey circles unless `--crests` lets the requests to `a.espncdn.com` through (that's how the README screenshots were taken). It exits 1 if:
+Node tests can't lay out a page, so this opens 48 screens (nine of them the Israeli Premier League's) in headless Chrome (or Edge, if Chrome isn't installed) in phone mode at 360 × 800: every screen in English and Hebrew, light and dark, and in Spanish, Portuguese and Arabic, light; five key screens (Matches, a table, a match, My team, Settings) also in those three languages, dark. That's 351 loads. `--long` instead runs every screen once with every text half as long again, served as the Spanish file. With `--browser firefox` or `--browser webkit` it uses Playwright's own builds of those browsers instead, at the same size but without phone mode (Firefox has none in Playwright, and WebKit's phone mode takes no scroll-wheel input, which the check uses); their screenshots end in `-firefox` or `-webkit`. ESPN is answered from `tests/fixtures/espn/`, FIFA from `tests/fixtures/fifa/`, and the clock is fixed at 9 Dec 2026, 18:30 UTC, so no network is needed except for `--live` and `--crests`. Crests are grey circles unless `--crests` lets the requests to `a.espncdn.com` through (that's how the README screenshots were taken). It exits 1 if:
 - the page is wider than the screen, or any element sticks out past either edge
 - after scrolling, the title bar, tabs, day or month bar, table headings or bottom navigation have moved; the pinned bars take more than about 140 px; or a match page's title has no score
 - a match page shows the score in its title while the score header is still on screen, or a month opens with a day heading hidden under the bars
@@ -170,9 +171,9 @@ Either:
   - `providers/espn.js`: the only file that knows ESPN's URLs and JSON; `providers/fifa.js` the same for FIFA, loaded only when a FIFA competition is shown; `providers/index.js` picks one per competition, and views import only from it
   - `lib/`: caching, polling, days, routing, settings, alerts, translation
   - `views/`: one module per screen, plus shared pieces
-  - `i18n/`: one file per language other than English (`he.js` for Hebrew), fetched only when that language is chosen; the list of languages is `LANGS` in `lib/i18n.js`
+  - `i18n/`: one file per language other than English (`he.js`, `es.js`, `pt.js`, `ar.js`), fetched only when that language is chosen; the list of languages is `LANGS` in `lib/i18n.js`. A translation can be a set of plural forms (`{ one, few, many, other }`, as `Intl.PluralRules` names them)
   - `styles/`: `tokens.css` (colour, font and size tokens), `app.css` and `more.css`
-  - `fonts/`: Rubik (Latin, accented Latin and Hebrew), served from the app itself under the SIL Open Font License (`fonts/OFL.txt`)
+  - `fonts/`: Rubik (Latin, accented Latin, Hebrew and Arabic), served from the app itself under the SIL Open Font License (`fonts/OFL.txt`); each file is downloaded only when a page shows its script
 - `relay/`: the optional push relay
 - `scripts/espn-check.mjs`, `scripts/fifa-check.mjs`: the ESPN and FIFA change detectors
 - `scripts/check-layout.mjs`: the layout and speed check (development only); `scripts/speed.json`: each screen's recorded requests, bytes and time to first row

@@ -11,8 +11,8 @@
 .intro { margin: 0; padding: var(--space-md) var(--space-xl); color: var(--color-text-muted); font-size: var(--fs-sm); line-height: 1.5; }
 .season-line { margin: 0; padding: var(--space-sm) var(--space-xl); font-size: var(--fs-sm); color: var(--color-text-muted); border-bottom: 1px solid var(--color-border); }
 .season-line a { color: var(--color-primary); }
-.stat-grid { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0; padding: var(--space-sm) var(--space-md); background: var(--color-surface); border-bottom: 1px solid var(--color-border); text-align: center; }
-.stat-grid dt { font-size: var(--fs-xs); color: var(--color-text-muted); }
+.stat-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: var(--space-sm) var(--space-md); background: var(--color-surface); border-bottom: 1px solid var(--color-border); text-align: center; }
+.stat-grid dt { font-size: var(--fs-xs); color: var(--color-text-muted); overflow-wrap: anywhere; hyphens: auto; } /* long words in other languages break instead of pushing the row off screen */
 .stat-grid dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .standings tr.is-me td { background: var(--color-surface-alt); font-weight: 600; }
 .chip-list { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: 0; padding: var(--space-md) var(--space-xl); list-style: none; }
@@ -222,3 +222,6 @@ main:has(.table-tools) .standings thead th { top: calc(var(--pin) + var(--strip-
 
 /* B6: a link styled as a button centres its text like a button does (the crash screen's "Report a problem") */
 a.btn { display: inline-flex; align-items: center; justify-content: center; }
+
+/* G8: the language list, a full-width select in the app's control style. */
+.lang-pick { display: block; width: 100%; min-height: 44px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius); background: var(--color-surface-alt); color: var(--color-text); font: inherit; font-weight: 600; }

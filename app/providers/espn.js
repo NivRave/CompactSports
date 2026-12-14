@@ -11,6 +11,8 @@
  *   won: number, drawn: number, lost: number, gf: number, ga: number, gd: string, points: number}} TableRow
  */
 
+import { espnLang } from '../lib/i18n.js';
+
 // Each competition belongs to a sport; football unless listed here.
 const SPORT = { nba: 'basketball' };
 export const sportOf = slug => SPORT[slug] ?? 'soccer';
@@ -46,27 +48,35 @@ export const noteFailed = (what, status) => {
 };
 const noteFailure = (url, status) => noteFailed(requestLabel(url), status);
 
+// G4, G5: in Spanish and Portuguese ESPN is asked for its data in that language (commentary, national teams).
 async function getJson(url) {
   let res;
-  try { res = await fetch(url); } catch (err) { noteFailure(url, 'network'); throw err; }
+  const lang = espnLang(), full = lang ? url + (url.includes('?') ? '&' : '?') + lang : url;
+  try { res = await fetch(full); } catch (err) { noteFailure(url, 'network'); throw err; }
   if (!res.ok) { noteFailure(url, res.status); throw new Error('ESPN ' + res.status); }
   return res.json();
 }
 
-export function shotOutcome(text = '') {
-  if (/^goal|^penalty - scored/i.test(text)) return 'goal';
-  if (/^shot on target|^penalty - saved/i.test(text)) return 'on';
-  if (/^shot off target|^penalty - missed/i.test(text)) return 'off';
-  if (/^shot blocked/i.test(text)) return 'blocked';
+// G3: decisions never read ESPN's translated words (type.text, label, description of a status, displayName). Plays
+// and key events carry an English slug in every language (type.type, "goal---header", "shot-on-target"); it is read
+// as words ("goal header"). Scoreboard events have no slug, so their kind comes from ESPN's flags (detailKind).
+const words = slug => String(slug ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+export function shotOutcome(slug = '') {
+  const t = words(slug);
+  if (/^goal|^penalty scored/.test(t)) return 'goal';
+  if (/^shot on target|^penalty saved/.test(t)) return 'on';
+  if (/^shot off target|^penalty missed/.test(t)) return 'off';
+  if (/^shot blocked/.test(t)) return 'blocked';
   return null;
 }
 
 /** @returns {MatchEvent['kind']|null} */
-export function eventKind(typeText = '') {
-  const t = typeText.toLowerCase();
+export function eventKind(slug = '') {
+  const t = words(slug);
   if (t.includes('own goal')) return 'own-goal';
-  if (t.startsWith('penalty - scored')) return 'penalty';
-  if (/^penalty - (missed|saved)/.test(t)) return 'pen-missed';
+  if (t.startsWith('penalty scored')) return 'penalty';
+  if (/^penalty (missed|saved)/.test(t)) return 'pen-missed';
   if (/disallowed|overturned|ruled out/.test(t)) return 'no-goal';
   if (t.startsWith('goal')) return 'goal';
   if (t.includes('second yellow')) return 'red'; // counted as a red card; marked `second` for its icon
@@ -75,6 +85,25 @@ export function eventKind(typeText = '') {
   if (t.startsWith('substitution')) return 'sub';
   return null;
 }
+const isSecondYellow = slug => words(slug).includes('second yellow');
+
+// A scoreboard event's kind from its flags. A red card that is also flagged yellow is taken as a second yellow.
+/** @returns {MatchEvent['kind']|null} */
+export function detailKind(d = {}) {
+  if (d.scoringPlay) return d.ownGoal ? 'own-goal' : d.penaltyKick ? 'penalty' : 'goal';
+  if (d.penaltyKick) return 'pen-missed';
+  if (d.redCard) return 'red';
+  if (d.yellowCard) return 'yellow';
+  return null;
+}
+
+// Position codes by ESPN's English position name, which every language keeps (the abbreviation is translated:
+// Spanish "A" is both Arquero and Atacante). Taken from the saved English responses; an unknown name gets no code.
+const POSITION_CODE = { Goalkeeper: 'G', 'Center Left Defender': 'CD-L', 'Center Right Defender': 'CD-R', 'Left Back': 'LB', 'Right Back': 'RB',
+  'Attacking Midfielder': 'AM', 'Left Midfielder': 'LM', 'Right Midfielder': 'RM', Forward: 'F', 'Attacking Midfielder Left': 'AM-L',
+  'Attacking Midfielder Right': 'AM-R', Substitute: 'SUB', 'Defensive Midfielder': 'DM', 'Center Left Midfielder': 'CM-L',
+  'Center Right Midfielder': 'CM-R', 'Center Midfielder': 'CM', 'Left Forward': 'LF', 'Right Forward': 'RF', Defender: 'D', Midfielder: 'M' };
+export const positionCode = position => POSITION_CODE[position?.name] ?? '';
 
 const STATES = ['pre', 'in', 'post'];
 
@@ -161,11 +190,11 @@ export function parseScoreboard(json, slug) {
     m.sport = sportOf(slug);
     if (m.sport === 'basketball') basketball(m, c.competitors, e.status ?? c.status);
     m.events = (c.details ?? []).flatMap(d => {
-      const kind = eventKind(d.type?.text);
+      const kind = detailKind(d);
       return kind ? [{
         minute: d.clock?.displayValue ?? '', kind, teamId: String(d.team?.id ?? ''),
         players: (d.athletesInvolved ?? []).map(a => a.displayName ?? ''),
-        ...(/second yellow/i.test(d.type?.text ?? '') ? { second: true } : {}),
+        ...(d.redCard && d.yellowCard ? { second: true } : {}),
       }] : [];
     });
     return m;
@@ -246,17 +275,17 @@ export function parseSummary(json, slug) {
   const match = toMatch(json?.header?.id ?? c.id, slug, c.date, c.status, c.competitors, c);
 
   const events = (json?.keyEvents ?? []).flatMap(k => {
-    const kind = eventKind(k.type?.text);
+    const kind = eventKind(k.type?.type);
     return kind ? [{
       minute: k.clock?.displayValue ?? '', kind, teamId: String(k.team?.id ?? ''),
       players: (k.participants ?? []).map(p => p.athlete?.displayName ?? ''),
-      ...(/second yellow/i.test(k.type?.text ?? '') ? { second: true } : {}),
+      ...(isSecondYellow(k.type?.type) ? { second: true } : {}),
     }] : [];
   });
 
   const player = p => ({
     id: String(p.athlete?.id ?? ''), name: p.athlete?.displayName ?? '', jersey: String(p.jersey ?? ''),
-    position: p.position?.abbreviation ?? '', subbedIn: !!p.subbedIn, subbedOut: !!p.subbedOut,
+    position: positionCode(p.position), subbedIn: !!p.subbedIn, subbedOut: !!p.subbedOut,
     place: Number(p.formationPlace) || 0,
     stats: Object.fromEntries((p.stats ?? []).map(s => [s.name, s.displayValue ?? String(s.value ?? '')])),
   });
@@ -297,22 +326,23 @@ export function parseSummary(json, slug) {
     .map(x => ({ minute: x.time?.displayValue ?? '', text: x.text })).reverse();
 
   // Shots from the play-by-play. Coordinates are 0-100 with every team attacking toward x = 100;
-  // plays name the team but carry no id, so they are matched to home or away by name.
+  // plays name the team but carry no id, so they are matched to home or away by name (the same response, so the
+  // same language: a translated national team's name matches itself).
   const sideOf = { [match.home.name]: 'home', [match.away.name]: 'away' };
   const shots = (json?.commentary ?? []).flatMap(({ play: p }) => {
-    const outcome = shotOutcome(p?.type?.text);
+    const outcome = shotOutcome(p?.type?.type);
     const team = sideOf[p?.team?.displayName];
     if (!outcome || !team || p.fieldPositionX == null || p.fieldPositionY == null) return [];
     return [{ team, x: Number(p.fieldPositionX), y: Number(p.fieldPositionY), outcome,
       minute: p.clock?.displayValue ?? '', player: p.participants?.[0]?.athlete?.displayName ?? '',
-      ...(/^penalty/i.test(p.type?.text ?? '') ? { penalty: true } : {}) }];
+      ...(words(p.type?.type).startsWith('penalty') ? { penalty: true } : {}) }];
   });
   const PLAY = { 'corner awarded': 'corner', foul: 'foul', offside: 'offside' };
   const plays = (json?.commentary ?? []).flatMap(({ play: p }) => {
     const team = sideOf[p?.team?.displayName];
     if (!team || p.fieldPositionX == null) return [];
-    const outcome = shotOutcome(p.type?.text);
-    const type = outcome === 'goal' ? 'goal' : outcome ? 'shot' : PLAY[(p.type?.text ?? '').toLowerCase()] ?? 'other';
+    const outcome = shotOutcome(p.type?.type);
+    const type = outcome === 'goal' ? 'goal' : outcome ? 'shot' : PLAY[words(p.type?.type)] ?? 'other';
     return [{ team, x: Number(p.fieldPositionX), type, minute: Math.floor((p.clock?.value ?? 0) / 60) }];
   });
   match.compName = json?.header?.league?.name ?? '';
@@ -354,7 +384,7 @@ export function parseRoster(json) {
   return {
     players: (json?.athletes ?? []).map(a => ({
       id: String(a.id ?? ''), name: a.displayName ?? '', jersey: String(a.jersey ?? ''),
-      position: a.position?.abbreviation ?? '', age: typeof a.age === 'number' ? a.age : null,
+      position: positionCode(a.position), age: typeof a.age === 'number' ? a.age : null,
       nationality: a.citizenship ?? '', injury: a.injuries?.[0]?.status ?? null,
       // Season numbers in this competition (goals, assists, appearances, cards, saves...), when ESPN has them.
       stats: a.statistics?.splits?.categories ? Object.fromEntries(a.statistics.splits.categories

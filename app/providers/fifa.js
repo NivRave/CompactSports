@@ -60,7 +60,7 @@ const ids = slug => competitionBySlug(slug)?.fifa ?? {};
 // I3: one call has the whole season, for months, rounds, match days and team pages. It is kept a day, or ten
 // minutes on a day with matches.
 async function season(slug) {
-  const c = ids(slug), key = `fifa:${slug}:${getLang()}`;
+  const c = ids(slug), key = `fifa:${slug}`; // cached() keeps each language apart (G7)
   const load = () => getJson(`calendar/matches?idCompetition=${c.competition}&from=${c.from}T00:00:00Z&to=${c.to}T00:00:00Z&count=500`, slug + ' season')
     .then(j => (j?.Results ?? []).filter(r => r.IdSeason === c.season).map(r => toMatch(r, slug)));
   let r = await cached(key, TTL.day, load);
@@ -180,7 +180,7 @@ export const fetchPlayerOverview = async () => ({ seasons: [], games: [], next: 
 
 // I10: the clubs, so search finds them without a request: FIFA's English name and abbreviation, and the name in
 // the app's language (Hebrew from the Hebrew file). Ids and names as FIFA sent them on 14 Dec 2026.
-const CLUBS = { 'isr.1': [
+export const CLUBS = { 'isr.1': [
   ['1885529', 'Maccabi Tel Aviv', 'MTA'], ['1885526', 'Hapoel Tel Aviv', 'HTA'], ['1903435', 'Hapoel Beer Sheva', 'HBS'],
   ['1882973', 'Maccabi Haifa', 'MHA'], ['1885521', 'Beitar Jerusalem', 'BJM'], ['1885524', 'Hapoel Haifa', 'HHA'],
   ['1885530', 'Maccabi Petah Tikva', 'MPT'], ['1900961', 'Maccabi Netanya', 'MNT'], ['400194722', 'Hapoel Jerusalem', 'HJM'],

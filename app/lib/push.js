@@ -60,8 +60,7 @@ export function pushPayload({ kind, match: m }, liveCount, tz = 'UTC', hide = fa
 }
 
 // D2: live matches involving followed teams, for the app icon badge.
-export const liveFollowed = (matches, teamIds) =>
-  matches.filter(m => m.state === 'in' && (teamIds.includes(m.home?.id) || teamIds.includes(m.away?.id))).length;
+export { liveFollowed } from './alerts.js'; // the relay imports it from here
 
 // Is this push subscription bound to the relay's current key? (A different relay or new keys need a new one.)
 export function sameKey(buffer, b64) {

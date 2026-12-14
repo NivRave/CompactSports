@@ -1,4 +1,4 @@
-import { t, LANGS } from '../lib/i18n.js';
+import { t, LANGS, getLang } from '../lib/i18n.js';
 import { getPrefs, updatePrefs, toggleTeam, setPrimary, toggleComp, toggleHidden, moveComp, orderedCompetitions, allCompetitions, exportPrefs, importPrefs } from '../lib/prefs.js';
 import { download } from './extras.js';
 import { pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
@@ -58,7 +58,13 @@ export function render(el, route, shell) {
       h('div', { className: 'settings' },
         choice(t('Time format'), 'time', [['24', t('24-hour')], ['12', t('12-hour')]], p.time, v => set(q => ({ ...q, time: v }))),
         choice(t('Theme'), 'theme', [['auto', t('Auto')], ['light', t('Light')], ['dark', t('Dark')]], p.theme, v => set(q => ({ ...q, theme: v }))),
-        choice(t('Language'), 'lang', [['auto', t('Auto')], ...Object.entries(LANGS).map(([k, l]) => [k, l.name])], p.lang, v => keepInView('set-lang', () => set(q => ({ ...q, lang: v })))),
+        // G8: each language in its own name; five don't fit a segmented row at 360 px, so a list.
+        group('lang', t('Language'),
+          h('select', { id: 'lang-pick', className: 'lang-pick', 'aria-labelledby': 'set-lang', onchange: e => keepInView('set-lang', () => set(q => ({ ...q, lang: e.target.value }))) },
+            [['auto', t('Auto')], ...Object.entries(LANGS).map(([k, l]) => [k, l.name])].map(([v, label]) => h('option', { value: v, selected: v === p.lang, lang: v === 'auto' ? null : v }, label))),
+          // G9: say which languages a machine wrote, and how to fix them.
+          LANGS[getLang()].machine && h('small', { className: 'block muted' }, t('This language was translated by Claude Code, an AI, and has not been checked by a native speaker.'), ' ',
+            h('a', { href: href.report('translation') }, t('Fix a translation')))),
         h('label', { className: 'setting toggle' },
           h('span', {}, h('strong', {}, t('Team colours')), h('small', {}, t('Use my team\'s colour for links and buttons where it is easy to read'))),
           h('input', { type: 'checkbox', checked: p.teamColours, onchange: e => set(q => ({ ...q, teamColours: e.target.checked })) })),

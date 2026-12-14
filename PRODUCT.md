@@ -12,7 +12,7 @@ An installable web app (PWA) for phones and desktops, served as static files fro
 
 Football fans at large who want scores, tables and match detail without the ads, betting content and clutter of apps like 365Scores. The owner uses it daily and is the test bed, not the target. Fans check it in short glances (on the phone between other things, during a match on a second screen, on a TV via the big-screen mode) and occasionally dig into a match, team or competition in depth.
 
-Languages: English and Hebrew (right-to-left), both first-class.
+Languages: English and Hebrew (right-to-left), both first-class and reviewed. Spanish, Portuguese and Arabic (right-to-left) are machine translated by Claude Code and say so in Settings until a native speaker has checked them.
 
 ## Product Purpose
 
@@ -61,7 +61,7 @@ Calm and compact comes first: fast, glanceable scores in dense lists where nothi
 2. Nothing is for sale. No ads, betting, tracking, upsells or engagement tricks, ever.
 3. Nothing leaves the device except requests to ESPN and FIFA (and the user's own relay, if they set one up).
 4. Honest about limits. Experimental measures are labelled as such; unverified features are not presented as working.
-5. Both languages and both directions are equal. Every layout works in Hebrew right-to-left.
+5. Every language and both directions are equal. Every layout works right-to-left, in Hebrew and Arabic.
 
 ## Accessibility & Inclusion
 

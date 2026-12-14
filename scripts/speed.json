@@ -2,239 +2,244 @@
  "note": "V3: per screen, cold, English, light, on the slowed connection in scripts/check-layout.mjs: requests, KB transferred (gzipped), ms until the first match row or the first content. Rewritten by npm run check-layout -- --record-speed.",
  "screens": {
   "#/": {
-   "requests": 67,
-   "kb": 140.2,
-   "ms": 1874
+   "requests": 65,
+   "kb": 138.3,
+   "ms": 1848
   },
   "#/matches/20261208": {
-   "requests": 66,
-   "kb": 139.6,
-   "ms": 1875
+   "requests": 64,
+   "kb": 137.7,
+   "ms": 1859
   },
   "#/ticker": {
-   "requests": 51,
-   "kb": 124.1,
-   "ms": 1952
+   "requests": 49,
+   "kb": 122.2,
+   "ms": 1964
   },
   "#/big": {
-   "requests": 50,
-   "kb": 125.6,
+   "requests": 48,
+   "kb": 123.7,
    "ms": 1940
   },
   "#/search": {
-   "requests": 37,
-   "kb": 107.5,
-   "ms": 1609
+   "requests": 35,
+   "kb": 105.7,
+   "ms": 1582
   },
   "#/my": {
-   "requests": 73,
-   "kb": 251.6,
-   "ms": 2339
+   "requests": 71,
+   "kb": 249.8,
+   "ms": 2329
   },
   "#/my/pick": {
-   "requests": 51,
-   "kb": 143.9,
-   "ms": 2027
+   "requests": 49,
+   "kb": 142.1,
+   "ms": 2046
   },
   "#/settings": {
-   "requests": 37,
-   "kb": 119.4,
-   "ms": 1444
+   "requests": 36,
+   "kb": 112.3,
+   "ms": 1609
   },
   "#/about": {
-   "requests": 36,
-   "kb": 106.1,
-   "ms": 1423
+   "requests": 34,
+   "kb": 104.2,
+   "ms": 1433
   },
   "#/report": {
-   "requests": 36,
-   "kb": 106.8,
-   "ms": 1439
+   "requests": 34,
+   "kb": 105,
+   "ms": 1455
   },
   "#/report/idea": {
-   "requests": 36,
-   "kb": 106.8,
-   "ms": 1427
+   "requests": 34,
+   "kb": 105,
+   "ms": 1436
   },
   "#/competitions": {
-   "requests": 42,
-   "kb": 119.9,
-   "ms": 1832
+   "requests": 40,
+   "kb": 118.1,
+   "ms": 1813
   },
   "#/competition/eng.1": {
-   "requests": 63,
-   "kb": 130.3,
-   "ms": 2210
+   "requests": 61,
+   "kb": 128.4,
+   "ms": 2216
   },
   "#/competition/eng.1/matches/202612": {
-   "requests": 44,
-   "kb": 124.8,
-   "ms": 2170
+   "requests": 42,
+   "kb": 122.9,
+   "ms": 2174
   },
   "#/competition/fra.1/matches/202612": {
-   "requests": 62,
-   "kb": 139.6,
-   "ms": 2277
+   "requests": 60,
+   "kb": 137.7,
+   "ms": 2229
   },
   "#/competition/eng.1/scorers": {
-   "requests": 62,
-   "kb": 148.3,
-   "ms": 2159
+   "requests": 60,
+   "kb": 146.4,
+   "ms": 2122
   },
   "#/competition/eng.1/assists": {
-   "requests": 60,
-   "kb": 148.1,
-   "ms": 2128
+   "requests": 58,
+   "kb": 146.2,
+   "ms": 2136
   },
   "#/competition/eng.1/insights": {
-   "requests": 50,
-   "kb": 133.9,
-   "ms": 2225
+   "requests": 48,
+   "kb": 132.1,
+   "ms": 2185
   },
   "#/competition/eng.1/whatif": {
-   "requests": 45,
-   "kb": 124.1,
-   "ms": 2026
+   "requests": 43,
+   "kb": 122.3,
+   "ms": 2030
   },
   "#/competition/uefa.champions": {
-   "requests": 79,
-   "kb": 138.9,
-   "ms": 2231
+   "requests": 77,
+   "kb": 137.1,
+   "ms": 2224
   },
   "#/competition/uefa.champions/matches/202612": {
-   "requests": 79,
-   "kb": 149.5,
-   "ms": 2295
+   "requests": 77,
+   "kb": 147.7,
+   "ms": 2293
   },
   "#/competition/uefa.champions/bracket": {
-   "requests": 76,
-   "kb": 178.2,
-   "ms": 2601
+   "requests": 74,
+   "kb": 176.4,
+   "ms": 2597
   },
   "#/competition/ger.1": {
-   "requests": 62,
-   "kb": 130.2,
-   "ms": 2200
+   "requests": 60,
+   "kb": 128.3,
+   "ms": 2206
   },
   "#/competition/nba": {
-   "requests": 60,
-   "kb": 166,
-   "ms": 2387
+   "requests": 58,
+   "kb": 164.2,
+   "ms": 2389
   },
   "#/match/eng.1/401879212": {
-   "requests": 44,
-   "kb": 157.1,
-   "ms": 2050
+   "requests": 42,
+   "kb": 155.3,
+   "ms": 2069
   },
   "#/match/eng.1/401879212/lineups": {
-   "requests": 44,
-   "kb": 157.1,
-   "ms": 2042
+   "requests": 42,
+   "kb": 155.3,
+   "ms": 2030
   },
   "#/match/eng.1/401879212/stats": {
-   "requests": 44,
-   "kb": 157.1,
-   "ms": 2039
+   "requests": 42,
+   "kb": 155.3,
+   "ms": 2552
   },
   "#/match/eng.1/401879212/commentary": {
-   "requests": 44,
-   "kb": 157.1,
-   "ms": 2040
+   "requests": 42,
+   "kb": 155.3,
+   "ms": 2062
   },
   "#/match/uefa.champions/401915282": {
-   "requests": 44,
-   "kb": 149.8,
-   "ms": 2000
+   "requests": 42,
+   "kb": 148,
+   "ms": 1981
   },
   "#/match/esp.1/401882849": {
-   "requests": 44,
-   "kb": 144.5,
-   "ms": 1975
+   "requests": 42,
+   "kb": 142.7,
+   "ms": 1961
   },
   "#/match/nba/401937079": {
-   "requests": 44,
-   "kb": 167.5,
-   "ms": 2093
+   "requests": 42,
+   "kb": 165.7,
+   "ms": 2090
   },
   "#/team/eng.1/359": {
-   "requests": 69,
-   "kb": 166.8,
-   "ms": 2458
+   "requests": 67,
+   "kb": 165.1,
+   "ms": 2455
   },
   "#/team/eng.1/359/squad": {
-   "requests": 52,
-   "kb": 175.3,
-   "ms": 2516
+   "requests": 50,
+   "kb": 173.5,
+   "ms": 2470
   },
   "#/team/eng.1/359/stats": {
-   "requests": 52,
-   "kb": 169.4,
-   "ms": 2652
+   "requests": 50,
+   "kb": 167.6,
+   "ms": 2646
   },
   "#/team/eng.1/359/seasons": {
-   "requests": 71,
-   "kb": 193,
-   "ms": 2789
+   "requests": 69,
+   "kb": 191.2,
+   "ms": 2784
   },
   "#/player/eng.1/280555": {
-   "requests": 40,
-   "kb": 133.8,
-   "ms": 1894
+   "requests": 38,
+   "kb": 131.9,
+   "ms": 1898
   },
   "#/vs/eng.1/359/360": {
-   "requests": 40,
-   "kb": 133.5,
-   "ms": 1905
+   "requests": 38,
+   "kb": 131.6,
+   "ms": 1907
   },
   "#/nowhere": {
-   "requests": 35,
-   "kb": 105.2,
-   "ms": 1276
+   "requests": 33,
+   "kb": 103.3,
+   "ms": 1265
   },
   "#/competition/isr.1": {
-   "requests": 58,
-   "kb": 139.1,
-   "ms": 2248
+   "requests": 56,
+   "kb": 137.3,
+   "ms": 2241
   },
   "#/competition/isr.1/matches/202612": {
-   "requests": 58,
-   "kb": 158.8,
-   "ms": 2365
+   "requests": 56,
+   "kb": 156.9,
+   "ms": 2364
   },
   "#/competition/isr.1/insights": {
-   "requests": 60,
-   "kb": 203.1,
-   "ms": 2581
+   "requests": 58,
+   "kb": 201.2,
+   "ms": 2574
   },
   "#/competition/isr.1/scorers": {
-   "requests": 42,
-   "kb": 119.9,
-   "ms": 1827
+   "requests": 40,
+   "kb": 118.1,
+   "ms": 1818
   },
   "#/match/isr.1/8k8u1bqwoqegexgt5l8m46784": {
-   "requests": 45,
-   "kb": 129.6,
-   "ms": 2036
+   "requests": 43,
+   "kb": 127.8,
+   "ms": 2055
   },
   "#/match/isr.1/8k8u1bqwoqegexgt5l8m46784/lineups": {
-   "requests": 45,
-   "kb": 129.6,
-   "ms": 2063
+   "requests": 43,
+   "kb": 127.8,
+   "ms": 2027
   },
   "#/match/isr.1/8k8u1bqwoqegexgt5l8m46784/stats": {
-   "requests": 45,
-   "kb": 129.6,
-   "ms": 2035
+   "requests": 43,
+   "kb": 127.8,
+   "ms": 2041
   },
   "#/match/isr.1/8myhqbctc8ehc5epmnycgv40k": {
-   "requests": 46,
-   "kb": 139.9,
-   "ms": 2031
+   "requests": 44,
+   "kb": 138,
+   "ms": 2020
   },
   "#/team/isr.1/fifa-1882973": {
-   "requests": 66,
-   "kb": 221.2,
-   "ms": 2872
+   "requests": 64,
+   "kb": 219.4,
+   "ms": 2850
+  },
+  "#/report/translation": {
+   "requests": 34,
+   "kb": 105,
+   "ms": 1981
   }
  }
 }

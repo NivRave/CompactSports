@@ -9,7 +9,7 @@ import { contactEmail, reportDetails, mailtoLink, issueLink, crashFor } from '..
 
 export function render(el, route, shell) {
   const page = shell.from?.() ?? null, idea = !!route.idea;
-  shell.header({ title: idea ? t('Suggest a feature') : t('Report a problem'), back: page ?? '#/settings' });
+  shell.header({ title: idea ? t('Suggest a feature') : route.translation ? t('Fix a translation') : t('Report a problem'), back: page ?? '#/settings' });
   const email = contactEmail(CONTACT);
   const status = h('p', { className: 'empty', role: 'status' });
   const copy = (text, done) => {
@@ -34,7 +34,8 @@ export function render(el, route, shell) {
     box.textContent = lines.join('\n');
     box.classList.toggle('is-off', !include.checked);
     const details = include.checked ? lines : null;
-    const prompts = idea ? [t('Your idea:'), t('Why it would help:')] : [t('What happened:'), t('What did you expect:')];
+    // G9: a translation fix is a problem report; the details below carry the language and the page it came from.
+    const prompts = idea ? [t('Your idea:'), t('Why it would help:')] : route.translation ? [t('The text that is wrong:'), t('What it should say:')] : [t('What happened:'), t('What did you expect:')];
     if (email) mail.href = mailtoLink(CONTACT, details, prompts, env.page, idea);
     if (issue) issue.href = issueLink(CONTACT, details, env.page, idea);
   };
