@@ -9,14 +9,17 @@ import { renderSchedule } from './schedule.js';
 import { renderInsights, renderWhatIf } from './insights.js';
 import { href, compTabs, hasTable } from '../lib/router.js';
 import { h, crest, staleNote, emptyNote, tabs, starButton, put, fill, teamName, rowMark, playerStar, failNote, credit } from './dom.js';
-import { competitionBySlug } from '../config.js';
+import { competitionBySlug, isInternational } from '../config.js';
 import { getPrefs, updatePrefs, toggleComp, allCompetitions, orderedCompetitions, findCompetition } from '../lib/prefs.js';
 
 export function renderList(el, route, shell) {
   shell.header({ title: t('Competitions') });
   const p = getPrefs();
-  put(el, h('ul', { className: 'comp-list' }, orderedCompetitions(allCompetitions(p), p).map(c =>
-    h('li', {}, h('a', { className: 'comp-row chev-right', href: href.competition(c.slug) }, c.name)))),
+  // V5: national-team competitions in their own section.
+  const shown = orderedCompetitions(allCompetitions(p), p), list = cs => h('ul', { className: 'comp-list' }, cs.map(c =>
+    h('li', {}, h('a', { className: 'comp-row chev-right', href: href.competition(c.slug) }, c.name))));
+  const intl = shown.filter(c => isInternational(c.slug));
+  put(el, list(shown.filter(c => !isInternational(c.slug))), intl.length > 0 && [h('h2', { className: 'group-title' }, t('International')), list(intl)],
   h('p', { className: 'empty' }, h('a', { href: href.settings() }, t('Add or hide competitions in Settings'))));
 }
 
@@ -55,6 +58,12 @@ export function zoneLegend(zr) {
 
 export function tableView(rows, zones, slug) {
   if (!rows.length) return emptyNote(t('No table available.'));
+  // V5: one table per group, each under its name (ESPN's "Group A"), with its own zones.
+  const groups = [...new Set(rows.map(r => r.group).filter(Boolean))];
+  if (groups.length > 1) return groups.flatMap(g => [h('h2', { className: 'group-title' }, g), oneTable(rows.filter(r => r.group === g).sort((a, b) => a.rank - b.rank), zones, slug)]); // ESPN lists a group in draw order
+  return oneTable(rows, zones, slug);
+}
+function oneTable(rows, zones, slug) {
   const zr = zonesFor(rows, zones, slug);
   return [zoneLegend(zr), h('table', { className: 'standings zoned' },
     h('thead', {}, h('tr', {},
@@ -116,7 +125,7 @@ export function renderCompetition(el, route, shell) {
   const knockout = route.slug.startsWith('uefa.');
   const basket = comp.sport === 'basketball';
   const LABELS = { table: t('Table'), matches: t('Matches'), scorers: t('Scorers'), assists: t('Assists'), bracket: t('Bracket'), insights: t('Insights'), whatif: t('What if') };
-  const tabRow = table => tabs(compTabs({ table, knockout, basket }).map(k => [k, LABELS[k], href.competition(route.slug, k)]), route.tab);
+  const tabRow = table => tabs(compTabs({ table, knockout, basket, intl: isInternational(route.slug) }).map(k => [k, LABELS[k], href.competition(route.slug, k)]), route.tab);
   let tabBar = tabRow(true);
   if (!findCompetition(route.slug)) {
     cached('leagues', TTL.day, fetchLeagues).then(r => {

@@ -33,7 +33,7 @@ Calm and compact comes first: fast, glanceable scores in dense lists where nothi
 
 - Data comes from ESPN's public, unofficial and undocumented API, called from the user's device; the Israeli Premier League comes from FIFA's public API (`api.fifa.com`), whose terms allow non-commercial display with credit, so its screens say "Data: FIFA". It can change or block the app without notice; ESPN refuses datacenter and headless traffic.
 - No build step and no runtime dependencies: plain HTML, CSS and ES modules in `app/`.
-- Size budget enforced by `npm test`: 205 KB for the first screen (72 KB gzipped), 450 KB for the whole app (160 KB gzipped), 40 KB per file. Screens other than Matches load when first opened.
+- Size budget enforced by `npm test`: 205 KB for the first screen (72 KB gzipped), 450 KB for the whole app (160 KB gzipped), 40 KB per file (48 KB for a language file). Screens other than Matches load when first opened.
 - The Content-Security-Policy in `app/_headers` limits hosts to ESPN's and `api.fifa.com`; no third-party fonts, scripts or analytics.
 - Push alerts with the app closed need a relay the user runs; none is deployed, so push does nothing on the live site.
 - Several features have never been checked on a real device (push, share sheet, calendar import, floating scoreboard, wake lock, install prompts, Safari and Firefox). See `README.md`.

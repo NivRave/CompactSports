@@ -51,7 +51,15 @@ export const errorRow = text => h('p', { className: 'error-row' }, text);
 export const emptyNote = text => h('p', { className: 'empty' }, text);
 
 // B6: a screen that failed to load offers a report, unless the device is offline (offline is not a bug).
-export const failNote = text => [emptyNote(text), globalThis.navigator?.onLine && h('p', { className: 'empty' }, h('a', { href: '#/report' }, t('Report a problem')))];
+export const failNote = text => [emptyNote(text), h('p', { className: 'empty' }, h('a', { href: '#/help' }, t('Help')),
+  globalThis.navigator?.onLine && [' · ', h('a', { href: '#/report' }, t('Report a problem'))])];
+// V32: when nothing loads, say whose side the problem is on. "Online" is the browser's word for it, so it is hedged.
+export const downNote = sources => failNote(globalThis.navigator?.onLine === false
+  ? t("You're offline. Scores will load when you're back online.")
+  : t("{source} isn't answering right now. Your device is online, so the problem is probably on their side.",
+    { source: sources.length > 1 ? t('{a} and {b}', { a: sources[0], b: sources[1] }) : sources[0] ?? 'ESPN' }));
+// V32: when live data was last fetched, on screens that refresh during matches.
+export const updatedAt = time => h('p', { className: 'empty updated-at', role: 'status' }, t('Updated at {time}', { time }));
 
 // Tabs are plain links; the current one is marked for screen readers.
 export function tabs(items, current) {

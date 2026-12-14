@@ -12,7 +12,7 @@ import { runningScores, headerStatus } from '../lib/events.js';
 import { eventIcon } from './icons.js';
 import { momentum, chanceTotals, upTo } from '../lib/pitch.js';
 import { minuteOf } from '../lib/ticker.js';
-import { svg, credit } from './dom.js';
+import { svg, credit, updatedAt } from './dom.js';
 import { statusLines, statusLong } from './matches.js';
 import { shotMap, lineupPitch, openPlayerSheet } from './pitchview.js';
 import { watch, liveTitle, scoreLine, wakeLockButton } from './alerts.js';
@@ -62,7 +62,7 @@ function header(m, slug, hide = false) {
     : noScore ? h('span', { className: 'mh-score mh-time' }, statusLines(m)[0])
       : h('span', { className: 'mh-score' }, `${score(m.home)} – ${score(m.away)}`);
   const date = new Date(m.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
-  const follow = side => side.id && starButton(side.name, () => isFollowed(getPrefs(), side.id), () => updatePrefs(p => toggleTeam(p, side)));
+  const follow = side => side.id && starButton(side.name, () => isFollowed(getPrefs(), side.id), () => updatePrefs(p => toggleTeam(p, { ...side, league: side.league ?? slug })));
   // Competitions outside the configured list (cups, friendlies) show ESPN's name, without a link.
   const known = findCompetition(slug);
   const comp = known ? h('a', { className: 'mh-comp', href: href.competition(slug) }, known.name)
@@ -316,7 +316,7 @@ export function render(el, route, shell) {
     const day = dayKey(new Date(m.date));
     shell.header({ title: t('{home} v {away}', { home: m.home.short || m.home.name, away: m.away.short || m.away.name }), back: fromList ?? href.matches(day && day !== dayKey() ? day : null) });
     const hide = spoilerHidden(m, getPrefs());
-    fill(head, header(m, route.slug, hide), ...(r.stale ? [staleNote(r.savedAt)] : []));
+    fill(head, header(m, route.slug, hide), ...(r.stale ? [staleNote(r.savedAt)] : []), m.state === 'in' && !r.stale && updatedAt(kickoffTime(new Date(r.savedAt).toISOString())));
     const plain = t('{home} v {away}', { home: m.home.short || m.home.name, away: m.away.short || m.away.name });
     titles = m.state === 'pre' || hide ? null : [plain, scoreLine(m)];
     syncTitle();

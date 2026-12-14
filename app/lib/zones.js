@@ -11,7 +11,7 @@ export function leaderLabel(rows, total) {
 
 // zoneOf(row) -> {kind, label} | null (ESPN's note, or the configured UEFA zones). total: games per team in the season.
 export function zoneRows(rows, zoneOf, total) {
-  const leader = rows[0]?.rank === 1 ? leaderLabel(rows, total) : null;
+  const leader = rows[0]?.rank === 1 && rows.some(r => r.played > 0) ? leaderLabel(rows, total) : null; // nobody leads before a game
   let prev;
   return rows.map((r, i) => {
     const z = i === 0 && leader ? { kind: 'champion', label: leader } : zoneOf(r);

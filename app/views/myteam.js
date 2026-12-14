@@ -1,9 +1,10 @@
 // T1 "My team": one page for the primary team. With no primary team it shows the team picker (T2, T16).
 import { t } from '../lib/i18n.js';
+import { isInternational } from '../config.js';
 import { fetchTeamSchedule, fetchStandings, fetchRoster, fetchLeagues, fetchPlayerOverview, sourceName } from '../providers/index.js';
 import { headToHead, runIn } from '../lib/team.js';
 import { cached, TTL } from '../lib/cache.js';
-import { getPrefs, updatePrefs, primaryTeam, setPrimary, refreshTeam, findCompetition, allCompetitions, orderedCompetitions } from '../lib/prefs.js';
+import { getPrefs, updatePrefs, primaryTeam, setPrimary, refreshTeam, findCompetition, allCompetitions, orderedCompetitions, countryTeam } from '../lib/prefs.js';
 import { seasonSummary, nextAndLast, mainLeague, tableSlugs, countdown, topBy } from '../lib/team.js';
 import { dayKey, dayLabel, formatDate } from '../lib/day.js';
 import { href } from '../lib/router.js';
@@ -43,7 +44,7 @@ export function render(el, route, shell) {
     const note = (m, extra) => h('p', { className: 'season-line' }, [m.comp, dayLabel(dayKey(new Date(m.date)), today)].filter(Boolean).join(' · '), extra && [' · ', extra]);
     const form = teamForm(results?.matches ?? [], info.id);
     const stale = [res, fix].find(r => r.status === 'fulfilled' && r.value.stale);
-    const tables = h('div', {}), scorer = h('div', {}), h2h = h('div', {}), run = h('div', {}), stars = h('div', {});
+    const tables = h('div', {}), scorer = h('div', {}), h2h = h('div', {}), run = h('div', {}), stars = h('div', {}), nation = h('div', {});
     fill(body, ...[
       h('div', { className: 'team-head' },
         h('div', { className: 'team-id' }, crest(info), h('a', { href: href.team(mainLeague(all) ?? 'all', info.id) }, h('strong', {}, info.name))),
@@ -52,6 +53,7 @@ export function render(el, route, shell) {
       next && h('section', {}, h('h2', { className: 'group-title' }, next.state === 'in' ? t('Live now') : t('Next match')), matchRow(next),
         note(next, next.state === 'pre' && countdown(next.date) && h('span', { className: 'countdown', 'data-date': next.date }, t('in {time}', { time: countdown(next.date) })))),
       last && h('section', {}, h('h2', { className: 'group-title' }, t('Last result')), matchRow(last), note(last)),
+      nation,
       h2h,
       tables,
       run,
@@ -60,6 +62,13 @@ export function render(el, route, shell) {
       stars,
       changeLink(),
     ].filter(Boolean));
+
+    // V5: club and country. A followed national team besides my team gets its next match here.
+    const country = countryTeam(getPrefs(), isInternational);
+    if (country) cached('tfix:' + country.id, TTL.stats, () => fetchTeamSchedule(country.id, true)).then(r => {
+      const { next: m } = nextAndLast(r.data.matches);
+      if (live && m) fill(nation, h('section', {}, h('h2', { className: 'group-title' }, t('My country: {name}', { name: country.name })), matchRow(m), note(m)));
+    }, () => {});
 
     // Every table the team is in, in schedule order; competitions without a table are skipped.
     const leagues = await cached('leagues', TTL.day, fetchLeagues).then(r => r.data, () => []);

@@ -12,7 +12,8 @@ import { imagesOn } from './views/dom.js';
 import { setTimeFormat, setLocale } from './lib/day.js';
 import { setImages } from './views/dom.js';
 import { showInstallHint } from './views/alerts.js';
-import { updateAction } from './lib/update.js';
+import { updateAction, parseChangelog } from './lib/update.js';
+import { LATEST_CHANGE } from './config.js';
 import { lastVisit, markSeen } from './lib/visit.js';
 import { noteCrash } from './lib/report.js';
 
@@ -39,6 +40,7 @@ const VIEWS = {
   settings: lazy('./views/settings.js'), my: lazy('./views/myteam.js'), search: lazy('./views/search.js'), ticker: lazy('./views/ticker.js'),
   big: lazy('./views/big.js'), vs: lazy('./views/compare.js', 'renderVs'), pvs: lazy('./views/compare.js', 'renderPvs'),
   team: lazy('./views/team.js'), player: lazy('./views/player.js'), about: lazy('./views/about.js'), report: lazy('./views/report.js'),
+  help: lazy('./views/help.js'), new: lazy('./views/whatsnew.js'),
   notfound: async () => notFound,
 };
 
@@ -91,7 +93,7 @@ async function render(navigated = false) {
   fill(actions);
   const route = parseRoute(location.hash);
   const target = placeView(route);
-  const section = route.name.startsWith('competition') ? 'competitions' : ['settings', 'about', 'report'].includes(route.name) ? 'settings' : route.name === 'my' ? 'my' : 'matches';
+  const section = route.name.startsWith('competition') ? 'competitions' : ['settings', 'about', 'report', 'help', 'new'].includes(route.name) ? 'settings' : route.name === 'my' ? 'my' : 'matches';
   for (const a of document.querySelectorAll('[data-nav]')) {
     if (a.dataset.nav === section) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -210,6 +212,7 @@ addEventListener('prefs', () => { if (getPrefs().relay) import('./views/push.js'
 await applyPrefs(); // the chosen language's file arrives before anything is drawn
 rendered = true;
 lastVisit(); // read before this visit overwrites it
+const returning = getPrefs().welcomed; // V31: someone who used the app before this load
 addEventListener('visibilitychange', () => { if (document.hidden) markSeen(); });
 addEventListener('pagehide', () => markSeen());
 if (firstRun(getPrefs(), location.hash)) {
@@ -218,6 +221,17 @@ if (firstRun(getPrefs(), location.hash)) {
 } else if (!location.hash && getPrefs().start === 'competitions') history.replaceState(null, '', '#/competitions');
 await render(); // the service worker below starts caching the other screens only after the first one is drawn
 showInstallHint();
+// V31: the first open after an update says in one line what changed, linking to the list. New users aren't told.
+if (getPrefs().seenChange !== LATEST_CHANGE) {
+  updatePrefs(p => ({ ...p, seenChange: LATEST_CHANGE }));
+  if (returning) fetch('./CHANGELOG.md').then(r => r.text()).then(md => {
+    const e = parseChangelog(md)[0], line = e && (e.lines[getLang()] ?? e.lines.en);
+    if (!line) return;
+    const toast = h('a', { className: 'toast toast-new', href: href.whatsNew(), onclick: () => toast.remove() }, t('Updated: {change}', { change: line }));
+    put(document.getElementById('toasts'), toast);
+    setTimeout(() => toast.remove(), 12_000);
+  }).catch(() => {});
+}
 
 // Service workers need https or localhost; on other origins the app simply runs uncached.
 if ('serviceWorker' in navigator && isSecureContext) {

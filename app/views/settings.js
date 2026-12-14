@@ -4,10 +4,11 @@ import { download } from './extras.js';
 import { pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 import { PUSH_EVENTS } from '../lib/push.js';
 import { fetchLeagues } from '../providers/index.js';
-import { FIFA_COMPETITIONS } from '../config.js';
+import { FIFA_COMPETITIONS, isInternational } from '../config.js';
 import { CONTACT } from '../config.js';
 import { href } from '../lib/router.js';
 import { cached, TTL } from '../lib/cache.js';
+import { savedDataKeys } from '../lib/update.js';
 import { h, emptyNote, svg, starButton, put, fill } from './dom.js';
 import { canPrompt, promptInstall, standalone, iosHint } from './alerts.js';
 
@@ -37,6 +38,13 @@ const iconBtn = (label, text, onclick, extra = {}) => h('button', { type: 'butto
 const chevron = d => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d }));
 const UP = 'M6 15l6-6 6 6', DOWN = 'M6 9l6 6 6-6';
 
+async function unstick() {
+  try { for (const k of savedDataKeys(Object.keys(localStorage))) localStorage.removeItem(k); } catch { /* storage off */ }
+  try { for (const k of await caches.keys()) if (k.startsWith('cs-shell-')) await caches.delete(k); } catch { /* no caches */ }
+  try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch { /* no worker */ }
+  location.reload();
+}
+
 export function render(el, route, shell) {
   shell.header({ title: t('Settings') });
   const status = h('p', { className: 'empty', role: 'status' });
@@ -50,6 +58,7 @@ export function render(el, route, shell) {
     fill(el,
       h('h2', { className: 'group-title' }, t('Help and feedback')),
       h('p', { className: 'empty button-row' },
+        h('a', { className: 'btn', href: href.help() }, t('Help')),
         h('a', { className: 'btn', href: href.report() }, t('Report a problem')),
         h('a', { className: 'btn', href: href.report(true) }, t('Suggest a feature')),
         h('a', { className: 'btn', href: href.about() }, t('About'))),
@@ -129,6 +138,11 @@ export function render(el, route, shell) {
       })),
       h('p', { className: 'empty' }, h('button', { type: 'button', className: 'btn', onclick: () => addCompetitions(draw) }, t('Add competitions'))),
 
+      // V33: one button for a stuck app: drop saved scores, the offline copy of the app and its worker, then reload.
+      h('h2', { className: 'group-title' }, t('Something stuck?')),
+      h('div', { className: 'settings' }, h('div', { className: 'setting' },
+        h('small', { className: 'block muted' }, t('Clears the scores and files the app has saved, and reloads it. Your settings and favourites stay.')),
+        h('button', { type: 'button', className: 'btn', onclick: unstick }, t('Clear saved data and reload')))),
       h('h2', { className: 'group-title' }, t('Move to another device')),
       h('p', { className: 'empty button-row' },
         h('button', { type: 'button', className: 'btn', onclick: () => download('compactsports-settings.json', exportPrefs(getPrefs()), 'application/json') }, t('Export settings')),
@@ -146,6 +160,7 @@ export function render(el, route, shell) {
       status,
       h('p', { className: 'empty' }, t('Settings, favourites and added competitions are saved as a small file you keep. There is no account and nothing is uploaded.')),
       h('p', { className: 'empty' }, t('Followed competitions are listed first on the Matches screen. Hidden ones are not loaded at all. Each shown competition adds one request per refresh. Everything here is stored on this device only.')),
+      h('p', { className: 'empty' }, h('a', { href: href.whatsNew() }, t("What's new"))),
       CONTACT.issues && h('p', { className: 'empty' }, h('a', { href: CONTACT.repo, rel: 'noopener', target: '_blank' }, t('Source code (MIT)'))));
   };
   draw();
@@ -163,7 +178,7 @@ function addCompetitions(onDone) {
     const q = search.value.trim().toLowerCase();
     const p = getPrefs(), have = new Set(allCompetitions(p).map(c => c.slug));
     const shown = leagues.filter(l => !q || l.name.toLowerCase().includes(q) || l.slug.includes(q)).slice(0, 60);
-    fill(list, ...(shown.length ? shown.map(l => {
+    const row = l => {
       const added = have.has(l.slug), isDefault = added && !p.extra.some(e => e.slug === l.slug);
       return h('li', { className: 'list-row' }, h('span', { className: 'grow' }, l.name, !l.standings && h('small', { className: 'muted block' }, t('No table available'))),
         isDefault ? h('span', { className: 'muted' }, t('Default'))
@@ -171,7 +186,11 @@ function addCompetitions(onDone) {
             updatePrefs(x => (added ? { ...x, extra: x.extra.filter(e => e.slug !== l.slug) } : { ...x, extra: [...x.extra, { slug: l.slug, name: l.name }] }));
             draw();
           } }, added ? t('Remove') : t('Add')));
-    }) : [h('li', { className: 'empty' }, t('No competition matches that search.'))]));
+    };
+    // V5: national-team competitions first, under their own heading.
+    const intl = shown.filter(l => isInternational(l.slug)), club = shown.filter(l => !isInternational(l.slug));
+    fill(list, ...(shown.length ? [intl.length > 0 && h('li', { className: 'group-title' }, t('International')), intl.map(row),
+      intl.length > 0 && club.length > 0 && h('li', { className: 'group-title' }, t('Clubs')), club.map(row)] : [h('li', { className: 'empty' }, t('No competition matches that search.'))]));
   };
   search.addEventListener('input', draw);
   dialog.addEventListener('close', () => { dialog.remove(); onDone(); });

@@ -22,6 +22,7 @@ export const DEFAULTS = Object.freeze({
   vibrate: true,     // vibrate with each alert, where supported
   hintSeen: false,   // the one-time install hint was shown
   welcomed: false,   // the first-run team picker was offered
+  seenChange: '',    // V31: the newest change the user was told about (a CHANGELOG.md date)
   wakeHintSeen: false, // the keep-screen-on button was explained once
   extra: [],         // competitions added from ESPN's catalogue: {slug, name}
   relay: '',         // push relay address (the owner's own relay)
@@ -54,6 +55,7 @@ const VALID = {
   vibrate: v => typeof v === 'boolean',
   hintSeen: v => typeof v === 'boolean',
   welcomed: v => typeof v === 'boolean',
+  seenChange: v => typeof v === 'string',
   wakeHintSeen: v => typeof v === 'boolean',
   extra: v => Array.isArray(v),
   relay: v => typeof v === 'string' && (v === '' || /^https:\/\/[^\s/]+(\/\S*)?$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\S*)?$/.test(v)),
@@ -121,7 +123,7 @@ export const isLocal = (c, lang = getLang(), tz = zone()) => !!c.local && (c.loc
 const named = c => ({ ...c, name: t(c.name) }); // their names are in the language files (ESPN's names stay as sent)
 
 // The default competitions plus any added from the catalogue.
-export const allCompetitions = p => [...FIFA_COMPETITIONS.filter(c => isLocal(c)).map(named), ...COMPETITIONS,
+export const allCompetitions = p => [...FIFA_COMPETITIONS.filter(c => isLocal(c)).map(named), ...COMPETITIONS.map(c => (c.intl ? named(c) : c)),
   ...FIFA_COMPETITIONS.filter(c => !isLocal(c) && p.extra.some(e => e.slug === c.slug)).map(c => ({ ...named(c), added: true })),
   ...p.extra.filter(e => !COMPETITIONS.some(c => c.slug === e.slug) && !FIFA_COMPETITIONS.some(c => c.slug === e.slug)).map(e => ({ ...e, added: true })),
   ...OTHER_SPORTS.filter(s => p.sports[s.slug])];
@@ -135,6 +137,9 @@ export const refreshMs = p => (p.dataSaver ? 60_000 : p.refresh * 1000);
 const without = (list, v) => list.filter(x => x !== v);
 
 export const isFollowed = (p, teamId) => p.teams.some(t => t.id === teamId);
+
+// V5: a followed national team besides my team, shown on My team ("club and country").
+export const countryTeam = (p, intl) => p.teams.find(x => x.id !== p.primary && intl(x.league)) ?? null;
 
 // The first team followed becomes "my team"; unfollowing my team leaves none until another is chosen.
 export function toggleTeam(p, team) {
