@@ -28,9 +28,10 @@ test('SHELL has no ./index.html: Cloudflare Pages 308-redirects it to ./, and a 
   assert.ok(shellList().includes('./'));
 });
 
-test('every app .js and .css file except sw.js is in SHELL', () => {
+test('every app .js and .css file except sw.js and the language files is in SHELL', () => {
   const listed = new Set(shellList());
-  for (const f of walk().filter(f => /\.(js|css)$/.test(f) && f !== 'sw.js')) {
+  assert.ok(![...listed].some(p => p.includes('/i18n/')), 'V2: a language file is fetched only when chosen');
+  for (const f of walk().filter(f => /\.(js|css)$/.test(f) && f !== 'sw.js' && !f.startsWith('i18n/'))) {
     assert.ok(listed.has('./' + f), `not cached: ./${f}`);
   }
 });
