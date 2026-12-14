@@ -6,9 +6,13 @@
 //   npm run check-layout -- --live       the deployed site instead of app/ (ESPN still answered from saved responses)
 //   npm run check-layout -- --browser firefox   (or webkit) Playwright's own build instead of Chrome or Edge
 //   npm run check-layout -- --crests     real crests from ESPN's image host instead of grey circles (needs the network)
+//   npm run check-layout -- --record-speed   save this run's speed figures in scripts/speed.json instead of comparing
+// V3: in Chrome, every screen is also opened once more, cold and on a slowed connection, and fails if it makes more
+// requests, downloads more or shows its first match row later than the figures recorded in scripts/speed.json.
 // Needs Chrome or Edge installed (playwright-core drives it; nothing ships in app/). Firefox and WebKit need
 // `npx playwright-core install firefox webkit` once (development only).
-import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -185,7 +189,83 @@ export function options(args) {
   const browser = at < 0 ? 'chromium' : args[at].includes('=') ? args[at].split('=')[1] : args[at + 1];
   if (!['chromium', 'firefox', 'webkit'].includes(browser)) throw new Error(`--browser takes firefox or webkit, not "${browser}"`);
   const value = at >= 0 && !args[at].includes('=') ? at + 1 : -1;
-  return { browser, only: args.find((a, i) => !a.startsWith('--') && i !== value), live: args.includes('--live'), crests: args.includes('--crests') };
+  return { browser, only: args.find((a, i) => !a.startsWith('--') && i !== value), live: args.includes('--live'), crests: args.includes('--crests'), record: args.includes('--record-speed') };
+}
+
+// Answers every request: app files from app/ (or the live site), ESPN from saved responses, crests as grey circles.
+// Returns the body it sent, so the speed pass can count it.
+function answer(route, crests, missing, delay = 0) {
+  const url = route.request().url();
+  const send = opts => (delay ? new Promise(r => setTimeout(r, delay(opts.body))) : Promise.resolve()).then(() => route.fulfill(opts));
+  if (url.startsWith(ORIGIN) && LIVE) return route.continue();
+  if (url.startsWith(ORIGIN)) {
+    const path = new URL(url).pathname.replace(/^\/$/, '/index.html').slice(1);
+    const file = new URL(path, APP);
+    return existsSync(file) ? send({ body: readFileSync(file), contentType: TYPES[extname(path)] ?? 'application/octet-stream' }) : send({ status: 404, body: '' });
+  }
+  if (url.startsWith('https://a.espncdn.com/')) return crests ? route.continue() : send({ body: CREST, contentType: 'image/svg+xml' });
+  if (/espn\.com\//.test(url)) {
+    const json = fixtureFor(url);
+    if (!json) missing.add(url.replace(/^https:\/\//, ''));
+    return send({ status: json ? 200 : 404, body: JSON.stringify(json ?? {}), contentType: 'application/json' });
+  }
+  return route.abort();
+}
+
+// V3: a slowed connection, about Chrome's "Slow 4G": every response waits one round trip, then its gzipped bytes
+// go through one shared line at 1.6 Mbit/s. Returns how long the response takes from `now`.
+const SLOW = { roundTrip: 150, bytesPerMs: 200 };
+export function slowLine(now, size, line) {
+  const start = Math.max(now + SLOW.roundTrip, line.free);
+  line.free = start + size / SLOW.bytesPerMs;
+  return line.free - now;
+}
+// Worse than recorded: any extra request, 2 % more bytes, or the first row 20 % and 100 ms later.
+export function speedProblems(now, was) {
+  if (!was) return ['no recorded speed: run npm run check-layout -- --record-speed'];
+  const out = [];
+  if (now.requests > was.requests) out.push(`${now.requests} requests (recorded ${was.requests})`);
+  if (now.kb > was.kb * 1.02) out.push(`${now.kb} KB downloaded (recorded ${was.kb})`);
+  if (now.ms > was.ms * 1.2 + 100) out.push(`first row after ${now.ms} ms on a slow connection (recorded ${was.ms})`);
+  return out;
+}
+const SPEED = new URL('speed.json', import.meta.url);
+
+// Opens each screen in a fresh, cold browser context (English, light, Arsenal followed) on the slowed connection.
+// The time is from asking for the page until its first match row, or for screens without one, until its main
+// area has content and nothing in it is still loading.
+async function speedPass(browser, routes, crests, missing) {
+  const figures = {};
+  for (const hash of routes) {
+    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Asia/Jerusalem', locale: 'en-GB', colorScheme: 'light', serviceWorkers: 'block' });
+    const line = { free: 0 }, zipped = new Map();
+    let requests = 0, bytes = 0, shown = null;
+    const start = Date.now();
+    await context.route('**/*', route => answer(route, crests, missing, body => {
+      const raw = Buffer.from(body ?? ''), key = route.request().url();
+      if (!zipped.has(key)) zipped.set(key, gzipSync(raw).length);
+      requests++;
+      bytes += zipped.get(key);
+      return slowLine(Date.now(), zipped.get(key), line);
+    }));
+    await context.exposeBinding('__csShown', () => { shown ??= Date.now() - start; });
+    await context.addInitScript(p => {
+      try { localStorage.setItem('csp:prefs', p); } catch {}
+      new MutationObserver((_, obs) => {
+        const main = document.querySelector('main');
+        if (!main) return;
+        const ready = main.querySelector('a.match') || (main.children.length && !main.querySelector('[aria-busy="true"]') && !main.textContent.includes('Loading…'));
+        if (ready) { obs.disconnect(); window.__csShown(); }
+      }).observe(document, { childList: true, subtree: true });
+    }, JSON.stringify({ teams: [ARSENAL], primary: '359', welcomed: true, hintSeen: true, wakeHintSeen: true, lang: 'en', theme: 'light' }));
+    const page = await context.newPage();
+    await page.clock.setFixedTime(NOW);
+    await page.goto(ORIGIN + '/' + hash);
+    await page.waitForLoadState('networkidle').catch(() => {});
+    figures[hash] = { requests, kb: Math.round(bytes / 102.4) / 10, ms: shown ?? -1 };
+    await context.close();
+  }
+  return figures;
 }
 
 async function launch(browser) {
@@ -199,7 +279,7 @@ async function launch(browser) {
 }
 
 async function run() {
-  const { browser: engine, only, crests } = options(process.argv.slice(2));
+  const { browser: engine, only, crests, record } = options(process.argv.slice(2));
   const routes = ROUTES.filter(r => !only || r.includes(only));
   mkdirSync(SHOTS, { recursive: true });
   const browser = await launch(engine);
@@ -209,22 +289,7 @@ async function run() {
   await Promise.all(variants.map(async ([lang, theme]) => {
     // Phone mode only in Chromium: Firefox has none, and mobile WebKit takes no wheel scrolls.
     const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: engine === 'chromium', hasTouch: true, timezoneId: 'Asia/Jerusalem', locale: 'en-GB', colorScheme: theme, serviceWorkers: 'block' });
-    await context.route('**/*', route => {
-      const url = route.request().url();
-      if (url.startsWith(ORIGIN) && LIVE) return route.continue();
-      if (url.startsWith(ORIGIN)) {
-        const path = new URL(url).pathname.replace(/^\/$/, '/index.html').slice(1);
-        const file = new URL(path, APP);
-        return existsSync(file) ? route.fulfill({ body: readFileSync(file), contentType: TYPES[extname(path)] ?? 'application/octet-stream' }) : route.fulfill({ status: 404 });
-      }
-      if (url.startsWith('https://a.espncdn.com/')) return crests ? route.continue() : route.fulfill({ body: CREST, contentType: 'image/svg+xml' });
-      if (/espn\.com\//.test(url)) {
-        const json = fixtureFor(url);
-        if (!json) missing.add(url.replace(/^https:\/\//, ''));
-        return route.fulfill(json ? { json } : { status: 404, json: {} });
-      }
-      return route.abort();
-    });
+    await context.route('**/*', route => answer(route, crests, missing));
     const prefs = { teams: [ARSENAL], primary: '359', welcomed: true, hintSeen: true, wakeHintSeen: true, lang, theme };
     await context.addInitScript(p => { try { localStorage.setItem('csp:prefs', p); } catch {} }, JSON.stringify(prefs));
     const page = await context.newPage();
@@ -253,11 +318,34 @@ async function run() {
     }
     await context.close();
   }));
+  let slow = 0;
+  if (engine === 'chromium' && !LIVE) {
+    const figures = await speedPass(browser, routes, crests, missing);
+    let saved = existsSync(SPEED) ? JSON.parse(readFileSync(SPEED, 'utf8')) : { screens: {} };
+    if (record) {
+      saved = { note: 'V3: per screen, cold, English, light, on the slowed connection in scripts/check-layout.mjs: requests, KB transferred (gzipped), ms until the first match row or the first content. Rewritten by npm run check-layout -- --record-speed.', screens: { ...saved.screens } };
+      Object.assign(saved.screens, figures);
+      writeFileSync(SPEED, JSON.stringify(saved, null, 1) + '\n');
+      console.log(`Recorded speed for ${Object.keys(figures).length} screens in scripts/speed.json.`);
+    } else {
+      for (const [hash, first] of Object.entries(figures)) {
+        let now = first, problems = speedProblems(now, saved.screens[hash]);
+        // Timing on a shared machine wobbles: a screen is measured once more, and the better of the two runs counts.
+        if (problems.length && saved.screens[hash]) {
+          const again = (await speedPass(browser, [hash], crests, missing))[hash];
+          now = { requests: Math.min(first.requests, again.requests), kb: Math.min(first.kb, again.kb), ms: Math.min(first.ms, again.ms) };
+          problems = speedProblems(now, saved.screens[hash]);
+        }
+        if (problems.length) { slow++; console.log(`SLOWER ${hash}\n  ${problems.join('\n  ')}`); }
+      }
+      console.log(`${routes.length - slow}/${routes.length} screens no slower than recorded (requests, bytes, first row on a slowed connection).`);
+    }
+  }
   await browser.close();
   if (missing.size) console.log(`No saved response for ${missing.size} request(s) (answered 404):\n  ${[...missing].sort().join('\n  ')}`);
   const total = routes.length * variants.length;
   console.log(`${total - failed}/${total} screen loads clean at ${W} × ${H} in ${engine}${LIVE ? ' on ' + ORIGIN : ''}. Screenshots: layout-shots/`);
-  process.exit(failed ? 1 : 0);
+  process.exit(failed || slow ? 1 : 0);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run().catch(e => { console.error(e); process.exit(1); });

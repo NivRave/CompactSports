@@ -101,6 +101,7 @@ npm run check-layout                 # every screen
 npm run check-layout -- settings     # only screens whose route contains "settings"
 npm run check-layout -- --live       # the deployed site instead of app/
 npm run check-layout -- --crests     # real crests from ESPN's image host instead of grey circles
+npm run check-layout -- --record-speed   # save this run's speed figures as the new standard (scripts/speed.json)
 npx playwright-core install firefox webkit   # once, for the next line (development only)
 npm run check-layout -- --browser firefox    # or webkit: Playwright's own build instead of Chrome
 ```
@@ -113,6 +114,8 @@ Node tests can't lay out a page, so this opens 38 screens in headless Chrome (or
 - switching language on Settings shifts the page or loses the Language row
 - visible text contains `[object`, `undefined`, `NaN`, `null` or `false`
 - a control is smaller than 40 × 40 px (its label counts; links inside running text don't) or has no accessible name
+
+In Chrome (not with `--live`) it then opens every screen once more, in English and light, in a fresh browser with nothing cached, on a slowed connection modelled in the script (one 150 ms round trip per response, then 1.6 Mbit/s shared by all of them, about Chrome's "Slow 4G"). For each screen it counts the requests and the gzipped bytes, and times how long the first match row takes to appear (or, on screens with no match rows, the first content). It exits 1 if a screen makes more requests than the figure saved in `scripts/speed.json`, downloads 2 % more, or shows its first row 20 % and 100 ms later; a screen that fails is measured once more and the better run counts, because timings wobble. After a change that is meant to add weight, run it with `--record-speed` and commit the new figures.
 
 It saves a screenshot of each load in `layout-shots/` (not committed) to review by eye. Run it with `npm test` before every merge to `master`. Screens reached only through a tap (dialogs, the player sheet, the day picker) aren't covered.
 
@@ -160,7 +163,7 @@ Either:
   - `fonts/`: Rubik (Latin, accented Latin and Hebrew), served from the app itself under the SIL Open Font License (`fonts/OFL.txt`)
 - `relay/`: the optional push relay
 - `scripts/espn-check.mjs`: the ESPN change detector
-- `scripts/check-layout.mjs`: the layout check (development only)
+- `scripts/check-layout.mjs`: the layout and speed check (development only); `scripts/speed.json`: each screen's recorded requests, bytes and time to first row
 - `scripts/make-og.mjs`: renders the link preview image `app/og.png` (1200 × 630, linked from the Open Graph tags in `index.html`, not cached by the service worker) and GitHub's social preview `docs/social-preview.png` (1280 × 640) from the README screenshots, in the app's tokens and Rubik (development only; `node scripts/make-og.mjs`)
 - `tests/`: tests and saved ESPN responses (`tests/fixtures/espn/`)
 - `PRODUCT.md`: who the app is for, what it promises and its accessibility bar (read by the Impeccable design skill)

@@ -691,7 +691,7 @@ The owner's batch from `research/2026-12-14-roadmap-4-reach.md` and `design/2026
 
 | Step | Items | Branch | Status |
 |---|---|---|---|
-| 1 | V1 screens on demand, V2 one language per download, V3 speed check | `roadmap4/1-room` | in progress |
+| 1 | V1 screens on demand, V2 one language per download, V3 speed check | `roadmap4/1-room` | done |
 
 ## Calls made
 - **"One branch and one merge per item"** was read as one branch per numbered step of the owner's list (four), with one commit per V, I or G item inside it, as in earlier runs.
@@ -701,3 +701,7 @@ The owner's batch from `research/2026-12-14-roadmap-4-reach.md` and `design/2026
 - **V2:** `lib/i18n.js` holds the list of languages (`LANGS`: name in its own language, direction, locale) and fetches a language's file with `import()` when it is chosen; English is the keys and has no file. `setLang` is async; the shell waits for it before the first draw, so a Hebrew user never sees an English flash, and a quicker later choice wins over a slower earlier one (tested). A language file that can't be fetched leaves the app in English. `dir()` and `locale()` read the language's entry instead of checking for Hebrew (this is also the design doc's G1).
 - **V2, precache:** `i18n/` and `fonts/rubik-hebrew.woff2` left the service worker's list (`cs-shell-v27`); the worker caches them on first use, so a Hebrew user still works offline after one visit. English users now download neither.
 - **V2, measured:** the first screen fell from 225.1 KB to **198.1 KB (68.7 KB gzipped)**; its cap was tightened to **205 KB / 72 KB**. The whole app is 373.0 KB (132.0 KB gzipped).
+- **V3:** `npm run check-layout` now ends with a speed pass in Chrome: each of the 38 screens in a fresh context (nothing cached, English, light, Arsenal followed), on a slowed connection simulated in the request handler rather than through Chrome's throttling, which doesn't apply to answered requests. The model: one 150 ms round trip per response, then its gzipped bytes through one line shared by all requests at 1.6 Mbit/s (about Chrome's "Slow 4G"). Figures per screen (requests, KB transferred, ms until the first `a.match` or, without one, until `main` has content and nothing loading) are in `scripts/speed.json`, rewritten by `--record-speed`.
+- **V3, thresholds:** a screen fails on any extra request, 2 % more bytes, or a first row 20 % and 100 ms later. Two unchanged runs differed by up to 24 % on one screen (the Champions League month, 2.3 s against 2.9 s), so a failing screen is measured once more and the better run counts; after that change two runs in a row passed 38 of 38.
+- **V3, shown to fail:** with a planted static import of the Settings screen in `app.js`, About failed (37 requests against 36, 109.4 KB against 104.5) and the check exited 1. The plant was removed.
+- **V3, recorded figures:** Matches 64 requests, 132 KB, first row at about 1.6 s on the slowed connection; My team is the heaviest screen at 249 KB.
