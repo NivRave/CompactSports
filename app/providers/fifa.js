@@ -7,6 +7,7 @@ import { cached, TTL } from '../lib/cache.js';
 import { dayKey } from '../lib/day.js';
 import { getLang, t } from '../lib/i18n.js';
 import { minuteOf } from '../lib/ticker.js';
+import { liveTable } from '../lib/pitch.js';
 import { noteFailed } from './espn.js';
 
 const API = 'https://api.fifa.com/api/v3/';
@@ -31,8 +32,8 @@ async function getJson(path, what) {
 }
 
 // I2: 0 finished, 1 not started, 3 in play, 9 finished with the result awarded (seen once: ResultType 12, a 0–3
-// where the match itself had a home goal). Period 4 is read as half time and 10 as full time; any other status
-// shows the kick-off time and no state, so the app never says "Live" on a guess.
+// where the match itself had a home goal). Seen during play (I12): Period 2 before kick-off, 3 first half, 4 half
+// time, 5 second half, 10 full time (with status 0). Any other status shows the kick-off time and no state.
 const STATUS = { 0: ['post', 'ft'], 1: ['pre', 'scheduled'], 3: ['in', 'live'], 9: ['post', 'ft'] };
 export function toMatch(r, slug) {
   const [state, phase0] = STATUS[r.MatchStatus] ?? ['pre', 'scheduled'];
@@ -117,9 +118,18 @@ export function parseStanding(json) {
     };
   });
 }
+// I12: on 14 Dec 2026 FIFA's table had not counted either result 55 minutes after full time, though each team's
+// MatchResults lists its season's matches, scored once counted. So today's finished matches without one are added.
+// shortcut: today only (the user's day), and home/away splits stay FIFA's; widen if the lag runs past midnight.
+// The day's matches come from the same saved copy Matches uses, so a screen showing both asks FIFA once.
 export const fetchStandings = async slug => {
-  const c = ids(slug);
-  return parseStanding(await getJson(`calendar/${c.competition}/${c.season}/${c.stage}/standing?count=50`, slug + ' table'));
+  const c = ids(slug), today = dayKey();
+  const json = await getJson(`calendar/${c.competition}/${c.season}/${c.stage}/standing?count=50`, slug + ' table');
+  const day = await cached(`sb:${slug}:${today}`, TTL.live, () => fetchScoreboard(slug, today)).then(x => x.data, () => []);
+  const counted = new Set((json?.Results ?? []).flatMap(r => (r.MatchResults ?? []).filter(m => m.HomeTeamScore != null).map(m => m.IdMatch)));
+  const late = day.filter(m => m.state === 'post' && !counted.has(m.id));
+  const rows = parseStanding(json);
+  return late.length ? liveTable(rows, late.map(m => ({ ...m, state: 'in' }))).map(r => ({ ...r, live: false })) : rows;
 };
 
 // I5: events joined to the players' names, line-ups with formation, captain and coach, possession, officials.

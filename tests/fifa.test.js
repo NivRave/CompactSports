@@ -161,3 +161,30 @@ test('I11: the FIFA change detector passes on the saved responses', async () => 
   for (const e of ENDPOINTS) assert.deepEqual(e.check(fifa(e.file.replace('.json', ''))), [], e.file);
   assert.notDeepEqual(ENDPOINTS[1].check({ Results: [] }), []);
 });
+
+test('I12: the recorded match reads as half time, then second half, then full time', () => {
+  const ht = toMatch(fifa('match-halftime'), 'isr.1'), live = toMatch(fifa('match-live'), 'isr.1');
+  assert.deepEqual([ht.state, ht.phase, ht.status], ['in', 'halftime', 'HT']);
+  assert.deepEqual([live.state, live.phase, live.clock, live.home.score, live.away.score], ['in', 'live', "50'", 0, 3]);
+  assert.equal(parseMatch(fifa('match-live'), 'isr.1').events.filter(e => e.kind === 'goal').length, 3);
+  const ft = fifa('day-fulltime').Results.map(r => toMatch(r, 'isr.1'));
+  assert.deepEqual(ft.map(m => [m.state, m.status]), [['post', 'FT'], ['post', 'FT']]);
+});
+
+test('I12: today\'s results FIFA\'s table has not counted yet are added to it', async () => {
+  // Tonight's two results, uncounted (as FIFA's table was for 55 minutes and more after full time), then counted.
+  const day = fifa('day-fulltime'), tonight = new Set(day.Results.map(m => m.IdMatch));
+  const standing = scored => { const j = fifa('standing'); for (const r of j.Results) for (const x of r.MatchResults) if (tonight.has(x.IdMatch)) x.HomeTeamScore = scored ? 0 : null; return j; };
+  const table = async scored => { globalThis.fetch = async url => ({ ok: true, status: 200, json: async () => (url.includes('/standing') ? standing(scored) : day) }); return providers.fetchStandings('isr.1'); };
+  const before = Object.fromEntries(fifa('standing').Results.map(r => ['fifa-' + r.IdTeam, r]));
+  const rows = await table(false), row = id => rows.find(r => r.teamId === 'fifa-' + id);
+  const gained = id => [row(id).played - before['fifa-' + id].Played, row(id).points - before['fifa-' + id].Points];
+  assert.deepEqual(gained(1885521), [1, 3], 'Beitar won 1-0 at home');
+  assert.deepEqual(gained(1885526), [1, 0]);
+  assert.deepEqual(gained(1903435), [1, 3], 'Beer Sheva won 3-1 away');
+  assert.deepEqual(gained(1885524), [1, 0]);
+  assert.ok(rows.every(r => !r.live), 'finished results are not marked live');
+  assert.deepEqual(rows.map(r => r.rank), rows.map((_, i) => i + 1));
+  const counted = await table(true);
+  assert.ok(counted.every(r => r.played === before[r.teamId].Played), 'nothing added twice once FIFA counts them');
+});
