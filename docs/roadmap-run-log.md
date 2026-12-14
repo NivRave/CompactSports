@@ -663,3 +663,24 @@ Items L9 to L12 from the owner's batch, built in order on `launch/l9-l12`, one c
 - **The new label on a real issue:** no issue was opened from the idea form.
 - **GitHub's rendering** of the five screenshots at width 170 on one row was not seen in a browser.
 - **GitHub's social preview** still has to be uploaded by the owner from `docs/social-preview.png`.
+
+# Public repo readiness (14 Dec)
+
+A review of everything in the public repository that isn't app code, then the fixes the owner asked for ("do all").
+
+## Checked
+- **No secrets in any commit:** the whole history was searched for private keys, tokens and API keys, and for `.env`, key and credential files; none were ever committed. `.gitignore` covers `relay/.env` and the relay's subscription files.
+- Every relative link in every Markdown file resolves. LICENSE (MIT) is detected by GitHub; the fonts carry their OFL licence.
+- PRIVACY lists the same hosts as the Content-Security-Policy. The phone screenshots in `review/` show only the app and ordinary status-bar icons.
+
+## Calls made
+- **`design-system/compactsports/MASTER.md`** lost the first generated look (navy palette, Fira fonts with a Google Fonts `@import`, component specs, a GSAP recipe); the unused `tokens.css`, `tokens.json` and `preview.html` beside it were deleted. CONTRIBUTING sent new screens to MASTER.md, and copying that `@import` would have broken the CSP and the privacy promise. CONTRIBUTING now points to `DESIGN.md` for looks.
+- **`SECURITY.md`** added: report through GitHub's private vulnerability reporting (turned on) or the email on the app's report page. It makes no promise of a reply time.
+- **README:** "the owner" became "its developer" for visitors; check-espn's note says ESPN's API refuses headless traffic while its image server doesn't.
+- **GitHub settings** (through `gh api`): secret scanning and push protection on, Dependabot alerts on, the unused Projects tab off. Dependabot's automatic fix pull requests were left off.
+- **GitHub's social preview** was uploaded from `docs/social-preview.png` in the repository settings (through the owner's signed-in Chrome); GitHub's API reports `usesCustomOpenGraphImage: true`.
+- **Commit email:** this repository's `user.email` is now the GitHub noreply address, so new commits don't carry the owner's Gmail. Earlier commits keep it; rewriting history wasn't worth it.
+- **AI workflow in the docs:** the owner chose to leave it as it is (`research/`, `review/`, `design/`, `docs/superpowers/`, `CLAUDE.md`).
+
+## Not done
+- No code of conduct or pull request template; both optional.
