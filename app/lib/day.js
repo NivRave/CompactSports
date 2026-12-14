@@ -67,10 +67,13 @@ export function orderGroups(groups, { teams = [], comps = [] } = {}) {
   const mineIds = new Set(teams);
   const isMine = m => mineIds.has(m.home?.id) || mineIds.has(m.away?.id);
   const mine = groups.flatMap(g => g.matches?.filter(isMine) ?? []);
+  // V5: an international break is a day when no top domestic league ("eng.1", "isr.1") plays; internationals lead.
+  const breakDay = !groups.some(g => /^[a-z]{3}\.1$/.test(g.comp.slug) && g.matches?.length);
   const rest = groups
     .map(g => (g.error ? g : { ...g, matches: g.matches.filter(m => !isMine(m)).sort(byLiveThenTime) }))
     .filter(g => g.error || g.matches.length)
     .sort((a, b) => comps.includes(b.comp.slug) - comps.includes(a.comp.slug)
+      || (breakDay && !!b.comp.intl - !!a.comp.intl)
       || !!b.matches?.some(isLive) - !!a.matches?.some(isLive));
   if (!mine.length) return rest;
   return [{ comp: { slug: '', name: 'My matches' }, mine: true, matches: mine.sort(byLiveThenTime),
@@ -107,3 +110,7 @@ export function groupByDay(matches) {
 }
 // The round (UEFA "League Phase", "Rd of 16") a kick-off falls in.
 export const roundOf = (iso, rounds) => rounds.find(r => iso >= r.start && iso < r.end)?.label ?? null;
+
+// V5: a day is in a competition's season when it is one of its match days or inside one of its rounds.
+export const inSeason = (day, { days = [], rounds = [] } = {}) => days.includes(day)
+  || rounds.some(r => day >= dayKey(new Date(r.start)) && day <= dayKey(new Date(r.end)));

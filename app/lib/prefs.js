@@ -121,7 +121,7 @@ export const isLocal = (c, lang = getLang(), tz = zone()) => !!c.local && (c.loc
 const named = c => ({ ...c, name: t(c.name) }); // their names are in the language files (ESPN's names stay as sent)
 
 // The default competitions plus any added from the catalogue.
-export const allCompetitions = p => [...FIFA_COMPETITIONS.filter(c => isLocal(c)).map(named), ...COMPETITIONS,
+export const allCompetitions = p => [...FIFA_COMPETITIONS.filter(c => isLocal(c)).map(named), ...COMPETITIONS.map(c => (c.intl ? named(c) : c)),
   ...FIFA_COMPETITIONS.filter(c => !isLocal(c) && p.extra.some(e => e.slug === c.slug)).map(c => ({ ...named(c), added: true })),
   ...p.extra.filter(e => !COMPETITIONS.some(c => c.slug === e.slug) && !FIFA_COMPETITIONS.some(c => c.slug === e.slug)).map(e => ({ ...e, added: true })),
   ...OTHER_SPORTS.filter(s => p.sports[s.slug])];
@@ -135,6 +135,9 @@ export const refreshMs = p => (p.dataSaver ? 60_000 : p.refresh * 1000);
 const without = (list, v) => list.filter(x => x !== v);
 
 export const isFollowed = (p, teamId) => p.teams.some(t => t.id === teamId);
+
+// V5: a followed national team besides my team, shown on My team ("club and country").
+export const countryTeam = (p, intl) => p.teams.find(x => x.id !== p.primary && intl(x.league)) ?? null;
 
 // The first team followed becomes "my team"; unfollowing my team leaves none until another is chosen.
 export function toggleTeam(p, team) {

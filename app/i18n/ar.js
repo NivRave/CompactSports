@@ -623,4 +623,14 @@ export default {
   'Back': 'رجوع',
   'Main': 'الرئيسية',
   'Refresh': 'تحديث',
+  // V5: national teams
+  "International": "المنتخبات",
+  "Clubs": "الأندية",
+  "My country: {name}": "منتخبي: {name}",
+  "International friendlies": "مباريات ودية دولية",
+  "Nations League": "دوري الأمم",
+  "Euro qualifying": "تصفيات كأس أوروبا",
+  "Asian Cup": "كأس آسيا",
+  "Africa Cup of Nations": "كأس الأمم الأفريقية",
+  "Women's World Cup": "كأس العالم للسيدات",
 };

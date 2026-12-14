@@ -14,6 +14,7 @@ const bySlug = name => (slug, ...args) => (providerOf(slug) === 'fifa' ? fifa().
 export const fetchScoreboard = bySlug('fetchScoreboard');
 export const fetchMonth = bySlug('fetchMonth');
 export const fetchCalendar = bySlug('fetchCalendar');
+export const fetchSeasonDays = bySlug('fetchSeasonDays');
 export const fetchCurrent = bySlug('fetchCurrent');
 export const fetchStandings = bySlug('fetchStandings');
 export const fetchSeasons = bySlug('fetchSeasons');

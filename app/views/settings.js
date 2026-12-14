@@ -4,7 +4,7 @@ import { download } from './extras.js';
 import { pushSupported, currentSubscription, enablePush, disablePush } from './push.js';
 import { PUSH_EVENTS } from '../lib/push.js';
 import { fetchLeagues } from '../providers/index.js';
-import { FIFA_COMPETITIONS } from '../config.js';
+import { FIFA_COMPETITIONS, isInternational } from '../config.js';
 import { CONTACT } from '../config.js';
 import { href } from '../lib/router.js';
 import { cached, TTL } from '../lib/cache.js';
@@ -163,7 +163,7 @@ function addCompetitions(onDone) {
     const q = search.value.trim().toLowerCase();
     const p = getPrefs(), have = new Set(allCompetitions(p).map(c => c.slug));
     const shown = leagues.filter(l => !q || l.name.toLowerCase().includes(q) || l.slug.includes(q)).slice(0, 60);
-    fill(list, ...(shown.length ? shown.map(l => {
+    const row = l => {
       const added = have.has(l.slug), isDefault = added && !p.extra.some(e => e.slug === l.slug);
       return h('li', { className: 'list-row' }, h('span', { className: 'grow' }, l.name, !l.standings && h('small', { className: 'muted block' }, t('No table available'))),
         isDefault ? h('span', { className: 'muted' }, t('Default'))
@@ -171,7 +171,11 @@ function addCompetitions(onDone) {
             updatePrefs(x => (added ? { ...x, extra: x.extra.filter(e => e.slug !== l.slug) } : { ...x, extra: [...x.extra, { slug: l.slug, name: l.name }] }));
             draw();
           } }, added ? t('Remove') : t('Add')));
-    }) : [h('li', { className: 'empty' }, t('No competition matches that search.'))]));
+    };
+    // V5: national-team competitions first, under their own heading.
+    const intl = shown.filter(l => isInternational(l.slug)), club = shown.filter(l => !isInternational(l.slug));
+    fill(list, ...(shown.length ? [intl.length > 0 && h('li', { className: 'group-title' }, t('International')), intl.map(row),
+      intl.length > 0 && club.length > 0 && h('li', { className: 'group-title' }, t('Clubs')), club.map(row)] : [h('li', { className: 'empty' }, t('No competition matches that search.'))]));
   };
   search.addEventListener('input', draw);
   dialog.addEventListener('close', () => { dialog.remove(); onDone(); });

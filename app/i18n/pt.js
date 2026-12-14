@@ -476,4 +476,14 @@ export default {
   'Back': 'Voltar',
   'Main': 'Principal',
   'Refresh': 'Atualizar',
+  // V5: national teams
+  "International": "Seleções",
+  "Clubs": "Clubes",
+  "My country: {name}": "Minha seleção: {name}",
+  "International friendlies": "Amistosos internacionais",
+  "Nations League": "Liga das Nações",
+  "Euro qualifying": "Eliminatórias da Euro",
+  "Asian Cup": "Copa da Ásia",
+  "Africa Cup of Nations": "Copa Africana de Nações",
+  "Women's World Cup": "Copa do Mundo Feminina",
 };

@@ -192,3 +192,4 @@ export function findTeams(query, fold) {
   return Object.entries(CLUBS).flatMap(([slug, list]) => list.map(([id, en, short]) => ({ type: 'team', id: teamId(id), name: t(en), en, short, slug, logo: crestUrl(id) })))
     .filter(x => q.length >= 2 && [x.name, x.en, x.short].some(s => fold(s).includes(q)));
 }
+export const fetchSeasonDays = async slug => ({ days: await fetchCalendar(slug), rounds: [] });

@@ -14,7 +14,19 @@ export const COMPETITIONS = [
   { slug: 'uefa.champions', name: 'Champions League', zones: UEFA_LEAGUE_PHASE },
   { slug: 'uefa.europa', name: 'Europa League', zones: UEFA_LEAGUE_PHASE },
   { slug: 'uefa.europa.conf', name: 'Conference League', zones: UEFA_LEAGUE_PHASE },
+  // V5: national teams. Shown by default, but Matches asks about one only on days inside its calendar, so outside
+  // international breaks and tournaments they cost one small request a day each. Names are in the language files.
+  { slug: 'fifa.friendly', name: 'International friendlies', intl: true },
+  { slug: 'uefa.nations', name: 'Nations League', intl: true },
+  { slug: 'uefa.euroq', name: 'Euro qualifying', intl: true },
+  { slug: 'afc.asian.cup', name: 'Asian Cup', intl: true },
+  { slug: 'caf.nations', name: 'Africa Cup of Nations', intl: true },
+  { slug: 'fifa.wwc', name: "Women's World Cup", intl: true },
 ];
+
+// V5: competitions between national teams, also in ESPN's catalogue (the International section of Add competitions).
+export const isInternational = slug => !!COMPETITIONS.find(c => c.slug === slug)?.intl
+  || /^(fifa\.(?!cwc|intercontinental|w\.champions)|uefa\.(nations|euro(?!pa))|afc\.(asian|w\.asian|cupq)|caf\.(nations|w\.nations|championship)|concacaf\.(nations|gold|w\.gold|womens)|conmebol\.america)/.test(slug ?? '');
 
 // Competitions read from FIFA's public API (providers/fifa.js) because ESPN has no current data for them.
 // local: shown by default where the language or the device's time zone is the competition's; elsewhere they are

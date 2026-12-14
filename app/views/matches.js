@@ -1,5 +1,5 @@
 import { t } from '../lib/i18n.js';
-import { fetchCalendar, fetchMonth } from '../providers/index.js';
+import { fetchCalendar, fetchMonth, fetchSeasonDays } from '../providers/index.js';
 import { scoreboardWithFallback } from '../providers/index.js';
 import { cached, TTL, keysWithData } from '../lib/cache.js';
 import { getPrefs, orderedCompetitions, refreshMs, allCompetitions } from '../lib/prefs.js';
@@ -8,7 +8,7 @@ import { watch, liveTitle, updateBadge } from './alerts.js';
 import { keepPolling } from '../lib/alerts.js';
 import { pipSupported, openPip, updatePip, iconButton, pipOpen } from './extras.js';
 import { startPoll } from '../lib/poll.js';
-import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay, onLocalDay, monthTtl } from '../lib/day.js';
+import { dayKey, addDays, dayLabel, kickoffTime, orderGroups, nextMatchDay, prevMatchDay, onLocalDay, monthTtl, inSeason } from '../lib/day.js';
 import { href } from '../lib/router.js';
 import { fetchTeamSchedule } from '../providers/index.js';
 import { awayResults, rivalIds } from '../lib/team.js';
@@ -146,8 +146,12 @@ async function awayStrip(el, teams) {
 // Every shown competition's scoreboard for one day, as groups. Shared by Matches, the goal ticker and the big screen.
 export async function fetchDay(comps, day) {
   const sources = {};
+  // V5: international competitions are asked about only on days inside their calendar (cached a day); if the
+  // calendar can't be read, they are asked anyway.
+  const quiet = new Set((await Promise.all(comps.filter(c => c.intl).map(c => cached('sea:' + c.slug, TTL.day, () => fetchSeasonDays(c.slug))
+    .then(r => (inSeason(day, r.data) ? null : c.slug), () => null)))).filter(Boolean));
   const results = await Promise.allSettled(comps.map(c =>
-    cached(`sb:${c.slug}:${day}`, TTL.live, () => (c.sport === 'basketball'
+    quiet.has(c.slug) ? Promise.resolve({ data: [] }) : cached(`sb:${c.slug}:${day}`, TTL.live, () => (c.sport === 'basketball'
       // ESPN files US games under the US day; a local day spans two of them.
       ? Promise.all([addDays(day, -1), day].map(d => scoreboardWithFallback(c.slug, d)))
         .then(rs => onLocalDay([...new Map(rs.flatMap(r => r.matches).map(m => [m.id, m])).values()], day))

@@ -138,7 +138,7 @@ export function render(el, route, shell) {
       return;
     }
     shell.header({ title: team.name, back: shell.from?.() || '#/' });
-    shell.action(starButton(team.name, () => isFollowed(getPrefs(), team.id), () => updatePrefs(p => toggleTeam(p, team))));
+    shell.action(starButton(team.name, () => isFollowed(getPrefs(), team.id), () => updatePrefs(p => toggleTeam(p, { ...team, league: team.league ?? route.slug }))));
     const position = h('span', { className: 'muted' });
     const form = teamForm(results.matches, team.id);
     const stale = [res, fix].find(r => r.status === 'fulfilled' && r.value.stale);

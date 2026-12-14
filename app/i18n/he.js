@@ -494,4 +494,14 @@ export default {
   'Fix a translation': 'תיקון תרגום',
   'The text that is wrong:': 'הטקסט השגוי:',
   'What it should say:': 'מה צריך להיות כתוב:',
+  // V5: national teams
+  "International": "נבחרות",
+  "Clubs": "קבוצות",
+  "My country: {name}": "הנבחרת שלי: {name}",
+  "International friendlies": "משחקי ידידות בין נבחרות",
+  "Nations League": "ליגת האומות",
+  "Euro qualifying": "מוקדמות היורו",
+  "Asian Cup": "גביע אסיה",
+  "Africa Cup of Nations": "אליפות אפריקה",
+  "Women's World Cup": "מונדיאל הנשים",
 };

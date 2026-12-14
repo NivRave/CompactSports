@@ -58,8 +58,9 @@ export const href = {
 };
 
 // P5: a competition page's tabs, table first. Competitions without a table (cups) open on Matches instead.
-export const compTabs = ({ table, knockout, basket }) => (basket ? ['table', 'matches']
-  : [...(table ? ['table'] : []), 'matches', 'scorers', 'assists', ...(knockout ? ['bracket'] : []), ...(table ? ['insights', 'whatif'] : [])]);
+// V5: international competitions have group tables, which Insights and What if (one league table) don't fit.
+export const compTabs = ({ table, knockout, basket, intl = false }) => (basket ? ['table', 'matches']
+  : [...(table ? ['table'] : []), 'matches', 'scorers', 'assists', ...(knockout ? ['bracket'] : []), ...(table && !intl ? ['insights', 'whatif'] : [])]);
 // Configured competitions have a table; others as ESPN's catalogue says; unknown ones are given the benefit of the doubt.
 // ESPN's catalogue flag is off between seasons (MLS in December), so a league slug ("usa.1") always counts as one.
 export const hasTable = (slug, leagues) => !!competitionBySlug(slug) || /^[a-z]{3}\.\d+$/.test(slug) || (leagues.find(l => l.slug === slug)?.standings ?? true);

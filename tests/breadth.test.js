@@ -18,7 +18,7 @@ test('A4: added competitions join the defaults once; junk entries are dropped', 
   const p = sanitize({ extra: [{ slug: 'usa.1', name: 'MLS' }, { slug: 'eng.1', name: 'dup' }, { slug: 'bad slug', name: 'x' }, 'junk'] });
   assert.deepEqual(p.extra, [{ slug: 'usa.1', name: 'MLS' }, { slug: 'eng.1', name: 'dup' }]);
   const all = allCompetitions(p);
-  assert.equal(all.filter(c => c.provider !== 'fifa').length, 9, 'the Israeli league joins only where it is local (I10)');
+  assert.equal(all.filter(c => c.provider !== 'fifa' && !c.intl).length, 9, 'the Israeli league joins only where it is local (I10)');
   assert.deepEqual(all.at(-1), { slug: 'usa.1', name: 'MLS', added: true });
   assert.equal(all.filter(c => c.slug === 'eng.1').length, 1);
 });

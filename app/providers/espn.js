@@ -224,19 +224,22 @@ export function parseSeasons(json) {
 }
 
 /** @returns {TableRow[]} */
+// V5: a group tournament has one table per group; each row then names its group.
 export function parseStandings(json) {
-  return (json?.children?.[0]?.standings?.entries ?? []).map(r => {
-    const stat = name => r.stats?.find(s => s.name === name)?.displayValue;
-    const num = name => Number(stat(name) ?? 0);
-    const t = r.team ?? {};
-    return {
-      rank: num('rank'), teamId: String(t.id ?? ''), team: t.displayName ?? '', short: t.abbreviation ?? '',
-      logo: t.logos?.[0]?.href ?? null,
-      played: num('gamesPlayed'), won: num('wins'), drawn: num('ties'), lost: num('losses'),
-      gf: num('pointsFor'), ga: num('pointsAgainst'), gd: stat('pointDifferential') ?? '0', points: num('points'),
-      note: zoneKind(r.note?.description) ? { kind: zoneKind(r.note.description), label: r.note.description } : null,
-    };
-  });
+  const groups = json?.children ?? [];
+  return groups.flatMap(g => (g.standings?.entries ?? []).map(r => ({ ...row(r), ...(groups.length > 1 ? { group: g.name ?? '' } : {}) })));
+}
+function row(r) {
+  const stat = name => r.stats?.find(s => s.name === name)?.displayValue;
+  const num = name => Number(stat(name) ?? 0);
+  const t = r.team ?? {};
+  return {
+    rank: num('rank'), teamId: String(t.id ?? ''), team: t.displayName ?? '', short: t.abbreviation ?? '',
+    logo: t.logos?.[0]?.href ?? null,
+    played: num('gamesPlayed'), won: num('wins'), drawn: num('ties'), lost: num('losses'),
+    gf: num('pointsFor'), ga: num('pointsAgainst'), gd: stat('pointDifferential') ?? '0', points: num('points'),
+    note: zoneKind(r.note?.description) ? { kind: zoneKind(r.note.description), label: r.note.description } : null,
+  };
 }
 
 /**
@@ -461,6 +464,8 @@ export function parseCurrent(json) {
 }
 export const fetchCurrent = async slug => parseCurrent(await getJson(currentUrl(slug)));
 export const fetchCalendar = async slug => parseCalendar(await getJson(currentUrl(slug)));
+// V5: match days (day calendars) and round date ranges (round calendars) from one call, to know when to ask.
+export const fetchSeasonDays = async slug => { const j = await getJson(currentUrl(slug)); return { days: parseCalendar(j), rounds: parseCurrent(j).rounds }; };
 export const fetchScoreboard = async (slug, day) => parseScoreboard(await getJson(scoreboardUrl(slug, day)), slug);
 // Standings split into groups (NBA conferences), each sorted by seed.
 export function parseStandingsGroups(json) {

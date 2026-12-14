@@ -37,7 +37,7 @@ export const ROUTES = [
   '#/competition/eng.1', '#/competition/eng.1/matches/202612', '#/competition/fra.1/matches/202612', '#/competition/eng.1/scorers', '#/competition/eng.1/assists',
   '#/competition/eng.1/insights', '#/competition/eng.1/whatif',
   '#/competition/uefa.champions', '#/competition/uefa.champions/matches/202612', '#/competition/uefa.champions/bracket',
-  '#/competition/ger.1', '#/competition/nba',
+  '#/competition/ger.1', '#/competition/nba', '#/competition/uefa.euroq',
   '#/match/eng.1/401879212', '#/match/eng.1/401879212/lineups', '#/match/eng.1/401879212/stats', '#/match/eng.1/401879212/commentary',
   '#/match/uefa.champions/401915282', '#/match/esp.1/401882849', '#/match/nba/401937079',
   '#/team/eng.1/359', '#/team/eng.1/359/squad', '#/team/eng.1/359/stats', '#/team/eng.1/359/seasons',

@@ -62,7 +62,7 @@ function header(m, slug, hide = false) {
     : noScore ? h('span', { className: 'mh-score mh-time' }, statusLines(m)[0])
       : h('span', { className: 'mh-score' }, `${score(m.home)} – ${score(m.away)}`);
   const date = new Date(m.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
-  const follow = side => side.id && starButton(side.name, () => isFollowed(getPrefs(), side.id), () => updatePrefs(p => toggleTeam(p, side)));
+  const follow = side => side.id && starButton(side.name, () => isFollowed(getPrefs(), side.id), () => updatePrefs(p => toggleTeam(p, { ...side, league: side.league ?? slug })));
   // Competitions outside the configured list (cups, friendlies) show ESPN's name, without a link.
   const known = findCompetition(slug);
   const comp = known ? h('a', { className: 'mh-comp', href: href.competition(slug) }, known.name)
