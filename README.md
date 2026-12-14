@@ -50,7 +50,7 @@ The run log ([docs/roadmap-run-log.md](docs/roadmap-run-log.md)) has the details
 
 - **In the app:** the **Help and feedback** buttons at the top of Settings (**Report a problem**, **Suggest a feature**, About); Report a problem is also in About and on any page that fails to load. It prepares an email with the details needed to reproduce the problem; you see all of it, can change it, and send it from your own mail app.
 - **On GitHub:** [open an issue](https://github.com/NivRave/CompactSports/issues/new/choose) on the bug or idea form. The report page's **Open a GitHub issue** button opens that form with the details filled in; the prefilled form has not been tried, because it needs a signed-in GitHub account and the check here had none.
-- [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
+- [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help, and [SECURITY.md](SECURITY.md) how to report a security problem privately.
 - [PRIVACY.md](PRIVACY.md) says what the app does with data: nothing leaves your device except requests to ESPN and, if you set one up, your own push relay.
 
 ## Developing

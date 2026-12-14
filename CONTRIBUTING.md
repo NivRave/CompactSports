@@ -30,4 +30,4 @@ npm run check-espn                  # from a home connection: has ESPN changed?
 
 Use **Settings → Report a problem** in the app first: it prepares an email with the page, app version, device and recent failed requests filled in, which you check and send from your own mail app. You can also open a GitHub issue (the report page has a button that fills the form in) with what you saw, what you expected, the page (`#/…` address) and, if a match is involved, its competition and date.
 
-Report a security problem by email (the address is on the app's Report a problem page), never in a public issue.
+Report a security problem privately, never in a public issue: [SECURITY.md](SECURITY.md) says how.
