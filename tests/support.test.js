@@ -26,3 +26,11 @@ test('V30, V31: help and what\'s new have routes', () => {
   assert.deepEqual(parseRoute('#/help'), { name: 'help' });
   assert.deepEqual(parseRoute('#/new'), { name: 'new' });
 });
+
+test('review: each language names the files it needs offline', async () => {
+  const { langFiles } = await import('../app/lib/i18n.js');
+  assert.deepEqual(langFiles('en'), []);
+  assert.deepEqual(langFiles('he'), ['./i18n/he.js', './fonts/rubik-hebrew.woff2']);
+  assert.deepEqual(langFiles('es'), ['./i18n/es.js']);
+  assert.deepEqual(langFiles('ar'), ['./i18n/ar.js', './fonts/rubik-arabic.woff2']);
+});

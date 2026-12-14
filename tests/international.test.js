@@ -62,3 +62,25 @@ test('V5: nobody is marked leader before a game is played', async () => {
   assert.equal(zoneRows(rows, () => null, 6)[0].kind, null);
   assert.equal(zoneRows(rows.map(r => ({ ...r, played: 1 })), () => null, 6)[0].kind, 'champion');
 });
+
+test('review: a past day before the current calendar is still asked about; a quiet day in it is not', async () => {
+  const { quietDay } = await import('../app/lib/day.js');
+  const season = { days: ['20260117', '20261213'], rounds: [] }, today = '20261214';
+  assert.equal(quietDay('20250610', season, today), false, 'an earlier season is not in this calendar');
+  assert.equal(quietDay('20261214', season, today), true);
+  assert.equal(quietDay('20261213', season, today), false, 'a match day');
+  assert.equal(quietDay('20261214', { days: [], rounds: [] }, today), false, 'no calendar: ask');
+  const asia = { days: [], rounds: [{ start: '2027-01-07T05:00Z', end: '2027-01-20T05:00Z' }] };
+  assert.equal(quietDay('20261214', asia, today), true, 'before a tournament starts, today is quiet');
+  assert.equal(quietDay('20261201', asia, today), false, 'a past day before it: an earlier edition, asked');
+});
+
+test('review: a live table is worked out within each group', async () => {
+  const { liveTable } = await import('../app/lib/pitch.js');
+  const row = (group, rank, teamId, points) => ({ group, rank, teamId, points, played: 1, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0 });
+  const rows = [row('Group A', 1, 'a1', 6), row('Group A', 2, 'a2', 3), row('Group C', 1, 'c1', 1), row('Group C', 2, 'c2', 0)];
+  const live = [{ state: 'in', home: { id: 'c2', score: 2 }, away: { id: 'c1', score: 0 } }];
+  const out = [...new Set(rows.map(r => r.group))].flatMap(g => liveTable(rows.filter(r => r.group === g), live));
+  const c = out.filter(r => r.group === 'Group C');
+  assert.deepEqual(c.map(r => [r.teamId, r.rank, r.move]), [['c2', 1, 1], ['c1', 2, -1]]);
+});

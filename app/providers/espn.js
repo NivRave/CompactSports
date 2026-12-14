@@ -57,9 +57,8 @@ async function getJson(url) {
   return res.json();
 }
 
-// G3: decisions never read ESPN's translated words (type.text, label, description of a status, displayName). Plays
-// and key events carry an English slug in every language (type.type, "goal---header", "shot-on-target"); it is read
-// as words ("goal header"). Scoreboard events have no slug, so their kind comes from ESPN's flags (detailKind).
+// G3: decisions never read translated text: plays and key events carry an English slug (type.type) in every
+// language, read as words; scoreboard events use ESPN's flags (detailKind).
 const words = slug => String(slug ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 export function shotOutcome(slug = '') {
@@ -97,8 +96,7 @@ export function detailKind(d = {}) {
   return null;
 }
 
-// Position codes by ESPN's English position name, which every language keeps (the abbreviation is translated:
-// Spanish "A" is both Arquero and Atacante). Taken from the saved English responses; an unknown name gets no code.
+// Position codes from ESPN's English position name (abbreviations are translated); unknown names get none.
 const POSITION_CODE = { Goalkeeper: 'G', 'Center Left Defender': 'CD-L', 'Center Right Defender': 'CD-R', 'Left Back': 'LB', 'Right Back': 'RB',
   'Attacking Midfielder': 'AM', 'Left Midfielder': 'LM', 'Right Midfielder': 'RM', Forward: 'F', 'Attacking Midfielder Left': 'AM-L',
   'Attacking Midfielder Right': 'AM-R', Substitute: 'SUB', 'Defensive Midfielder': 'DM', 'Center Left Midfielder': 'CM-L',

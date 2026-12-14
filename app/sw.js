@@ -1,7 +1,7 @@
 // Caches the app's own files so it opens instantly and installs. ESPN data and logos are never intercepted.
 // Stale-while-revalidate per file: the first load after a deploy runs the previous version, so when a refreshed
 // file differs from the cached one the worker waits for every pending write and tells open pages (X2).
-const CACHE = 'cs-shell-v29'; // bump when SHELL changes so old caches are dropped
+const CACHE = 'cs-shell-v30'; // bump when SHELL changes so old caches are dropped
 // Language files (i18n/) and the Hebrew font are not listed: each is cached by the fetch handler below when first used (V2).
 const SHELL = [
   './',
@@ -104,8 +104,19 @@ let pending = 0, changed = false;
 async function settle() {
   if (--pending > 0 || !changed) return;
   changed = false;
+  // Screens load only when opened (V1), so a changed deploy refreshes the whole list at once: a screen opened later
+  // must not come from an older deploy than the code that opens it.
+  await caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'no-cache' })))).catch(() => {});
   for (const c of await clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ type: 'updated' });
 }
+
+// V2: language files and fonts are fetched only when chosen; the page asks the worker to keep its own, so the app
+// opens offline in that language. Only those two folders can be named.
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'keep') return;
+  const urls = (event.data.urls ?? []).filter(u => /^\.\/(i18n|fonts)\/[\w.-]+$/.test(u));
+  event.waitUntil(caches.open(CACHE).then(c => Promise.all(urls.map(u => c.match(u).then(hit => hit || c.add(u))))).catch(() => {}));
+});
 
 // Push alerts from the owner's relay: show the notification and update the icon badge.
 self.addEventListener('push', event => {
