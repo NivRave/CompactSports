@@ -2,18 +2,6 @@ import { dir, getLang, locale, setLang, t } from './lib/i18n.js';
 import { parseRoute } from './lib/router.js';
 import { h, emptyNote, put, fill } from './views/dom.js';
 import * as matches from './views/matches.js';
-import * as match from './views/match.js';
-import * as competitions from './views/competitions.js';
-import * as settings from './views/settings.js';
-import * as team from './views/team.js';
-import * as player from './views/player.js';
-import * as about from './views/about.js';
-import * as report from './views/report.js';
-import * as myteam from './views/myteam.js';
-import * as search from './views/search.js';
-import * as ticker from './views/ticker.js';
-import * as big from './views/big.js';
-import * as compare from './views/compare.js';
 import { shortcutFor, splitPane, SPLIT_MIN } from './lib/keys.js';
 import { href } from './lib/router.js';
 import { addDays, dayKey } from './lib/day.js';
@@ -44,11 +32,15 @@ const notFound = el => {
     h('p', { className: 'empty' }, h('a', { href: href.report() }, t('Report a problem'))));
 };
 
+// V1: Matches is in the first download; every other screen is fetched the first time it is opened.
+const lazy = (path, name = 'render') => () => import(path).then(m => m[name]);
 const VIEWS = {
-  matches: matches.render, match: match.render,
-  competitions: competitions.renderList, competition: competitions.renderCompetition,
-  settings: settings.render, my: myteam.render, search: search.render, ticker: ticker.render, big: big.render, vs: compare.renderVs, pvs: compare.renderPvs, team: team.render, player: player.render, about: about.render, report: report.render,
-  notfound: notFound,
+  matches: async () => matches.render, match: lazy('./views/match.js'),
+  competitions: lazy('./views/competitions.js', 'renderList'), competition: lazy('./views/competitions.js', 'renderCompetition'),
+  settings: lazy('./views/settings.js'), my: lazy('./views/myteam.js'), search: lazy('./views/search.js'), ticker: lazy('./views/ticker.js'),
+  big: lazy('./views/big.js'), vs: lazy('./views/compare.js', 'renderVs'), pvs: lazy('./views/compare.js', 'renderPvs'),
+  team: lazy('./views/team.js'), player: lazy('./views/player.js'), about: lazy('./views/about.js'), report: lazy('./views/report.js'),
+  notfound: async () => notFound,
 };
 
 const shell = {
@@ -92,8 +84,11 @@ function markOpen() {
   }
 }
 
-function render(navigated = false) {
+let drawn = 0; // counts renders, so a screen that finishes loading after the user moved on is not drawn
+async function render(navigated = false) {
+  const mine = ++drawn;
   cleanup();
+  cleanup = () => {};
   fill(actions);
   const route = parseRoute(location.hash);
   const target = placeView(route);
@@ -103,8 +98,12 @@ function render(navigated = false) {
     else a.removeAttribute('aria-current');
   }
   try {
-    cleanup = (VIEWS[route.name] ?? notFound)(target, route, shell) ?? (() => {});
+    const draw = await (VIEWS[route.name] ?? VIEWS.notfound)();
+    if (mine !== drawn) return;
+    cleanup = draw(target, route, shell) ?? (() => {});
   } catch (err) {
+    if (mine !== drawn) return;
+    self.reportError?.(err); // heal.js recovers when a screen's file came from another deploy
     // B6: a screen that throws while drawing shows a way out instead of a blank or half-drawn page.
     // The error goes to the report page in memory, never in the address.
     cleanup = () => {};
@@ -217,7 +216,7 @@ if (firstRun(getPrefs(), location.hash)) {
   updatePrefs(p => ({ ...p, welcomed: true })); // offered once; "Skip for now" or any tab moves on
   history.replaceState(null, '', '#/my');
 } else if (!location.hash && getPrefs().start === 'competitions') history.replaceState(null, '', '#/competitions');
-render();
+await render(); // the service worker below starts caching the other screens only after the first one is drawn
 showInstallHint();
 
 // Service workers need https or localhost; on other origins the app simply runs uncached.

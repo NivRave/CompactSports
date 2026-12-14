@@ -684,3 +684,17 @@ A review of everything in the public repository that isn't app code, then the fi
 
 ## Not done
 - No code of conduct or pull request template; both optional.
+
+# Roadmap 4 (14 Dec)
+
+The owner's batch from `research/2026-12-14-roadmap-4-reach.md` and `design/2026-12-14-israeli-league-and-languages.md` (the design doc replaces the roadmap's TheSportsDB plan and scheduled job). Four steps in the owner's order, each on its own branch with one commit per item, merged to `master` once `npm test` and `npm run check-layout` both passed, then checked on the live site.
+
+| Step | Items | Branch | Status |
+|---|---|---|---|
+| 1 | V1 screens on demand, V2 one language per download, V3 speed check | `roadmap4/1-room` | in progress |
+
+## Calls made
+- **"One branch and one merge per item"** was read as one branch per numbered step of the owner's list (four), with one commit per V, I or G item inside it, as in earlier runs.
+- **V1:** `app.js` imports only the Matches screen; the other 13 screen modules come through `import()` when their route is first drawn. `render()` became async and counts its calls, so a slow screen never draws over one the user has already moved on to. A screen file that fails to load (a half-deployed update) goes to `heal.js` through `reportError`; Safari's wording ("Importing a module script failed") was added to its list.
+- **V1, offline:** the service worker still precaches every screen, and it is now registered only after the first screen is drawn, so the rest downloads in the background.
+- **V1, the two caps, from measurement on this commit:** the first screen (`index.html`, its three stylesheets, `heal.js`, and every module `app.js` imports up front) is **225.1 KB, 77.5 KB gzipped**; cap **230 KB / 80 KB**. The whole app (every file, counting only the largest language file, since a visitor downloads one) is **372.5 KB, 131.6 KB gzipped**; cap **450 KB / 160 KB**, which leaves room for this batch (FIFA, three languages, help) and is the number that now matters least. Before V1 the first screen was the whole app, 372.5 KB. The 40 KB per-file cap stays.

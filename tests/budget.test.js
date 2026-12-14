@@ -8,18 +8,43 @@ const files = (dir = '') => readdirSync(new URL(dir, APP), { withFileTypes: true
   .flatMap(e => (e.isDirectory() ? files(dir + e.name + '/') : [dir + e.name]));
 const code = files().filter(f => /\.(js|css|html|webmanifest)$/.test(f));
 const read = f => readFileSync(new URL(f, APP));
+// Measured 14 Dec 2026 after V1: first screen 225.1 KB (77.5 KB gzipped), whole app 372.5 KB (131.6 KB gzipped).
+// The first-screen cap sits just above that; the whole-app cap leaves room for roadmap 4 (FIFA, three languages, help).
+const FIRST_KB = 230, FIRST_GZ_KB = 80, APP_KB = 450, APP_GZ_KB = 160;
 
-// "Compact" is enforced: the whole app shell, uncompressed and gzipped, and every single file.
-test('E4: app shell stays within the size budget', () => {
-  const raw = code.reduce((s, f) => s + read(f).length, 0);
-  const gz = code.reduce((s, f) => s + gzipSync(read(f)).length, 0);
-  // Raised from 240/80 KB for roadmap 2 (about 30 features), then to 125 KB gzipped for the phone review's icons,
-  // zones and highlights, then to 380/130 KB for the report page (B1 to B9), then to 132 KB gzipped for the Bar Scarf
-  // redesign (font faces, woven bars); see the run log.
-  assert.ok(raw <= 380 * 1024, `app shell is ${(raw / 1024).toFixed(1)} KB, budget 380 KB`);
-  assert.ok(gz <= 132 * 1024, `app shell gzipped is ${(gz / 1024).toFixed(1)} KB, budget 132 KB`);
+// V1: the first screen is what a new visitor downloads before seeing a score: the page, its styles and scripts, and
+// every module app.js imports statically (in English, so no language file). Screens opened later come by import().
+export function firstScreen() {
+  const html = read('index.html').toString();
+  const seen = new Set(['index.html']);
+  const walk = f => {
+    if (seen.has(f)) return;
+    seen.add(f);
+    for (const m of read(f).toString().matchAll(/^(?:import|export)\s[^'"]*?from\s+'(\.[^']+)'/gm)) walk(new URL(m[1], new URL(f, APP)).href.slice(APP.href.length));
+  };
+  for (const m of html.matchAll(/(?:href|src)="\.\/([^"]+\.(?:css|js))"/g)) walk(m[1]);
+  return [...seen];
+}
+// Every file one visitor can download: all the code, plus one language file (the largest), since only the chosen one is fetched.
+const LANGS = code.filter(f => f.startsWith('i18n/'));
+const wholeApp = () => [...code.filter(f => !LANGS.includes(f)), ...LANGS.sort((a, b) => read(b).length - read(a).length).slice(0, 1)];
+const kb = (list, zip) => list.reduce((s, f) => s + (zip ? gzipSync(read(f)) : read(f)).length, 0) / 1024;
+
+// "Compact" is enforced: the first screen, the whole app (uncompressed and gzipped), and every single file.
+// The single 380 KB cap was raised four times (roadmap 2, the phone review, the report page, the Bar Scarf redesign).
+// V1 replaced it with two caps set from measurement on 14 Dec 2026; see the run log, "Roadmap 4".
+test('V1: the first screen stays within its budget', () => {
+  const list = firstScreen();
+  assert.ok(list.includes('app.js') && list.includes('views/matches.js') && !list.includes('views/match.js'), list.join(' '));
+  assert.ok(kb(list) <= FIRST_KB, `first screen is ${kb(list).toFixed(1)} KB, budget ${FIRST_KB} KB`);
+  assert.ok(kb(list, true) <= FIRST_GZ_KB, `first screen gzipped is ${kb(list, true).toFixed(1)} KB, budget ${FIRST_GZ_KB} KB`);
+});
+test('E4: the whole app stays within the size budget', () => {
+  assert.ok(kb(wholeApp()) <= APP_KB, `app is ${kb(wholeApp()).toFixed(1)} KB, budget ${APP_KB} KB`);
+  assert.ok(kb(wholeApp(), true) <= APP_GZ_KB, `app gzipped is ${kb(wholeApp(), true).toFixed(1)} KB, budget ${APP_GZ_KB} KB`);
   for (const f of code) assert.ok(read(f).length <= 40 * 1024, `${f} is over 40 KB`);
 });
+if (process.env.SIZES) console.log({ first: kb(firstScreen()), firstGz: kb(firstScreen(), true), app: kb(wholeApp()), appGz: kb(wholeApp(), true) });
 
 // og.png is fetched only by link previews, never by the app, so like the fonts it is outside the 380 KB and 40 KB budgets.
 test('L4: the link preview image stays under 150 KB', () => {
